@@ -16270,6 +16270,146 @@ t("LT: only past the last saved curated answer do the places left fill from othe
   any(not _dsp.is_curated_claim(x) for x in _lt_over) and all(_dsp.is_curated_claim(x) for x in _lt_over[:_lt_nc]), _lt_over)
 # ===== END LT =====
 
+# ===== Q14-TIMEOUT: every live model call has a hard limit; a timeout is "couldn't check right now", never a verdict
+import threading as _q14_th
+import time as _q14_time
+_Q14_NAMES = ("QUERY_CALL_SECONDS", "VERDICT_CALL_SECONDS", "GUIDANCE_CALL_SECONDS",
+              "FAITHFUL_CALL_SECONDS", "DIRECTION_CALL_SECONDS", "DEFAULT_CALL_SECONDS")
+_q14_saved_limits = {n_: getattr(verdict, n_) for n_ in _Q14_NAMES}
+_q14_saved = (fg.models.generate_content, verdict.guideline_view, pubmed.search_and_fetch,
+              pubmed.search_with_fallback, list(fg.models.script))
+_Q14_LIMIT = 0.3
+_q14_release = _q14_th.Event()
+ratelimit.GLOBAL_MINUTE = ratelimit.SlidingWindow(1000, 60)
+ratelimit.GLOBAL_DAY = ratelimit.SlidingWindow(10000, 86400)
+ratelimit.PER_USER = ratelimit.SlidingWindow(1000, 600)
+for n_ in _Q14_NAMES:
+    setattr(verdict, n_, _Q14_LIMIT)
+verdict.guideline_view = lambda claim: None
+pubmed.search_and_fetch = lambda q, max_results=8, surrogate='': STUDIES
+pubmed.search_with_fallback = lambda q, max_results=8, surrogate="": ([dict(s_) for s_ in STUDIES], q, False)
+_q14_real_gc = fg.models.generate_content
+
+
+def _q14_slow(hang_from):
+    """A provider whose calls numbered hang_from and later never answer in time
+    (they wait, a drip that never completes); earlier ones use the script."""
+    n = {"calls": 0}
+
+    def go(**kw):
+        n["calls"] += 1
+        if n["calls"] >= hang_from:
+            _q14_release.wait(30)
+            raise errors.ClientError(400, {"error": {"message": "late", "status": "FAILED_PRECONDITION"}})
+        return _q14_real_gc(**kw)
+    go.n = n
+    return go
+
+
+def _q14_rows():
+    with db.get_conn() as conn_:
+        return conn_.execute("select count(*) from verdict_cache").fetchone()[0]
+
+
+try:
+    _q14_msgs = []
+    _q14_q = Resp("vitamin d AND respiratory infection")
+    _q14_v = Resp(VJ("complicated", [1, 2], tldr="Vitamin D prevents colds.",
+                     still_open="Whether it helps people who are not deficient.", **_BD_RAW))
+    for _q14_i, (_q14_kind, _q14_from, _q14_script, _q14_again) in enumerate((
+            ("the search-writing call", 1, [], [_q14_q, _q14_v]),
+            ("the verdict call", 2, [_q14_q], [_q14_v]),
+            ("the faithfulness call", 3, [_q14_q, _q14_v], [_q14_v]))):
+        _q14_studies = _BD_STUDIES
+        pubmed.search_and_fetch = lambda q, max_results=8, surrogate='': _BD_STUDIES
+        pubmed.search_with_fallback = lambda q, max_results=8, surrogate="": ([dict(s_) for s_ in _BD_STUDIES], q, False)
+        _q14_claim = f"Q14 claim number {_q14_i} about vinegar and diabetes"
+        _q14_rows0 = _q14_rows()
+        fg.models.script = list(_q14_script)
+        fg.models.generate_content = _q14_slow(_q14_from)
+        _t0 = _q14_time.monotonic()
+        _r = P(_q14_claim, ip=f"14.0.{_q14_i}.1")
+        _took = _q14_time.monotonic() - _t0
+        _j = _r.get_json() or {}
+        _q14_msgs.append(_j.get("error") or "")
+        t(f"Q14: a hung {_q14_kind} ends the check with the 'couldn't check right now' error, within the limit",
+          _r.status_code == 504 and _j.get("error") == verdict.TIMEOUT_MESSAGE
+          and "couldn't check" in _j["error"] and "right now" in _j["error"]
+          and _took < (_q14_from + 1) * _Q14_LIMIT + 2.5, (_r.status_code, _j, _took))
+        t(f"  and carries no verdict field ({_q14_kind})",
+          not any(k_ in _j for k_ in ("verdict", "tldr", "explanation", "studies", "cited_studies", "still_open")), list(_j))
+        t(f"  and nothing is saved ({_q14_kind})", _q14_rows() == _q14_rows0)
+        _q14_release.set(); _q14_time.sleep(0.05); _q14_release.clear()
+        fg.models.generate_content = _q14_real_gc
+        fg.models.script = list(_q14_again)
+        _calls0 = fg.models.calls
+        _r2 = P(_q14_claim, ip=f"14.0.{_q14_i}.2")
+        t(f"  and a second request calls the provider again, not a saved answer ({_q14_kind})",
+          _r2.status_code == 200 and _r2.get_json().get("cached") is False and fg.models.calls > _calls0, _r2.get_json())
+
+        fg.models.script = list(_q14_script)
+        fg.models.generate_content = _q14_slow(_q14_from)
+        _sr, _sevs = stream(_q14_claim + " streamed", ip=f"14.0.{_q14_i}.3")
+        t(f"  and the stream ends cleanly on one error stage, no done ({_q14_kind})",
+          _sr.status_code == 200 and _sevs and _sevs[-1]["stage"] == "error"
+          and _sevs[-1]["error"] == verdict.TIMEOUT_MESSAGE
+          and not any(e_["stage"] == "done" for e_ in _sevs)
+          and sum(e_["stage"] == "error" for e_ in _sevs) == 1, _sevs[-2:])
+        _q14_release.set(); _q14_time.sleep(0.05); _q14_release.clear()
+        fg.models.generate_content = _q14_real_gc
+
+    # each fail-open caller lets a timeout through instead of failing open
+    fg.models.generate_content = _q14_slow(1)
+    _res = {"verdict": "complicated", "tldr": "Short take.", "explanation": "Because.",
+            "still_open": "More trials.", "cited_studies": [], "breakdown": None}
+    for _lbl, _call in (("the faithfulness check", lambda: verdict.check_faithful(_copy_pg.deepcopy(_pg_res), _copy_pg.deepcopy(_VE_STUDIES), "The thing helps")),
+                        ("the guidance call", lambda: _real_guideline_view("Is it safe to stop taking insulin?")),
+                        ("the direction read", lambda: verdict.classify_direction("Vinegar cures diabetes", "It does not."))):
+        try:
+            _call(); _raised = False
+        except verdict.ModelTimeout:
+            _raised = True
+        t(f"Q14: {_lbl} raises the timeout, it does not fail open", _raised)
+    _q14_release.set(); _q14_time.sleep(0.05); _q14_release.clear()
+    fg.models.generate_content = _q14_real_gc
+
+    # a timed-out call holds no shared pool thread: more timeouts than the pool has workers, then a normal check runs at once
+    fg.models.generate_content = _q14_slow(1)
+    _futs = [verdict._EARLY.submit(verdict._complete_json, "p", {"type": "object"}, 10, 0, limit=_Q14_LIMIT)
+             for _ in range(12)]
+    _timed = 0
+    for _f in _futs:
+        try:
+            _f.result(timeout=10)
+        except verdict.ModelTimeout:
+            _timed += 1
+    t("Q14: twelve timed-out calls all end in the timeout, on a pool of eight", _timed == 12, _timed)
+    _q14_release.set(); _q14_time.sleep(0.1); _q14_release.clear()
+    fg.models.generate_content = _q14_real_gc
+    fg.models.script = [_q14_q, _q14_v]
+    _t0 = _q14_time.monotonic()
+    _r = P("Q14 normal check after the timeouts about vinegar", ip="14.1.0.1")
+    t("  and a normal check then runs at once", _r.status_code == 200 and _q14_time.monotonic() - _t0 < 2.0, _r.get_json())
+
+    # a fast call is unaffected; an ordinary provider error keeps its own response
+    t("Q14: a call that answers in time returns its answer",
+      verdict._within(1.0, lambda a_: a_ + 1, 1) == 2)
+    fg.models.script = []
+    _r = P("Q14 ordinary provider failure claim", ip="14.1.0.2")
+    t("  and a provider error that is not a timeout keeps its own response",
+      _r.status_code != 504 and (_r.get_json() or {}).get("error") != verdict.TIMEOUT_MESSAGE, _r.get_json())
+    t("Q14: the reader-facing text has no em or en dash and names the recovery",
+      "—" not in verdict.TIMEOUT_MESSAGE and "–" not in verdict.TIMEOUT_MESSAGE
+      and "Try again" in verdict.TIMEOUT_MESSAGE, verdict.TIMEOUT_MESSAGE)
+finally:
+    _q14_release.set()
+    for n_, v_ in _q14_saved_limits.items():
+        setattr(verdict, n_, v_)
+    (fg.models.generate_content, verdict.guideline_view, pubmed.search_and_fetch,
+     pubmed.search_with_fallback) = _q14_saved[:4]
+    fg.models.script = _q14_saved[4]
+# ===== END Q14-TIMEOUT
+
 t("no test opened a network connection or looked a host up", not NET_TRIES, NET_TRIES[:5])
 print(f"\n{sum(results)}/{len(results)} passed")
 sys.exit(0 if all(results) else 1)

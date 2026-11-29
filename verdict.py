@@ -26,6 +26,7 @@ import logging
 import os
 import re
 import contextvars
+import threading
 import time
 
 from concurrent.futures import ThreadPoolExecutor
@@ -147,6 +148,57 @@ def provider_label() -> str:
 #   _json(prompt, schema, max_tokens)  -> (raw_text, stop_note)
 # stop_note is None on a normal finish, else a short reason string.
 # ---------------------------------------------------------------------
+
+# ---------------------------------------------------------------------
+# A hard limit on every live model call
+#
+# Total wall-clock time of one call, retries and their pauses included (a
+# slow drip of bytes cannot defeat it, as a socket read timeout could). The
+# call runs on its own daemon thread, never on a shared pool, so one that
+# outlives its limit is abandoned without blocking any later check. One
+# named limit per kind of call, in seconds. Worst case of one check, every
+# call hitting its limit in turn, is the sum on the path the check takes:
+# query + verdict + one redo + direction reads + faithfulness + guidance;
+# the early verdict and guidance calls overlap other work. A timeout ends
+# the check with ModelTimeout, never a verdict.
+# ---------------------------------------------------------------------
+QUERY_CALL_SECONDS = 30       # 256 tokens out, no thinking
+VERDICT_CALL_SECONDS = 120    # up to 12000 tokens with thinking; the redo has its own
+GUIDANCE_CALL_SECONDS = 45    # 600 tokens
+FAITHFUL_CALL_SECONDS = 60    # 4000 tokens
+DIRECTION_CALL_SECONDS = 30   # 2000 tokens, one short reading
+DEFAULT_CALL_SECONDS = 60     # any call that names no limit
+
+TIMEOUT_MESSAGE = ("We couldn't check this right now: the AI service took too long to answer. "
+                   "Try again in a minute.")
+
+
+class ModelTimeout(Exception):
+    """A live model call ran past its limit. Not a ProviderError: the calls
+    that fail open on one (faithfulness, guidance, direction) must not fail
+    open on this, because a check that could not finish has no answer."""
+
+
+def _within(seconds: float, fn, *args):
+    box = {}
+    done = threading.Event()
+    ctx = contextvars.copy_context()
+
+    def run():
+        try:
+            box["value"] = ctx.run(fn, *args)
+        except BaseException as e:  # noqa: BLE001 - handed to the caller below
+            box["error"] = e
+        finally:
+            done.set()
+
+    threading.Thread(target=run, daemon=True, name="model-call").start()
+    if not done.wait(seconds):
+        raise ModelTimeout(f"a model call ran past {seconds} seconds")
+    if "error" in box:
+        raise box["error"]
+    return box["value"]
+
 
 def _anthropic():
     global _anthropic_client
@@ -359,9 +411,11 @@ def _gemini_json(prompt: str, schema: dict, max_tokens: int, temperature: float 
     return _gemini_wrap(go)
 
 
-def _complete_text(prompt: str, max_tokens: int, temperature: float | None = None) -> str:
-    return (_gemini_text if provider() == "gemini" else _anthropic_text)(
-        prompt, max_tokens, temperature)
+def _complete_text(prompt: str, max_tokens: int, temperature: float | None = None,
+                   limit: float | None = None) -> str:
+    call = _gemini_text if provider() == "gemini" else _anthropic_text
+    return _within(DEFAULT_CALL_SECONDS if limit is None else limit,
+                   call, prompt, max_tokens, temperature)
 
 
 # ---------------------------------------------------------------------
@@ -583,7 +637,8 @@ def check_faithful(result: dict, studies: list[dict], claim: str, outcome: str =
         told()
     try:
         raw, stop = _complete_json(_faithful_prompt(claim, check_tldr, lines, numbers, studies),
-                                   FAITHFUL_SCHEMA, max_tokens=4000, temperature=0)
+                                   FAITHFUL_SCHEMA, max_tokens=4000, temperature=0,
+                                   limit=FAITHFUL_CALL_SECONDS)
         if stop:
             return result
         read = json.loads(raw.replace("```json", "").replace("```", "").strip())
@@ -951,7 +1006,7 @@ def guideline_view(claim: str) -> dict | None:
     """
     try:
         raw, stop = _complete_json(_guideline_prompt(claim), GUIDELINE_SCHEMA,
-                                   max_tokens=600, temperature=0)
+                                   max_tokens=600, temperature=0, limit=GUIDANCE_CALL_SECONDS)
         if stop:
             return None
         read = json.loads(raw.replace("```json", "").replace("```", "").strip())
@@ -1339,9 +1394,11 @@ def guidance_effect(bd: dict | None) -> dict | None:
     return {**bd, "effect_size": GUIDANCE_EFFECT, "says": says}
 
 
-def _complete_json(prompt: str, schema: dict, max_tokens: int, temperature: float | None = None):
-    return (_gemini_json if provider() == "gemini" else _anthropic_json)(
-        prompt, schema, max_tokens, temperature)
+def _complete_json(prompt: str, schema: dict, max_tokens: int, temperature: float | None = None,
+                   limit: float | None = None):
+    call = _gemini_json if provider() == "gemini" else _anthropic_json
+    return _within(DEFAULT_CALL_SECONDS if limit is None else limit,
+                   call, prompt, schema, max_tokens, temperature)
 
 
 # ---------------------------------------------------------------------
@@ -1382,7 +1439,8 @@ def extract_search_terms(claim: str) -> tuple[str, str, str]:
     """
     # Temperature 0: the same claim is meant to get the same search, so the
     # model is asked for its single most likely wording, not a fresh one.
-    raw = _complete_text(_query_prompt(claim), max_tokens=256, temperature=0)
+    raw = _complete_text(_query_prompt(claim), max_tokens=256, temperature=0,
+                         limit=QUERY_CALL_SECONDS)
     return _two_groups(_clean_query(raw, claim)), _surrogate(raw), spelling_fix(claim, _claim_line(raw))
 
 
@@ -1896,14 +1954,16 @@ def weigh_evidence(claim: str, studies: list[dict], query: str = "",
     early = None
     if retractions is not None:
         before = verdict_prompt()
-        early = _EARLY.submit(_complete_json, before, VERDICT_SCHEMA, max_tokens=12000, temperature=0)
+        early = _EARLY.submit(_complete_json, before, VERDICT_SCHEMA, max_tokens=12000, temperature=0,
+                             limit=VERDICT_CALL_SECONDS)
         retractions()
     prompt = verdict_prompt()
     reported = evidence.conditions_reported(studies, claim)
     if early is not None and prompt == before:
         raw, stop_note = early.result()
     else:
-        raw, stop_note = _complete_json(prompt, VERDICT_SCHEMA, max_tokens=12000, temperature=0)
+        raw, stop_note = _complete_json(prompt, VERDICT_SCHEMA, max_tokens=12000, temperature=0,
+                                        limit=VERDICT_CALL_SECONDS)
     result = _read_verdict(raw, stop_note, studies, claim, subject=subject, outcome=outcome, surrogate=surrogate)
     kept = raw, stop_note
     read = {}
@@ -1917,7 +1977,8 @@ def weigh_evidence(claim: str, studies: list[dict], query: str = "",
     faults = _faults(result, claim, reported, studies, said)
     if faults:
         raw, stop_note = _complete_json(prompt + _redo_note(faults),
-                                        VERDICT_SCHEMA, max_tokens=12000, temperature=0)
+                                        VERDICT_SCHEMA, max_tokens=12000, temperature=0,
+                                        limit=VERDICT_CALL_SECONDS)
         again = _read_verdict(raw, stop_note, studies, claim, subject=subject, outcome=outcome, surrogate=surrogate)
         # A retry that failed outright has no breakdown and is not an answer.
         # One that says nothing here tests the claim may have none either,
@@ -2132,7 +2193,7 @@ def classify_direction(claim: str, tldr: str) -> str | None:
     when the call fails. A failed read changes nothing."""
     try:
         raw, stop = _complete_json(_direction_prompt(claim, tldr), DIRECTION_SCHEMA,
-                                   max_tokens=2000, temperature=0)
+                                   max_tokens=2000, temperature=0, limit=DIRECTION_CALL_SECONDS)
     except ProviderError:
         return None
     if stop:

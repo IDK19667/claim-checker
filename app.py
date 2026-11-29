@@ -1987,6 +1987,13 @@ def _run_check_stages(claim: str, client_ip: str, base_url: str):
         db.count_event("provider.auth")
         yield or_saved({"stage": "error", "status": 500, "error": UNAVAILABLE_MESSAGE})
         return
+    except verdict.ModelTimeout as e:
+        # A model call ran past its limit: no answer, no saved answer in its
+        # place, nothing written. The reader is told and can try again.
+        app.logger.warning("Check stopped: %s", e)
+        db.count_event("provider.timeout")
+        yield {"stage": "error", "status": 504, "error": verdict.TIMEOUT_MESSAGE}
+        return
     except verdict.ProviderError as e:
         status = {"auth": 500, "rate_limit": 429, "unavailable": 502}.get(e.kind, 502)
         db.count_event("provider." + (e.kind if e.kind in ("auth", "rate_limit", "unavailable") else "other"))

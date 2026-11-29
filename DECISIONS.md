@@ -4,6 +4,24 @@ Decisions and the reason behind them, newest first. If a decision is
 reversed, say so here rather than deleting the entry. `DESIGN.md` holds
 the visual system; this holds why.
 
+## 2026-11-29: A hard time limit on every live model call
+
+On main no model call had a limit; one guidance call hung 67 minutes in a
+test, and a visitor's check could hang as long as the provider did. Every call
+now runs through `verdict._within`, a limit on total wall-clock time (retries
+and their pauses included, so a slow drip cannot defeat it) on its own daemon
+thread, so an abandoned call never holds a shared pool worker. Limits, one
+name per kind: search wording 30 s, verdict (and its one redo) 120 s, guidance
+45 s, faithfulness 60 s, direction read 30 s, anything else 60 s. They sit
+above the token budgets of each call and far below a hang. Worst case of one
+check, every call on the path at its limit in turn: 30 + 120 + 120 + 30 + 60
++ 45 = 405 s; the early verdict and guidance calls overlap other work.
+A timeout raises `ModelTimeout`, deliberately not a `ProviderError`, so the
+calls that fail open (faithfulness, guidance, direction) do not fail open on
+it: the check ends with status 504 and "We couldn't check this right now",
+never a verdict, never a saved answer in its place, nothing cached. Other
+errors behave as before. No front-end change.
+
 ## 2026-11-28: Elderberry and olive oil shots are off the curated list
 
 The owner took two claims off `display.CURATED_CLAIMS` and the example chips:
