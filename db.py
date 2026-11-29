@@ -1095,6 +1095,7 @@ SERVER_COUNTERS = (
     "provider.unavailable",               # the AI provider answered 503 or could not be reached
     "provider.auth",                      # its key rejected or missing
     "provider.other",                     # any other provider error
+    "provider.timeout",                   # a model call ran past its time limit
     "pubmed.failure",                     # PubMed could not be reached or answered badly
 )
 # Sent by the page to POST /api/count: the only names that endpoint accepts.

@@ -1753,6 +1753,7 @@ def _run_check(claim: str, client_ip: str, base_url: str):
     """
     if claim and len(claim) <= MAX_CLAIM_CHARS:
         db.count_event("check.submitted")
+    verdict.DEADLINE.set(time.monotonic() + verdict.CHECK_CEILING_SECONDS)
     stages = _run_check_stages(claim, client_ip, base_url)
     try:
         for ev in stages:
@@ -1763,6 +1764,7 @@ def _run_check(claim: str, client_ip: str, base_url: str):
         # A reader who leaves at "done" closes this generator: close the
         # stages too, now, so the bookkeeping after "done" runs at once.
         stages.close()
+        verdict.DEADLINE.set(None)
 
 
 def _current(cached, claim):
@@ -1805,6 +1807,15 @@ def _current(cached, claim):
 # search pool never waits on anything.
 _STEPS = ThreadPoolExecutor(max_workers=16, thread_name_prefix="check-step")
 
+# The page gives up after 90 s without an event (static/app.js GIVE_UP_MS).
+# While a long step runs with nothing to report (a model call, at most
+# 60 s each, and the check's own ceiling of 150 s), the stream says
+# {"stage": "working"} after this many seconds of quiet. The page's reader
+# takes it as a sign of life and draws nothing for it, so the longest the
+# stream stays silent is this, well under 75 s, and a hung call ends in the
+# server's own message, not the page's generic one.
+STREAM_QUIET_SECONDS = 45
+
 
 def _reporting(fn, *args, **kwargs):
     """
@@ -1815,6 +1826,7 @@ def _reporting(fn, *args, **kwargs):
     it had been called directly.
     """
     events = queue.SimpleQueue()
+    deadline = verdict.DEADLINE.get()
 
     def tell_returned(count):
         events.put({"stage": "returned", "count": count})
@@ -1823,6 +1835,7 @@ def _reporting(fn, *args, **kwargs):
         events.put({"stage": stage, **fields})
 
     def run():
+        verdict.DEADLINE.set(deadline)
         told = pubmed.RETURNED.set(tell_returned)
         progress = pubmed.PROGRESS.set(tell_progress)
         checking = verdict.CHECKING.set(lambda: events.put({"stage": "checking"}))
@@ -1834,7 +1847,14 @@ def _reporting(fn, *args, **kwargs):
             pubmed.PROGRESS.reset(progress)
             events.put(None)
     step = _STEPS.submit(run)
-    while (ev := events.get()) is not None:
+    while True:
+        try:
+            ev = events.get(timeout=STREAM_QUIET_SECONDS)
+        except queue.Empty:
+            yield {"stage": "working"}
+            continue
+        if ev is None:
+            break
         yield ev
     return step.result()
 
