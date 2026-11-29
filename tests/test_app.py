@@ -16270,6 +16270,26 @@ t("LT: only past the last saved curated answer do the places left fill from othe
   any(not _dsp.is_curated_claim(x) for x in _lt_over) and all(_dsp.is_curated_claim(x) for x in _lt_over[:_lt_nc]), _lt_over)
 # ===== END LT =====
 
+# ===== Q14-WORDS: the short answer restates the claim in its own subject and direction =====
+_w_p = verdict.weigh_prompt("c", "s")
+_w_line = next((ln for ln in _w_p.splitlines() if ln.lstrip().startswith('"tldr":')), "")
+t("W: the tldr instruction asks for the claim's own direction as well as its subject",
+  "Its subject is the claim's own subject" in _w_line and "Its direction is the claim's own direction too" in _w_line
+  and "answer the claim as it was asked, then say what was tested" in _w_line, _w_line[-400:])
+t("W: mirroring a trial that cut X into 'X raises Y' is conditional on the abstracts comparing more with less X",
+  "'X raises Y: trials that cut it lowered Y' only if the abstracts compare more X with less X and the effect runs that way" in _w_line
+  and "otherwise lead with what was tested and say plainly what that does and does not show about the claim" in _w_line, _w_line[-400:])
+t("W: restating the claim never makes the short answer surer than the studies",
+  "Restating the claim never makes the sentence surer than the studies are" in _w_line, _w_line[-200:])
+t("W: the new words name no test claim's subject, carry no dash, and stay on the one tldr line",
+  "sodium" not in _w_line.lower() and "salt" not in _w_line.lower() and "—" not in _w_line and "–" not in _w_line
+  and _w_p.count("Its direction is the claim's own direction") == 1 and _w_p.count('"tldr":') == 1, _w_line[-400:])
+t("W: the rest of the tldr instruction is unchanged (blue light example, insufficient rule, both sides rule)",
+  "'Blue light glasses do not help your eyes' answers a question nobody asked." in _w_line
+  and "If it is insufficient, the sentence says nothing has tested it, and never says it does not work." in _w_line
+  and "the sentence must hold both sides" in _w_line, _w_line[:200])
+# ===== END Q14-WORDS =====
+
 t("no test opened a network connection or looked a host up", not NET_TRIES, NET_TRIES[:5])
 print(f"\n{sum(results)}/{len(results)} passed")
 sys.exit(0 if all(results) else 1)
