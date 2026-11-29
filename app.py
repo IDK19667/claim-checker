@@ -375,6 +375,9 @@ def _citation(s: dict, relied_on: bool) -> dict:
     return c
 
 
+_HIDDEN_KEYS = frozenset(db.normalize_claim(c) for c in display.HIDDEN_CLAIMS)
+
+
 def _public_claims(rows, n, key="claim_text", indexable=False):
     """
     The one screen every public list passes (home's latest checks, the 404
@@ -388,7 +391,7 @@ def _public_claims(rows, n, key="claim_text", indexable=False):
     (_public_views). Callers fetch about three times n so a filtered list
     stays near its old size.
     """
-    rows = list(rows)
+    rows = [r for r in rows if db.normalize_claim(r[key]) not in _HIDDEN_KEYS]
     light = [r for r in rows if "studies" not in r and not (indexable and not display.indexable_claim(r[key]))]
     views = _public_views(light, key) if light else {}
     out = []

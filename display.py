@@ -831,6 +831,14 @@ CURATED_CLAIMS = (
 )
 
 
+# Claims taken off the site's lists on purpose: never offered by type-ahead, trending or any public list
+# (app._public_claims), still checkable when typed. Matched only by db.normalize_claim equality.
+HIDDEN_CLAIMS = (
+    "Elderberry helps fight the flu",
+    "Olive oil shots are good for you",
+)
+
+
 def _claim_form(claim_text) -> str:
     return re.sub(r"[\s.!?,;:]+$", "", re.sub(r"\s+", " ", str(claim_text or "")).strip()).casefold()
 

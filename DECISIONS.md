@@ -4,6 +4,10 @@ Decisions and the reason behind them, newest first. If a decision is
 reversed, say so here rather than deleting the entry. `DESIGN.md` holds
 the visual system; this holds why.
 
+## 2026-11-29: The two removed claims are hidden from type-ahead and trending too
+
+The owner: hide "Elderberry helps fight the flu" and "Olive oil shots are good for you" from type-ahead and trending, and leave them checkable if typed. `display.HIDDEN_CLAIMS` holds the two. `app._public_claims`, the one screen every public list passes (type-ahead, trending, home Latest checks, the 404 page, llms.txt), drops a saved claim when `db.normalize_claim(saved)` equals the normalized form of a listed one. The rule is exact on purpose: no word or topic matching, so a differently worded claim about elderberry still appears. Typing a claim, `/?q=`, a share link and `/api/check` are untouched and answer as before.
+
 ## 2026-11-28: Elderberry and olive oil shots are off the curated list
 
 The owner took two claims off `display.CURATED_CLAIMS` and the example chips:
