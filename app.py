@@ -378,6 +378,11 @@ def _citation(s: dict, relied_on: bool) -> dict:
 _HIDDEN_KEYS = frozenset(db.normalize_claim(c) for c in display.HIDDEN_CLAIMS)
 
 
+def _not_hidden(rows, key="claim_text") -> list:
+    """The rows whose claim is not in display.HIDDEN_CLAIMS (exact, by normalized text). Nothing else is judged."""
+    return [r for r in rows if db.normalize_claim(r[key]) not in _HIDDEN_KEYS]
+
+
 def _public_claims(rows, n, key="claim_text", indexable=False):
     """
     The one screen every public list passes (home's latest checks, the 404
@@ -391,7 +396,7 @@ def _public_claims(rows, n, key="claim_text", indexable=False):
     (_public_views). Callers fetch about three times n so a filtered list
     stays near its old size.
     """
-    rows = [r for r in rows if db.normalize_claim(r[key]) not in _HIDDEN_KEYS]
+    rows = _not_hidden(rows, key)
     light = [r for r in rows if "studies" not in r and not (indexable and not display.indexable_claim(r[key]))]
     views = _public_views(light, key) if light else {}
     out = []
@@ -1290,7 +1295,7 @@ def _next_steps_safe(claim, query_used, studies, cited):
     if studies and cited:
         return None
     try:
-        return nextsteps.build(claim, query_used, studies, cited, db.all_claims())
+        return nextsteps.build(claim, query_used, studies, cited, _not_hidden(db.all_claims()))
     except (sqlite3.Error, ValueError, TypeError) as e:
         app.logger.warning("Could not build next steps: %s", e)
         return None
