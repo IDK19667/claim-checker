@@ -4,6 +4,24 @@ Decisions and the reason behind them, newest first. If a decision is
 reversed, say so here rather than deleting the entry. `DESIGN.md` holds
 the visual system; this holds why.
 
+## 2026-11-28: Elderberry and olive oil shots are off the curated list
+
+The owner took two claims off `display.CURATED_CLAIMS` and the example chips:
+"Elderberry helps fight the flu" and "Olive oil shots are good for you". Both
+carried "Likely true" where the evidence does not carry it: the largest
+elderberry trial found no benefit, and every olive oil study is about olive oil
+in food, none tests shots. Neither is now in the sitemap, the example chips or
+Latest checks, and a saved answer for either has a noindex page. The curated
+list is 56 claims: 49 of the owner's plus the 7 older examples. The saved
+answers are not deleted and still open by their own address.
+
+Open point, not decided: Latest checks puts curated claims first and fills the
+places left from other saved answers. That fill could show a removed claim, but
+only when fewer curated claims are saved than the list has places (10 on the
+home page). With 56 saved curated answers it cannot. A general rule that would
+close it fully: let a claim the owner has retired be named in one list that the
+fill and every other public list skip.
+
 ## 2026-11-26: A count the page recomputes no longer keeps a curated claim out of search
 
 Narrows the 2026-11-19 entry "Sound saved results are in the sitemap; the rest are noindex".
