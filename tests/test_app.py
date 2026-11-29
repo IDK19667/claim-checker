@@ -10943,7 +10943,7 @@ _shell3_set = set(re.findall(r'"([^"]+)"', _shell3))
 t("the service worker's SHELL is what the home page needs to paint offline (the page, its stylesheet, its two scripts, "
   "its four faces) and nothing else: other pages, style.css, icons and the 3D files are kept when first used",
   _shell3_set == _paint3 and len(_paint3) == 8 and "three-r128" not in _shell3 and "wood" not in _shell3
-  and 'const CACHE = "evident-v133";' in _sw3, (sorted(_shell3_set ^ _paint3)))
+  and 'const CACHE = "evident-v134";' in _sw3, (sorted(_shell3_set ^ _paint3)))
 t("the service worker gives the home page a 2.5 s time limit when a copy is kept, and a first visit waits for the network",
   "const SHELL_WAIT_MS = 2500;" in _sw3 and "if (!kept) return net" in _sw3 and "event.waitUntil(net" in _sw3
   and 'cache.put("/", res.clone())' in _sw3)
@@ -16090,12 +16090,12 @@ def _q12_save(claim, at=None):
             _q12c.execute("UPDATE verdict_cache SET created_at = ? WHERE claim_key = ?", (at, db.normalize_claim(claim)))
 
 
-t("Q12: the curated list is the owner's 51 claims in the owner's wording, then the site's 7 first examples, kept",
-  len(_dsp.CURATED_CLAIMS) == 58 and len(set(_dsp.CURATED_CLAIMS)) == 58
-  and _dsp.CURATED_CLAIMS[0] == "Magnesium helps you sleep" and _dsp.CURATED_CLAIMS[50] == "Liquid chlorophyll clears your skin"
+t("Q12: the curated list is the owner's 49 claims in the owner's wording (51 less elderberry and olive oil shots, LT), then the site's 7 first examples, kept",
+  len(_dsp.CURATED_CLAIMS) == 56 and len(set(_dsp.CURATED_CLAIMS)) == 56
+  and _dsp.CURATED_CLAIMS[0] == "Magnesium helps you sleep" and _dsp.CURATED_CLAIMS[48] == "Liquid chlorophyll clears your skin"
   and "Grounding (walking barefoot) reduces inflammation" in _dsp.CURATED_CLAIMS
   and "Walking 10,000 steps a day is necessary for health" in _dsp.CURATED_CLAIMS
-  and _dsp.CURATED_CLAIMS[51:] == ("Apple cider vinegar cures diabetes", "Cracking your knuckles causes arthritis",
+  and _dsp.CURATED_CLAIMS[49:] == ("Apple cider vinegar cures diabetes", "Cracking your knuckles causes arthritis",
                                    "Intermittent fasting improves brain function", "Detox teas flush toxins out of your body",
                                    "5G weakens your immune system", "Vaccines cause autism", "Ozempic cures alcoholism"))
 t("Q12: no curated claim looks personal", not any(_dsp.looks_personal(x) for x in _dsp.CURATED_CLAIMS))
@@ -16171,7 +16171,7 @@ t("Q12 chips: with no saved curated answer left to offer, curated claims in list
 _q12_js = (ROOT / "static" / "app.js").read_text()
 t("Q12 chips: app.js keeps chips the server sent and falls back to EXAMPLES only when there are none",
   'if (!$("chips").querySelector(".chip")) $("chips").innerHTML = EXAMPLES.slice(0, 3)' in _q12_js)
-t("Q12: the service worker cache was raised for the changed shell", 'const CACHE = "evident-v133";' in (ROOT / "static" / "sw.js").read_text())
+t("Q12: the service worker cache was raised for the changed shell", 'const CACHE = "evident-v134";' in (ROOT / "static" / "sw.js").read_text())
 # Round 2: the sitemap names a curated claim in the list's own wording, once, even when the save was a variant.
 _q12_var = "melatonin   HELPS you fall asleep."
 with db.get_conn() as _q12c:
@@ -16231,6 +16231,44 @@ t("SC: saved_record_problems still names count_mismatch; indexing_problems drops
   and _dsp.indexing_problems(_sc_cur[0], "complicated", ["Q12S1"], [_q12_gs], {"rests_on": 3}, "", "2020-01-01T00:00:00+00:00") == ["empty_query"]
   and _dsp.INDEXING_IGNORED_PROBLEMS == {"count_mismatch"})
 # ===== END SC =====
+
+# ===== LT: elderberry and olive oil shots are off the curated list =====
+_lt_off = ("Elderberry helps fight the flu", "Olive oil shots are good for you")
+_lt_on = ("Magnesium helps you sleep", "Ginger helps with nausea")
+for _lt_x in _lt_off + _lt_on:
+    _q12_save(_lt_x, at="2026-11-27T00:00:00+00:00")
+appmod._sitemap_memo["stamp"] = None
+appmod._home_lists.clear()
+_lt_sm = urllib.parse.unquote(c.get("/sitemap.xml").get_data(as_text=True))
+_lt_home = c.get("/").get_data(as_text=True)
+_lt_chips = [_htmllib.unescape(x) for x in _re.findall(r'<button type="button" class="chip">([^<]*)</button>',
+                                                       _lt_home.split('id="chips"')[1].split("</div>")[0])]
+_lt_latest = [_htmllib.unescape(x) for x in _re.findall(r'<span class="entry-claim">([^<]*)</span>', _lt_home.split('class="latest"')[1].split("</ol>")[0])]
+t("LT: neither claim is curated or indexable any more; two older curated claims still are",
+  not any(_dsp.is_curated_claim(x) or _dsp.indexable_claim(x) for x in _lt_off)
+  and all(_dsp.is_curated_claim(x) for x in _lt_on) and "Elderberry" not in " ".join(_dsp.CURATED_CLAIMS))
+for _lt_x in _lt_off:
+    t(f"LT: with a sound saved answer, {_lt_x!r} has a noindex ?q= page that still serves the answer",
+      '<meta name="robots" content="noindex" />' in c.get("/", query_string={"q": _lt_x}).get_data(as_text=True)
+      and 'content="index, follow' not in c.get("/", query_string={"q": _lt_x}).get_data(as_text=True))
+t("LT: neither claim is in /sitemap.xml, a claim still on the list with a saved answer is",
+  not any(x in _lt_sm for x in _lt_off) and _lt_on[0] in _lt_sm and _lt_on[1] in _lt_sm, _re.findall(r"\?q=([^<]*)</loc>", _lt_sm))
+t("LT: neither claim is an example chip on the page, and the chips are still three curated claims",
+  not any(x in _lt_chips for x in _lt_off) and len(_lt_chips) == 3 and all(x in _dsp.CURATED_CLAIMS for x in _lt_chips), _lt_chips)
+t("LT: neither claim is in Latest checks, saved newer than every other answer, while the store holds more curated saved answers than the list shows",
+  not any(x in _lt_latest for x in _lt_off) and len(appmod._curated_saved()) >= 10
+  and not any(r["claim_text"] in _lt_off for r in appmod._latest(10)), (_lt_latest, len(appmod._curated_saved())))
+t("LT: the example chips fall back to curated claims in app.js too, and the two lists have neither claim",
+  "Elderberry" not in (ROOT / "static" / "app.js").read_text() and "Olive oil shots" not in (ROOT / "static" / "app.js").read_text())
+# Latest checks fills "as before" only when fewer than n curated answers are saved: then a non-curated whole answer may appear.
+_lt_nc = len(appmod._curated_saved())
+_lt_full = [r["claim_text"] for r in appmod._latest(_lt_nc)]
+_lt_over = [r["claim_text"] for r in appmod._latest(_lt_nc + 40)]
+t("LT: asked for no more entries than there are saved curated answers, Latest checks is curated claims only",
+  _lt_nc >= 10 and all(_dsp.is_curated_claim(x) for x in _lt_full) and not any(x in _lt_off for x in _lt_full), (_lt_nc, _lt_full))
+t("LT: only past the last saved curated answer do the places left fill from other saved answers, which is where a removed claim could show",
+  any(not _dsp.is_curated_claim(x) for x in _lt_over) and all(_dsp.is_curated_claim(x) for x in _lt_over[:_lt_nc]), _lt_over)
+# ===== END LT =====
 
 t("no test opened a network connection or looked a host up", not NET_TRIES, NET_TRIES[:5])
 print(f"\n{sum(results)}/{len(results)} passed")
