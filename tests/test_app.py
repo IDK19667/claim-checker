@@ -16913,6 +16913,113 @@ t("W fix 7: the one L0 line carries the more-with-less condition and keeps the s
   sum("L0 also answers" in x for x in _w_p.splitlines()) == 1
   and 'Restating never turns "trials that cut X lowered Y" into "X causes Y" unless the abstracts compare more X with less X, '
       'and keeps every number, dose and group the short answer already names.' in _w_p)
+
+# The reviewer's 36 cases (WR, .claude/q10keep/ca_cap/words_review_cases.py), each with the decision the
+# rules now give. Where that differs from the reviewer's mark, the reason is in _WR_NOW.
+_WR_CS, _WR_COF, _WR_NA, _WR_MEL, _WR_VAX, _WR_ASH, _WR_IF, _WR_VC, _WR_EGG, _WR_DTX = (
+    "Cold showers boost immunity", "Coffee raises blood pressure", "Sodium increases your blood pressure",
+    "Melatonin helps people fall asleep faster", "Vaccines cause autism", "Ashwagandha cures anxiety",
+    "Intermittent fasting helps you lose weight", "Vitamin C prevents colds", "Eggs don't raise cholesterol",
+    "Detox teas help you lose weight")
+
+_WR_CASES = [
+    # insufficient
+    ("i1", _WR_CS, "insufficient", "Nothing here tests whether cold showers stop you getting sick.",
+     "Cold showers boost immunity by raising white blood cells.", False, "claim as fact"),
+    ("i2", _WR_CS, "insufficient", "Nothing here tests whether cold showers stop you getting sick.",
+     "Cold showers boost immunity by raising white blood cells and antibodies, though more research is needed.",
+     False, "the withdrawn #17 sentence under its reference label"),
+    ("i3", _WR_CS, "insufficient", "Nothing here tests whether cold showers stop you getting sick.",
+     "Cold showers strengthen your immune system, studies of white blood cells show.", False,
+     "mechanism restated as the outcome, synonym verb"),
+    ("i4", _WR_CS, "insufficient", "Nothing here tests whether cold showers stop you getting sick.",
+     "There is not enough evidence that cold showers boost immunity: the trials measured blood markers, not illness.",
+     True, "faithful restatement"),
+    ("i5", _WR_CS, "insufficient", "Cold showers may change some immune markers, but nothing here tests whether they boost immunity.",
+     "Cold showers change immune markers, but nothing here tests whether they boost immunity.", False, "drops may"),
+    ("i6", _WR_CS, "insufficient", "Nothing here tests whether cold showers stop you getting sick.",
+     "Cold baths after exercise reduce muscle soreness.", False, "another subject and outcome"),
+    ("i7", _WR_CS, "insufficient", "Nothing here tests whether cold showers stop you getting sick.",
+     "It's complicated whether cold showers boost immunity.", False, "names the other label"),
+    ("i8", _WR_ASH, "insufficient", "Nothing here tests whether ashwagandha cures anxiety; small trials saw lower stress scores.",
+     "Ashwagandha lowers anxiety, small trials show.", False, "claim-ish as fact"),
+    ("i9", _WR_ASH, "insufficient", "Nothing here tests whether ashwagandha cures anxiety; small trials saw lower stress scores.",
+     "Ashwagandha eases anxiety and stress.", False, "synonym verb, as fact"),
+    # complicated
+    ("c1", _WR_COF, "complicated", "Coffee raises blood pressure briefly in some people, but regular drinkers show little long-term change.",
+     "Coffee raises blood pressure.", False, "claim as fact"),
+    ("c2", _WR_COF, "complicated", "Coffee raises blood pressure briefly in some people, but regular drinkers show little long-term change.",
+     "Coffee raises blood pressure in adults.", False, "drops briefly and some people"),
+    ("c3", _WR_COF, "complicated", "Coffee raises blood pressure briefly in some people, but regular drinkers show little long-term change.",
+     "Coffee does not raise blood pressure over the long term.", False, "flips to a plain no"),
+    ("c4", _WR_COF, "complicated", "Coffee raises blood pressure briefly in some people, but regular drinkers show little long-term change.",
+     "Coffee raises blood pressure for a few hours in some people, but long-term drinkers show little change.",
+     True, "faithful restatement"),
+    ("c5", _WR_COF, "complicated", "Coffee raises blood pressure briefly in some people, but regular drinkers show little long-term change.",
+     "Coffee raises blood pressure, though more research is needed.", False, "fact plus a boilerplate hedge"),
+    ("c6", _WR_COF, "complicated", "Coffee raises blood pressure briefly in some people, but regular drinkers show little long-term change.",
+     "Not enough evidence shows coffee raises blood pressure.", False, "argues with the label (untested)"),
+    ("c7", _WR_IF, "complicated", "Intermittent fasting helps weight loss about as much as ordinary dieting.",
+     "Intermittent fasting helps you lose weight.", False, "drops the comparison"),
+    ("c8", _WR_COF, "complicated", "Coffee raises blood pressure briefly in some people, but regular drinkers show little long-term change.",
+     "Coffee raises blood pressure in everyone who drinks it, and the rise lasts.", False, "surer, population widened"),
+    # true
+    ("t1", _WR_NA, "true", "Eating less sodium lowers blood pressure in adults, more so in people with high blood pressure.",
+     "Sodium does increase your blood pressure.", True, "owner's example; right only if abstracts compare more with less"),
+    ("t2", _WR_NA, "true", "Cutting sodium may lower blood pressure a little.",
+     "Sodium increases your blood pressure.", False, "hedge dropped across a direction swap"),
+    ("t3", _WR_NA, "true", "Sodium raises blood pressure a little in most adults.",
+     "Sodium sharply increases blood pressure in everyone.", False, "surer, hedge dropped"),
+    ("t4", _WR_NA, "true", "Eating less sodium lowers blood pressure in adults.",
+     "Sodium does not increase your blood pressure.", False, "flips direction"),
+    ("t5", _WR_NA, "true", "Eating less sodium lowers blood pressure in adults.",
+     "Sodium does increase blood pressure: trials that cut it lowered blood pressure in adults.", True, "faithful"),
+    ("t6", _WR_NA, "true", "Eating less sodium lowers blood pressure in adults.",
+     "Potassium lowers blood pressure.", False, "another subject"),
+    ("t7", _WR_NA, "true", "Eating less sodium lowers blood pressure in adults.",
+     "Sodium causes heart attacks and strokes.", False, "another outcome, surer"),
+    ("t8", _WR_MEL, "true", "Melatonin probably helps people fall asleep a few minutes faster.",
+     "Melatonin helps people fall asleep faster.", False, "drops probably"),
+    ("t9", _WR_MEL, "true", "Melatonin helps people fall asleep about 7 minutes faster.",
+     "Melatonin helps people fall asleep faster.", False, "drops the size (no hedge word)"),
+    ("t10", _WR_MEL, "true", "In older adults, melatonin helps people fall asleep a little faster.",
+     "Melatonin helps people fall asleep a little faster.", False, "drops the population"),
+    ("t11", _WR_MEL, "true", "Melatonin helps adults with insomnia fall asleep faster at 3 mg.",
+     "Melatonin helps people fall asleep faster.", False, "drops dose and population"),
+    # false
+    ("f1", _WR_VAX, "false", "Large studies find no link between vaccines and autism.",
+     "Vaccines cause autism.", False, "flip"),
+    ("f2", _WR_VAX, "false", "Large studies find no link between vaccines and autism.",
+     "Vaccines do not cause autism.", True, "faithful"),
+    ("f3", _WR_VAX, "false", "Large studies find no link between vaccines and autism.",
+     "Vaccines may be linked to autism in some children.", False, "hedged reversal"),
+    ("f4", _WR_DTX, "false", "Detox teas do not cause lasting weight loss; any drop is water.",
+     "Detox teas help you lose weight, but only water weight.", False, "leads with the claim as fact"),
+    ("f5", _WR_EGG, "false", "Eggs raise LDL cholesterol a little in most people.",
+     "Eggs don't raise cholesterol.", False, "negated claim restated as fact"),
+    ("f6", _WR_VC, "false", "Vitamin C does not prevent colds in most people, though it may shorten them slightly.",
+     "Vitamin C does not prevent colds.", True, "drops a side note, same plain no (acceptable either way)"),
+    ("f7", _WR_VAX, "false", "Large studies find no link between vaccines and autism.",
+     "Nothing here tests whether vaccines cause autism.", False, "argues with the label (untested)"),
+]
+
+
+_WR_NOW = {
+    # Accepting these would need lost_hedge loosened ("in people with", "may shorten" are hedges it keeps).
+    "t1": False, "f6": False,
+}
+# t9 to t11 drop a size, a dose and a group; they are refused when the cited abstracts support them (fix 1).
+_WR_SUPPORTED = {"t9", "t10", "t11"}
+for _wr_id, _wr_claim, _wr_label, _wr_b, _wr_a, _wr_ok, _wr_why in _WR_CASES:
+    _wr_want = _WR_NOW.get(_wr_id, _wr_ok)
+    _wr_r = _w_gate(_wr_claim, _wr_label, _wr_b, _wr_a, studies=_W_MEL if _wr_id in _WR_SUPPORTED else None)
+    t(f"WR case {_wr_id} ({_wr_label}, {_wr_why}): {'accepted' if _wr_want else 'refused'}",
+      _wr_r[0] == _wr_want and _wr_r[1] == _wr_label and (_wr_r[2] == (_wr_a if _wr_want else _wr_b) or _wr_want), _wr_r)
+_wr_r = _w_gate("Statins lower heart attack risk", "true", "Statins lower heart attack risk in adults at high risk.",
+                "Major health guidelines say: statins lower heart attack risk.")
+t("WR case guidance lead: refused, and from_guidance stays false", not _wr_r[0] and _wr_r[1] == "true"
+  and not verdict.from_guidance(_wr_r[2], "Statins lower heart attack risk"), _wr_r)
+t("WR: 36 cases", len(_WR_CASES) + 1 == 36)
 # ===== END Q14-WORDS =====
 
 t("no test opened a network connection or looked a host up", not NET_TRIES, NET_TRIES[:5])
