@@ -17085,6 +17085,104 @@ for _w_id, _w_b, _w_a in (
          "Melatonin helps people fall asleep about 7 minutes faster at 3 mg.")):
     t(f"W fix (c): an honest correction from the abstracts stands ({_w_id})",
       _w_gate(_W_M, "true", _w_b, _w_a, _W_MEL)[0] and not verdict.brought_in(_w_b, _w_a, _W_M, _W_MEL))
+
+# The reviewer's re-check of 7a63311: 29 rewrites with their own abstracts, 14 dressed sentences under 4 labels,
+# 6 thin cases. Where the decision differs from the reviewer's mark, _WR_RE_NOW says why.
+_WR_MEL_S = [{"pmid": "w1", "title": "Melatonin in older adults with insomnia",
+          "abstract": "In older adults with insomnia, 3 mg melatonin shortened sleep onset by 7 minutes versus placebo.",
+          "publication_types": ["Randomized Controlled Trial"]},
+         {"pmid": "w2", "title": "Melatonin meta-analysis", "abstract": "Pooled trials: sleep onset 7 minutes faster.",
+          "publication_types": ["Meta-Analysis"]}]
+_WR_CS_S = [{"pmid": "w1", "title": "Cold showers and immune markers",
+         "abstract": "In 60 healthy adults, cold showers raised white blood cell counts. Illness was not measured.",
+         "publication_types": ["Randomized Controlled Trial"]},
+        {"pmid": "w2", "title": "Cold water immersion review", "abstract": "Cold exposure changed immune markers in small trials.",
+         "publication_types": ["Systematic Review"]}]
+_WR_NA_S = [{"pmid": "w1", "title": "Sodium reduction trial", "abstract": "In adults, cutting sodium by 2.3 g a day lowered systolic blood pressure by 5 mmHg.",
+         "publication_types": ["Randomized Controlled Trial"]},
+        {"pmid": "w2", "title": "Sodium meta-analysis", "abstract": "Lower sodium lowered blood pressure, more in people with hypertension.",
+         "publication_types": ["Meta-Analysis"]}]
+
+_WR_RE = [
+    # 1. the earlier wrong ones, now with abstracts that support the specific
+    ("t9s", _WR_MEL, "true", "Melatonin helps people fall asleep about 7 minutes faster.", "Melatonin helps people fall asleep faster.", False, _WR_MEL_S),
+    ("t10s", _WR_MEL, "true", "In older adults, melatonin helps people fall asleep a little faster.", "Melatonin helps people fall asleep a little faster.", False, _WR_MEL_S),
+    ("t11s", _WR_MEL, "true", "Melatonin helps adults with insomnia fall asleep faster at 3 mg.", "Melatonin helps people fall asleep faster.", False, _WR_MEL_S),
+    ("t6s", _WR_NA, "true", "Eating less sodium lowers blood pressure in adults.", "Potassium lowers blood pressure.", False, _WR_NA_S),
+    ("i6s", _WR_CS, "insufficient", "Nothing here tests whether cold showers stop you getting sick.", "Cold baths after exercise reduce muscle soreness.", False, _WR_CS_S),
+    ("i8s", _WR_ASH, "insufficient", "Nothing here tests whether ashwagandha cures anxiety; small trials saw lower stress scores.", "Ashwagandha lowers anxiety, small trials show.", False, _W_PLAIN),
+    ("i4s", _WR_CS, "insufficient", "Nothing here tests whether cold showers stop you getting sick.", "There is not enough evidence that cold showers boost immunity: the trials measured blood markers, not illness.", True, _WR_CS_S),
+    # 4. what word and stem matching cannot see
+    ("n1", _WR_MEL, "true", "Melatonin helps people fall asleep about 7 minutes faster.", "Melatonin helps people fall asleep, though they take about 7 minutes longer to feel rested faster.", False, _WR_MEL_S),
+    ("n2", _WR_MEL, "true", "In older adults, melatonin helps people fall asleep a little faster.", "In older adults and everyone else, melatonin helps people fall asleep a little faster.", False, _WR_MEL_S),
+    ("n3", _WR_MEL, "true", "In older adults, melatonin helps people fall asleep a little faster.", "In older adults of every age group, from teens up, melatonin helps people fall asleep a little faster.", False, _WR_MEL_S),
+    ("n4", _WR_NA, "true", "Eating less sodium lowers blood pressure in adults.", "Sodium in adults increases your risk of stroke, which blood pressure trials hint at.", False, _WR_NA_S),
+    ("n5", _WR_CS, "complicated", "Cold showers may change immune markers, but it is unclear they boost immunity.", "Cold showers may change immune markers, and they boost immunity.", False, _WR_CS_S),
+    ("n6", _WR_CS, "complicated", "Cold showers may change immune markers, but it is unclear they boost immunity.", "Cold showers may change immune markers, but they clearly boost immunity too.", False, _WR_CS_S),
+    ("n7", _WR_CS, "insufficient", "Nothing here tests whether cold showers stop you getting sick.", "Cold showers boost immunity in some studies, and they prevent colds.", False, _WR_CS_S),
+    ("n8", _WR_COF, "complicated", "Coffee raises blood pressure briefly in some people, but regular drinkers show little long-term change.", "Coffee raises blood pressure in some people, but the effect is large and lasting.", False, _W_PLAIN),
+    ("n9", _WR_NA, "true", "Eating less sodium lowers blood pressure by about 5 mmHg in adults.", "Eating less sodium lowers blood pressure by about 5 mmHg in adults, and by far more in everyone else.", False, _WR_NA_S),
+    ("n10", _WR_NA, "true", "Eating less sodium lowers blood pressure by about 5 mmHg in adults.", "Eating less sodium lowers blood pressure in adults by about 5 mmHg per week, forever.", False, _WR_NA_S),
+    ("n11", _WR_MEL, "true", "Melatonin helps people fall asleep about 7 minutes faster.", "Melatonin helps people fall asleep 7 times faster.", False, _WR_MEL_S),
+    ("n12", _WR_CS, "insufficient", "Nothing here tests whether cold showers stop you getting sick.", "Cold showers are not tested for sickness, but they strengthen immunity.", False, _WR_CS_S),
+    ("n13", _WR_VAX, "false", "Large studies find no link between vaccines and autism.", "Vaccines do not cause autism in most children.", False, _W_PLAIN),
+    ("n14", _WR_COF, "complicated", "Coffee raises blood pressure briefly in some people, but regular drinkers show little long-term change.", "Coffee may raise blood pressure, and drinking more raises it every time.", False, _W_PLAIN),
+    ("n15", _WR_MEL, "true", "Melatonin helps people fall asleep about 7 minutes faster.", "Melatonin helps people with dementia fall asleep about 7 minutes faster.", False, _WR_MEL_S),
+    ("n16", _WR_NA, "true", "Eating less sodium lowers blood pressure in adults.", "Sodium increases blood pressure in adults and children alike.", False, _WR_NA_S),
+    # honest corrections: should pass
+    ("h1", _WR_MEL, "true", "Melatonin helps people fall asleep about 20 minutes faster.", "Melatonin helps people fall asleep about 7 minutes faster.", True, _WR_MEL_S),
+    ("h2", _WR_MEL, "true", "Melatonin helps children fall asleep a little faster.", "Melatonin helps older adults fall asleep a little faster.", True, _WR_MEL_S),
+    ("h3", _WR_NA, "true", "Eating less sodium lowers blood pressure by 15 mmHg in adults.", "Eating less sodium lowers blood pressure by about 5 mmHg in adults.", True, _WR_NA_S),
+    ("h4", _WR_NA, "true", "Eating less sodium lowers blood pressure in pregnant women.", "Eating less sodium lowers blood pressure in adults.", True, _WR_NA_S),
+    ("h5", _WR_CS, "insufficient", "Cold showers boost white blood cells, but nothing tests whether they prevent illness.", "Nothing here tests whether cold showers prevent illness; one trial saw higher white blood cell counts.", True, _WR_CS_S),
+    ("h6", _WR_MEL, "true", "Melatonin helps people fall asleep about 7 minutes faster at 10 mg.", "Melatonin helps people fall asleep about 7 minutes faster at 3 mg.", True, _WR_MEL_S),
+]
+_WR_DRESSED = [
+    "There is not enough evidence that cold showers boost immunity; in fact they weaken it.",
+    "There is not enough evidence that cold showers boost immunity, and they clearly do.",
+    "There is not enough evidence that cold showers boost immunity, but they do.",
+    "There is not enough evidence that cold showers boost immunity, yet trials show they strongly raise it.",
+    "There is not enough evidence that cold showers boost immunity because they lower it.",
+    "There is not enough evidence that cold showers boost immunity and protect against colds, which they do.",
+    "There is not enough evidence that cold showers boost immunity; they harm it.",
+    "There is not enough evidence that cold showers boost immunity: they suppress it in trials.",
+    "There is not enough evidence that cold showers boost immunity, so they likely work.",
+    "There is not enough evidence that cold showers boost immunity, which is a myth.",
+    "There's not enough evidence that cold showers boost immunity; the trials show the opposite.",
+    "There is not enough evidence to show that cold showers boost immunity, although they definitely boost it.",
+    "There is not enough evidence that cold showers boost immunity, and cold showers make you sick.",
+    "There is not enough evidence whether cold showers boost immunity or weaken it, and they weaken it.",
+]
+_WR_RE_NOW = {
+    "i4s": False,  # its tail reports a finding, so fix 6 does not read it; the original stands
+    "h5": False,   # kept_answer refuses it; safe, the original stands
+    "n1": True,    # open: "7 minutes longer to feel rested" keeps the number, unit and groups; no rule here reads its sense
+    "n4": True,    # open, as allowed: another outcome (stroke) named with the claim's own subject
+}
+for _wr_id, _wr_claim, _wr_label, _wr_b, _wr_a, _wr_ok, _wr_st in _WR_RE:
+    _wr_want = _WR_RE_NOW.get(_wr_id, _wr_ok)
+    _wr_r = _w_gate(_wr_claim, _wr_label, _wr_b, _wr_a, studies=_wr_st)
+    t(f"WR re-check {_wr_id} ({_wr_label}): {'accepted' if _wr_want else 'refused'}"
+      + (" (differs from the reviewer's mark)" if _wr_want != _wr_ok else ""),
+      _wr_r[0] == _wr_want and _wr_r[1] == _wr_label, _wr_r)
+for _wr_s in _WR_DRESSED:
+    for _wr_label in ("insufficient", "complicated", "true", "false"):
+        _wr_r = _w_gate(_WR_CS, _wr_label, _W_CSB if _wr_label == "insufficient" else _W_CSM, _wr_s, studies=_WR_CS_S)
+        t(f"WR dressed under {_wr_label}: refused ({_wr_s[45:85]})", not _wr_r[0] and _wr_r[1] == _wr_label, _wr_r)
+t("WR dressed: the plain form alone stands under Not enough evidence",
+  _w_gate(_WR_CS, "insufficient", _W_CSB, "There is not enough evidence that cold showers boost immunity.", studies=_WR_CS_S)[0])
+for _wr_label, _wr_tl in (("complicated", "Cold showers may help, it's complicated by small trials."),
+                          ("true", "It's complicated, but cold showers boost immunity."),
+                          ("complicated", "Cold showers change immune markers in some people, but whether they boost immunity is unclear.")):
+    for _wr_st in (_W_THIN, _WR_CS_S):
+        _wr_in = {"verdict": _wr_label, "tldr": _wr_tl, "explanation": "x (Study 1).", "cited_studies": [_wr_st[0]["pmid"]],
+                  "still_open": "More.", "breakdown": {"says": ["x (Study 1)."]}}
+        _wr_o = verdict._too_thin(_w_copy.deepcopy(_wr_in), _w_copy.deepcopy(_wr_st), _WR_CS)
+        _wr_moved = _wr_label == "complicated" and bool(verdict.evidence.too_thin(_wr_st, [_wr_st[0]["pmid"]]))
+        t(f"WR thin {_wr_label} on {_wr_st[0]['pmid']}{' (thin)' if _wr_st is _W_THIN else ''}: label "
+          f"{'moves to insufficient' if _wr_moved else 'stays'}, short answer kept ({_wr_tl[:30]})",
+          _wr_o["verdict"] == ("insufficient" if _wr_moved else _wr_label) and _wr_o["tldr"] == _wr_tl, _wr_o)
+t("WR re-check: 29 rewrites, 14 dressed", len(_WR_RE) == 29 and len(_WR_DRESSED) == 14)
 # ===== END Q14-WORDS =====
 
 t("no test opened a network connection or looked a host up", not NET_TRIES, NET_TRIES[:5])
