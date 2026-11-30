@@ -16907,6 +16907,12 @@ t("W fix 6: under It's complicated the restatement still argues with the label (
 t("W fix 6: a claim that itself says no is not read this way",
   not verdict.says_not_enough_that("There is not enough evidence that eggs don't raise cholesterol.", "Eggs don't raise cholesterol")
   and not verdict.says_not_enough_that("There is not enough evidence that eggs raise cholesterol.", "Eggs don't raise cholesterol"))
+
+_w_p = verdict._faithful_prompt("c", "t", ["l (Study 1)."], [1], _W_PLAIN, "true")
+t("W fix 7: the one L0 line carries the more-with-less condition and keeps the specifics",
+  sum("L0 also answers" in x for x in _w_p.splitlines()) == 1
+  and 'Restating never turns "trials that cut X lowered Y" into "X causes Y" unless the abstracts compare more X with less X, '
+      'and keeps every number, dose and group the short answer already names.' in _w_p)
 # ===== END Q14-WORDS =====
 
 t("no test opened a network connection or looked a host up", not NET_TRIES, NET_TRIES[:5])

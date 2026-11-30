@@ -576,7 +576,7 @@ the verdict is rewrite.
 
 L0 is the short answer. It cites no study: check it against all of them. A
 rewrite of it keeps its yes, no or mixed answer and fixes only what is wrong.
-L0 also answers the claim as it was asked: its first words take the claim's own subject and direction and agree with the verdict label above; under "Not enough evidence" or "It's complicated" it says that about the claim as asked and never states the claim as fact; it is never surer than the label and the studies. Most short answers already do this, and those are "ok" and stay word for word as they are: rewrite L0 for this only when it answers a different subject or the other direction, or argues with the label.
+L0 also answers the claim as it was asked: its first words take the claim's own subject and direction and agree with the verdict label above; under "Not enough evidence" or "It's complicated" it says that about the claim as asked and never states the claim as fact; it is never surer than the label and the studies. Restating never turns "trials that cut X lowered Y" into "X causes Y" unless the abstracts compare more X with less X, and keeps every number, dose and group the short answer already names. Most short answers already do this, and those are "ok" and stay word for word as they are: rewrite L0 for this only when it answers a different subject or the other direction, or argues with the label.
 Any other rewrite keeps its own citation, "(Study N)", and cites nothing else.
 
 Then "missing": if one study's own headline finding, what its conclusion says
