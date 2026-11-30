@@ -699,6 +699,71 @@ def drop_unmeasured(result: dict, studies: list[dict], outcome: str) -> dict:
 CHECKING = contextvars.ContextVar("verdict_checking", default=None)
 
 
+# ===== Q14-WORDS: what a rewrite of the short answer may not do =====
+# A narrow group a short answer can name beyond the population table the
+# flag already reads: "people with X", "adults who have X", "children aged X".
+_GROUP_PHRASE = re.compile(
+    r"\b(?:people|adults|children|kids|teens|women|men|patients|babies|infants|those)\s+"
+    r"(?:with|who have|who had|aged|over|under)\s+([a-z0-9][a-z0-9-]{2,})", re.IGNORECASE)
+
+
+def _numbers_in(text: str) -> set:
+    t = breakdown._REF.sub(" ", text or "")
+    return {breakdown._canon(m.group(0)) for m in breakdown._NUMERAL.finditer(t)} | evidence.written_numbers(t)
+
+
+def dropped_specifics(before: str, after: str, studies: list[dict]) -> list[str]:
+    """
+    The specifics of a short answer that its cited abstracts support and a
+    rewrite leaves out. A specific is a number (a size, a count, a dose,
+    with its unit when one follows it), a group from the population table
+    the narrow-group flag reads ("older adults", "pregnant women"), or a
+    "people with X" phrase. It is supported when the number is in the
+    abstracts' own figures (breakdown.corpus), the table's pattern matches
+    a cited title or abstract, or X is a word they use. A specific they do
+    not support may still be corrected or dropped: that is the check's job.
+    """
+    text = " ".join(f"{s.get('title') or ''} {s.get('abstract') or ''}" for s in studies or [])
+    known = breakdown.corpus(studies)
+    out = []
+    kept_numbers = _numbers_in(after)
+    for n in _numbers_in(before):
+        if n in known and n not in kept_numbers:
+            out.append(n)
+    for m in breakdown._FIGURE_UNIT.finditer(breakdown._REF.sub(" ", before or "")):
+        n, unit = breakdown._canon(m.group(1)), (m.group(2) or "").strip().lower()
+        if unit and n in known and n in kept_numbers and not any(
+                breakdown._canon(x.group(1)) == n and (x.group(2) or "").strip().lower() == unit
+                for x in breakdown._FIGURE_UNIT.finditer(after or "")):
+            out.append(f"{n} {unit}")
+    for pattern, label in evidence.POPULATIONS:
+        if (re.search(pattern, before or "", re.IGNORECASE) and re.search(pattern, text, re.IGNORECASE)
+                and not re.search(pattern, after or "", re.IGNORECASE)):
+            out.append(label)
+    for m in _GROUP_PHRASE.finditer(before or ""):
+        head = m.group(1).lower()
+        stem = head[:5] if len(head) > 5 else head
+        if evidence.names_any(text, [stem]) and not evidence.names_any(after or "", [stem]):
+            out.append(m.group(0))
+    return list(dict.fromkeys(out))
+
+
+def _l0_refused(before: str, fixed: str, verdict: str, studies: list[dict], claim: str) -> str:
+    """Why a rewrite of the short answer is refused, or "" when it may stand.
+    Every rule refuses; none can accept what the checks before them refuse."""
+    if breakdown.stamp_conflict(verdict, fixed, "", claim):
+        return "it argued with the stamp"
+    if breakdown.lost_hedge(before, fixed, claim):
+        return "it lost a hedge"
+    if not breakdown.kept_answer(before, fixed, claim):
+        return "it changed the answer"
+    lost = dropped_specifics(before, fixed, studies)
+    if lost:
+        return "it dropped what the abstracts support: " + ", ".join(lost)
+    return ""
+# ===== END Q14-WORDS =====
+
+
 def check_faithful(result: dict, studies: list[dict], claim: str, outcome: str = "") -> dict:
     """
     The short answer and the "What the research says" lines, read against
@@ -757,16 +822,15 @@ def check_faithful(result: dict, studies: list[dict], claim: str, outcome: str =
                            TLDR_MAX)))), studies).strip()
             # Nor may it take the size of the effect back out of it, or turn
             # a plain yes or no into a tie.
-            if (fixed and not breakdown.stamp_conflict(result.get("verdict") or "", fixed, "", claim)
-                    and not breakdown.lost_hedge(tldr, fixed, claim)
-                    and breakdown.kept_answer(tldr, fixed, claim)):
+            refused = (_l0_refused(tldr, fixed, result.get("verdict") or "",
+                                   [studies[n - 1] for n in cited], claim) if fixed else "")
+            if fixed and not refused:
                 _faith_log.warning("the short answer did not match its abstracts (%s), so it "
                                    "was rewritten: %r -> %r", item.get("problem"), tldr, fixed)
                 tldr = fixed
             elif fixed:
-                _faith_log.warning("a rewrite of the short answer was refused, because it argued "
-                                   "with the stamp, lost a hedge or changed the answer: %r -> %r",
-                                   tldr, fixed)
+                _faith_log.warning("a rewrite of the short answer was refused, because %s: %r -> %r",
+                                   refused, tldr, fixed)
             continue
         if not 0 < k <= len(lines):
             continue

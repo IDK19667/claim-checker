@@ -16747,6 +16747,57 @@ _w_guide = [verdict.follow_guidelines({"verdict": "true", "tldr": tl, "explanati
             for tl in ("Antibiotics speed up recovery from most sore throats.", "Antibiotics do not help most sore throats.")]
 t("W: no label is set from the short answer after the faithfulness call (_too_thin and follow_guidelines ignore it)",
   _w_thin[0] == _w_thin[1] and _w_guide[0] == _w_guide[1], (_w_thin, _w_guide))
+
+# --- W fixes (review WR): every rule refuses, the original short answer stands, the label never moves.
+_W_PLAIN = [{"pmid": "w1", "title": "A randomized trial", "abstract": "Participants changed. The outcome moved.",
+             "publication_types": ["Randomized Controlled Trial"]},
+            {"pmid": "w2", "title": "A meta-analysis", "abstract": "Pooled trials showed a change.",
+             "publication_types": ["Meta-Analysis"]}]
+_W_MEL = [{"pmid": "w1", "title": "Melatonin for insomnia in older adults: a randomized trial",
+           "abstract": "In 120 older adults with insomnia, 3 mg melatonin shortened the time to fall asleep "
+                       "by about 7 minutes.", "publication_types": ["Randomized Controlled Trial"]},
+          {"pmid": "w2", "title": "A meta-analysis", "abstract": "Pooled trials showed a change.",
+           "publication_types": ["Meta-Analysis"]}]
+
+
+def _w_gate(claim, label, before, after, studies=None, subject="", outcome=""):
+    """check_faithful with the fake call rewriting L0; returns (accepted, label after, short answer after)."""
+    res = {"verdict": label, "tldr": before, "explanation": "The outcome moved (Study 1).", "cited_studies": ["w1", "w2"],
+           "still_open": "Longer studies are needed.",
+           "breakdown": {"says": ["The outcome moved (Study 1).", "Pooled trials showed a change (Study 2)."]}}
+    raw = json.dumps({"lines": [{"line": 0, "verdict": "rewrite", "problem": "direction", "rewrite": after}],
+                      "missing": ""})
+    saved = verdict._complete_json
+    verdict._complete_json = lambda *a, **k: (raw, None)
+    try:
+        kw = {"subject": subject} if subject else {}
+        out = verdict.check_faithful(_w_copy.deepcopy(res), _w_copy.deepcopy(studies or _W_PLAIN), claim, outcome, **kw)
+    finally:
+        verdict._complete_json = saved
+    return out["tldr"] != before, out["verdict"], out["tldr"]
+
+
+_W_M = "Melatonin helps people fall asleep faster"
+for _w_id, _w_b, _w_a in (
+        ("t9 size", "Melatonin helps people fall asleep about 7 minutes faster.", "Melatonin helps people fall asleep faster."),
+        ("t10 group", "In older adults, melatonin helps people fall asleep a little faster.",
+         "Melatonin helps people fall asleep a little faster."),
+        ("t11 dose and group", "Melatonin helps adults with insomnia fall asleep faster at 3 mg.",
+         "Melatonin helps people fall asleep faster."),
+        ("dose unit", "Melatonin at 3 mg helps people fall asleep faster.", "Melatonin at 3 g helps people fall asleep faster.")):
+    _w_r = _w_gate(_W_M, "true", _w_b, _w_a, _W_MEL)
+    t(f"W fix 1: a rewrite that drops a specific the abstracts support is refused ({_w_id}), label unchanged",
+      not _w_r[0] and _w_r[1] == "true", _w_r)
+    _w_r = _w_gate(_W_M, "true", _w_b, _w_a, _W_PLAIN)
+    t(f"W fix 1: the same specific with no support in the abstracts may still be corrected away ({_w_id})",
+      _w_r[0] and _w_r[1] == "true", _w_r)
+t("W fix 1: a rewrite that keeps every supported specific stands",
+  _w_gate(_W_M, "true", "Melatonin helps older adults fall asleep about 7 minutes faster.",
+          "In older adults, melatonin helps people fall asleep about 7 minutes faster.", _W_MEL)[0])
+t("W fix 1: what counts as dropped, read directly",
+  set(verdict.dropped_specifics("In 120 older adults with insomnia, 3 mg cut 7 minutes.", "It helps.", _W_MEL))
+  == {"120", "3", "7", "older adults", "adults with insomnia"},
+  verdict.dropped_specifics("In 120 older adults with insomnia, 3 mg cut 7 minutes.", "It helps.", _W_MEL))
 # ===== END Q14-WORDS =====
 
 t("no test opened a network connection or looked a host up", not NET_TRIES, NET_TRIES[:5])
