@@ -4,6 +4,48 @@ Decisions and the reason behind them, newest first. If a decision is
 reversed, say so here rather than deleting the entry. `DESIGN.md` holds
 the visual system; this holds why.
 
+## 2026-11-29: A hard time limit on every live model call
+
+On main no model call had a limit; one guidance call hung 67 minutes in a
+test, and a visitor's check could hang as long as the provider did. Every call
+now runs through `verdict._within`, a limit on total wall-clock time (retries
+and their pauses included, so a slow drip cannot defeat it) on its own daemon
+thread, so an abandoned call never holds a shared pool worker.
+
+Limits, one name per kind, set from recorded real calls (verdict at most 5.1 s,
+the rest under 8 s): search wording 20 s, verdict and its redo 60 s, guidance
+25 s, faithfulness 30 s, direction read 20 s, anything else 30 s. The calls of
+one check add up to more than that, so one ceiling covers the whole check:
+`CHECK_CEILING_SECONDS` = 150 s of wall clock from its start, pool queue waits
+included (the early verdict and guidance calls count from when they were
+submitted). Worst case of a check is therefore 150 s, plus a second of slack.
+A pubmed stretch has its own limits and is outside this.
+
+A timeout raises `ModelTimeout`, deliberately not a `ProviderError`, so the
+calls that fail open (faithfulness, guidance, direction) do not fail open on
+it: the check ends with status 504 and "We couldn't check this right now",
+never a verdict, never a saved answer in its place, nothing cached, counted
+once as `provider.timeout`. Other errors behave as before.
+
+The page gives up after 90 s without a stream event (`GIVE_UP_MS`). A comment
+keep-alive would not help, because the page's reader only resets its watch on a
+data event. So when a step runs 45 s (`STREAM_QUIET_SECONDS`) without an event
+the stream says `{"stage": "working"}`, which the page treats as a sign of life
+and draws nothing for. The longest the stream stays silent is 45 s, and the
+server's own message always arrives before the page's generic one. The page's
+"Still working" note may reappear once per 45 s of a long wait; no change to
+`static/app.js`.
+
+Abandoned calls: each client call gets a request timeout just above what is
+left of its limit (Gemini `http_options.timeout`; Anthropic `timeout` with
+`max_retries=0`), and a Gemini retry whose pause would pass the limit is not
+made, so an abandoned thread ends by itself. At most `MAX_ABANDONED` (24) may
+be alive at once; past that a new call fails at once with the same text.
+
+## 2026-11-29: The two removed claims are hidden from type-ahead and trending too
+
+The owner: hide "Elderberry helps fight the flu" and "Olive oil shots are good for you" from type-ahead and trending, and leave them checkable if typed. `display.HIDDEN_CLAIMS` holds the two. `app._public_claims`, the one screen every public list passes (type-ahead, trending, home Latest checks, the 404 page, llms.txt), drops a saved claim when `db.normalize_claim(saved)` equals the normalized form of a listed one. The rule is exact on purpose: no word or topic matching, so a differently worded claim about elderberry still appears. Typing a claim, `/?q=`, a share link and `/api/check` are untouched and answer as before.
+
 ## 2026-11-28: Elderberry and olive oil shots are off the curated list
 
 The owner took two claims off `display.CURATED_CLAIMS` and the example chips:

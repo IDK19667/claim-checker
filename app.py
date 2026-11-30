@@ -375,6 +375,14 @@ def _citation(s: dict, relied_on: bool) -> dict:
     return c
 
 
+_HIDDEN_KEYS = frozenset(db.normalize_claim(c) for c in display.HIDDEN_CLAIMS)
+
+
+def _not_hidden(rows, key="claim_text") -> list:
+    """The rows whose claim is not in display.HIDDEN_CLAIMS (exact, by normalized text). Nothing else is judged."""
+    return [r for r in rows if db.normalize_claim(r[key]) not in _HIDDEN_KEYS]
+
+
 def _public_claims(rows, n, key="claim_text", indexable=False):
     """
     The one screen every public list passes (home's latest checks, the 404
@@ -388,7 +396,7 @@ def _public_claims(rows, n, key="claim_text", indexable=False):
     (_public_views). Callers fetch about three times n so a filtered list
     stays near its old size.
     """
-    rows = list(rows)
+    rows = _not_hidden(rows, key)
     light = [r for r in rows if "studies" not in r and not (indexable and not display.indexable_claim(r[key]))]
     views = _public_views(light, key) if light else {}
     out = []
@@ -1287,7 +1295,7 @@ def _next_steps_safe(claim, query_used, studies, cited):
     if studies and cited:
         return None
     try:
-        return nextsteps.build(claim, query_used, studies, cited, db.all_claims())
+        return nextsteps.build(claim, query_used, studies, cited, _not_hidden(db.all_claims()))
     except (sqlite3.Error, ValueError, TypeError) as e:
         app.logger.warning("Could not build next steps: %s", e)
         return None
@@ -1753,6 +1761,7 @@ def _run_check(claim: str, client_ip: str, base_url: str):
     """
     if claim and len(claim) <= MAX_CLAIM_CHARS:
         db.count_event("check.submitted")
+    verdict.DEADLINE.set(time.monotonic() + verdict.CHECK_CEILING_SECONDS)
     stages = _run_check_stages(claim, client_ip, base_url)
     try:
         for ev in stages:
@@ -1763,6 +1772,7 @@ def _run_check(claim: str, client_ip: str, base_url: str):
         # A reader who leaves at "done" closes this generator: close the
         # stages too, now, so the bookkeeping after "done" runs at once.
         stages.close()
+        verdict.DEADLINE.set(None)
 
 
 def _current(cached, claim):
@@ -1805,6 +1815,15 @@ def _current(cached, claim):
 # search pool never waits on anything.
 _STEPS = ThreadPoolExecutor(max_workers=16, thread_name_prefix="check-step")
 
+# The page gives up after 90 s without an event (static/app.js GIVE_UP_MS).
+# While a long step runs with nothing to report (a model call, at most
+# 60 s each, and the check's own ceiling of 150 s), the stream says
+# {"stage": "working"} after this many seconds of quiet. The page's reader
+# takes it as a sign of life and draws nothing for it, so the longest the
+# stream stays silent is this, well under 75 s, and a hung call ends in the
+# server's own message, not the page's generic one.
+STREAM_QUIET_SECONDS = 45
+
 
 def _reporting(fn, *args, **kwargs):
     """
@@ -1815,6 +1834,7 @@ def _reporting(fn, *args, **kwargs):
     it had been called directly.
     """
     events = queue.SimpleQueue()
+    deadline = verdict.DEADLINE.get()
 
     def tell_returned(count):
         events.put({"stage": "returned", "count": count})
@@ -1823,6 +1843,7 @@ def _reporting(fn, *args, **kwargs):
         events.put({"stage": stage, **fields})
 
     def run():
+        verdict.DEADLINE.set(deadline)
         told = pubmed.RETURNED.set(tell_returned)
         progress = pubmed.PROGRESS.set(tell_progress)
         checking = verdict.CHECKING.set(lambda: events.put({"stage": "checking"}))
@@ -1834,7 +1855,14 @@ def _reporting(fn, *args, **kwargs):
             pubmed.PROGRESS.reset(progress)
             events.put(None)
     step = _STEPS.submit(run)
-    while (ev := events.get()) is not None:
+    while True:
+        try:
+            ev = events.get(timeout=STREAM_QUIET_SECONDS)
+        except queue.Empty:
+            yield {"stage": "working"}
+            continue
+        if ev is None:
+            break
         yield ev
     return step.result()
 
@@ -1986,6 +2014,13 @@ def _run_check_stages(claim: str, client_ip: str, base_url: str):
         app.logger.error("Check could not run: %s", e)
         db.count_event("provider.auth")
         yield or_saved({"stage": "error", "status": 500, "error": UNAVAILABLE_MESSAGE})
+        return
+    except verdict.ModelTimeout as e:
+        # A model call ran past its limit: no answer, no saved answer in its
+        # place, nothing written. The reader is told and can try again.
+        app.logger.warning("Check stopped: %s", e)
+        db.count_event("provider.timeout")
+        yield {"stage": "error", "status": 504, "error": verdict.TIMEOUT_MESSAGE}
         return
     except verdict.ProviderError as e:
         status = {"auth": 500, "rate_limit": 429, "unavailable": 502}.get(e.kind, 502)

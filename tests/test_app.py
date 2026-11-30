@@ -16270,6 +16270,383 @@ t("LT: only past the last saved curated answer do the places left fill from othe
   any(not _dsp.is_curated_claim(x) for x in _lt_over) and all(_dsp.is_curated_claim(x) for x in _lt_over[:_lt_nc]), _lt_over)
 # ===== END LT =====
 
+# ===== Q14-TIMEOUT: every live model call has a hard limit; a timeout is "couldn't check right now", never a verdict
+import threading as _q14_th
+import time as _q14_time
+_Q14_NAMES = ("QUERY_CALL_SECONDS", "VERDICT_CALL_SECONDS", "GUIDANCE_CALL_SECONDS",
+              "FAITHFUL_CALL_SECONDS", "DIRECTION_CALL_SECONDS", "DEFAULT_CALL_SECONDS")
+_q14_saved_limits = {n_: getattr(verdict, n_) for n_ in _Q14_NAMES}
+_q14_saved = (fg.models.generate_content, verdict.guideline_view, pubmed.search_and_fetch,
+              pubmed.search_with_fallback, list(fg.models.script))
+_Q14_LIMIT = 0.3
+_q14_release = _q14_th.Event()
+ratelimit.GLOBAL_MINUTE = ratelimit.SlidingWindow(1000, 60)
+ratelimit.GLOBAL_DAY = ratelimit.SlidingWindow(10000, 86400)
+ratelimit.PER_USER = ratelimit.SlidingWindow(1000, 600)
+for n_ in _Q14_NAMES:
+    setattr(verdict, n_, _Q14_LIMIT)
+verdict.guideline_view = lambda claim: None
+pubmed.search_and_fetch = lambda q, max_results=8, surrogate='': STUDIES
+pubmed.search_with_fallback = lambda q, max_results=8, surrogate="": ([dict(s_) for s_ in STUDIES], q, False)
+_q14_real_gc = fg.models.generate_content
+
+
+def _q14_slow(hang_from):
+    """A provider whose calls numbered hang_from and later never answer in time
+    (they wait, a drip that never completes); earlier ones use the script."""
+    n = {"calls": 0}
+
+    def go(**kw):
+        n["calls"] += 1
+        if n["calls"] >= hang_from:
+            _q14_release.wait(30)
+            raise errors.ClientError(400, {"error": {"message": "late", "status": "FAILED_PRECONDITION"}})
+        return _q14_real_gc(**kw)
+    go.n = n
+    return go
+
+
+def _q14_rows():
+    with db.get_conn() as conn_:
+        return conn_.execute("select count(*) from verdict_cache").fetchone()[0]
+
+
+try:
+    _q14_msgs = []
+    _q14_q = Resp("vitamin d AND respiratory infection")
+    _q14_v = Resp(VJ("complicated", [1, 2], tldr="Vitamin D prevents colds.",
+                     still_open="Whether it helps people who are not deficient.", **_BD_RAW))
+    for _q14_i, (_q14_kind, _q14_from, _q14_script, _q14_again) in enumerate((
+            ("the search-writing call", 1, [], [_q14_q, _q14_v]),
+            ("the verdict call", 2, [_q14_q], [_q14_v]),
+            ("the faithfulness call", 3, [_q14_q, _q14_v], [_q14_v]))):
+        _q14_studies = _BD_STUDIES
+        pubmed.search_and_fetch = lambda q, max_results=8, surrogate='': _BD_STUDIES
+        pubmed.search_with_fallback = lambda q, max_results=8, surrogate="": ([dict(s_) for s_ in _BD_STUDIES], q, False)
+        _q14_claim = f"Q14 claim number {_q14_i} about vinegar and diabetes"
+        _q14_rows0 = _q14_rows()
+        fg.models.script = list(_q14_script)
+        fg.models.generate_content = _q14_slow(_q14_from)
+        _t0 = _q14_time.monotonic()
+        _r = P(_q14_claim, ip=f"14.0.{_q14_i}.1")
+        _took = _q14_time.monotonic() - _t0
+        _j = _r.get_json() or {}
+        _q14_msgs.append(_j.get("error") or "")
+        t(f"Q14: a hung {_q14_kind} ends the check with the 'couldn't check right now' error, within the limit",
+          _r.status_code == 504 and _j.get("error") == verdict.TIMEOUT_MESSAGE
+          and "couldn't check" in _j["error"] and "right now" in _j["error"]
+          and _took < (_q14_from + 1) * _Q14_LIMIT + 2.5, (_r.status_code, _j, _took))
+        t(f"  and carries no verdict field ({_q14_kind})",
+          not any(k_ in _j for k_ in ("verdict", "tldr", "explanation", "studies", "cited_studies", "still_open")), list(_j))
+        t(f"  and nothing is saved ({_q14_kind})", _q14_rows() == _q14_rows0)
+        _q14_release.set(); _q14_time.sleep(0.05); _q14_release.clear()
+        fg.models.generate_content = _q14_real_gc
+        fg.models.script = list(_q14_again)
+        _calls0 = fg.models.calls
+        _r2 = P(_q14_claim, ip=f"14.0.{_q14_i}.2")
+        t(f"  and a second request calls the provider again, not a saved answer ({_q14_kind})",
+          _r2.status_code == 200 and _r2.get_json().get("cached") is False and fg.models.calls > _calls0, _r2.get_json())
+
+        fg.models.script = list(_q14_script)
+        fg.models.generate_content = _q14_slow(_q14_from)
+        _sr, _sevs = stream(_q14_claim + " streamed", ip=f"14.0.{_q14_i}.3")
+        t(f"  and the stream ends cleanly on one error stage, no done ({_q14_kind})",
+          _sr.status_code == 200 and _sevs and _sevs[-1]["stage"] == "error"
+          and _sevs[-1]["error"] == verdict.TIMEOUT_MESSAGE
+          and not any(e_["stage"] == "done" for e_ in _sevs)
+          and sum(e_["stage"] == "error" for e_ in _sevs) == 1, _sevs[-2:])
+        _q14_release.set(); _q14_time.sleep(0.05); _q14_release.clear()
+        fg.models.generate_content = _q14_real_gc
+
+    # each fail-open caller lets a timeout through instead of failing open
+    fg.models.generate_content = _q14_slow(1)
+    _res = {"verdict": "complicated", "tldr": "Short take.", "explanation": "Because.",
+            "still_open": "More trials.", "cited_studies": [], "breakdown": None}
+    for _lbl, _call in (("the faithfulness check", lambda: verdict.check_faithful(_copy_pg.deepcopy(_pg_res), _copy_pg.deepcopy(_VE_STUDIES), "The thing helps")),
+                        ("the guidance call", lambda: _real_guideline_view("Is it safe to stop taking insulin?")),
+                        ("the direction read", lambda: verdict.classify_direction("Vinegar cures diabetes", "It does not."))):
+        try:
+            _call(); _raised = False
+        except verdict.ModelTimeout:
+            _raised = True
+        t(f"Q14: {_lbl} raises the timeout, it does not fail open", _raised)
+    _q14_release.set(); _q14_time.sleep(0.05); _q14_release.clear()
+    fg.models.generate_content = _q14_real_gc
+
+    # a timed-out call holds no shared pool thread: more timeouts than the pool has workers, then a normal check runs at once
+    fg.models.generate_content = _q14_slow(1)
+    _futs = [verdict._EARLY.submit(verdict._complete_json, "p", {"type": "object"}, 10, 0, limit=_Q14_LIMIT)
+             for _ in range(12)]
+    _timed = 0
+    for _f in _futs:
+        try:
+            _f.result(timeout=10)
+        except verdict.ModelTimeout:
+            _timed += 1
+    t("Q14: twelve timed-out calls all end in the timeout, on a pool of eight", _timed == 12, _timed)
+    _q14_release.set(); _q14_time.sleep(0.1); _q14_release.clear()
+    fg.models.generate_content = _q14_real_gc
+    fg.models.script = [_q14_q, _q14_v]
+    _t0 = _q14_time.monotonic()
+    _r = P("Q14 normal check after the timeouts about vinegar", ip="14.1.0.1")
+    t("  and a normal check then runs at once", _r.status_code == 200 and _q14_time.monotonic() - _t0 < 2.0, _r.get_json())
+
+    # a fast call is unaffected; an ordinary provider error keeps its own response
+    t("Q14: a call that answers in time returns its answer",
+      verdict._within(1.0, lambda a_: a_ + 1, 1) == 2)
+    fg.models.script = []
+    _r = P("Q14 ordinary provider failure claim", ip="14.1.0.2")
+    t("  and a provider error that is not a timeout keeps its own response",
+      _r.status_code != 504 and (_r.get_json() or {}).get("error") != verdict.TIMEOUT_MESSAGE, _r.get_json())
+    t("Q14: the reader-facing text has no em or en dash and names the recovery",
+      "—" not in verdict.TIMEOUT_MESSAGE and "–" not in verdict.TIMEOUT_MESSAGE
+      and "Try again" in verdict.TIMEOUT_MESSAGE, verdict.TIMEOUT_MESSAGE)
+    # ---- the review's round: limits, the ceiling, quiet events, the abandoned-call cap, the counter, the other call kinds
+    t("Q14: the limits are the reviewed ones and the page's silence limit is above the stream's quiet gap",
+      (_q14_saved_limits["QUERY_CALL_SECONDS"], _q14_saved_limits["VERDICT_CALL_SECONDS"],
+       _q14_saved_limits["GUIDANCE_CALL_SECONDS"], _q14_saved_limits["FAITHFUL_CALL_SECONDS"],
+       _q14_saved_limits["DIRECTION_CALL_SECONDS"], _q14_saved_limits["DEFAULT_CALL_SECONDS"],
+       verdict.CHECK_CEILING_SECONDS) == (20, 60, 25, 30, 20, 30, 150)
+      and appmod.STREAM_QUIET_SECONDS < 75 and "const GIVE_UP_MS = 90000" in (ROOT / "static" / "app.js").read_text())
+
+    def _q14_hang(label, claim, studies, script, hang_if, ip, refetch=None):
+        """JSON and stream checks of `claim` with the call picked by hang_if hung."""
+        pubmed.search_with_fallback = lambda q, max_results=8, surrogate="": ([dict(s_) for s_ in studies], q, False)
+        rows0 = _q14_rows()
+        db.flush_counts()
+        with db.get_conn() as cn_:
+            n0 = sum(r_[0] for r_ in cn_.execute("SELECT count FROM counters WHERE name='provider.timeout'").fetchall())
+        for how in ("json", "stream"):
+            fg.models.script = list(script)
+            n = {"i": 0}
+
+            def go(**kw):
+                n["i"] += 1
+                if hang_if(n["i"], kw.get("contents") or ""):
+                    _q14_release.wait(30)
+                    raise errors.ClientError(400, {"error": {"message": "late", "status": "FAILED_PRECONDITION"}})
+                return _q14_real_gc(**kw)
+            fg.models.generate_content = go
+            t0_ = _q14_time.monotonic()
+            if how == "json":
+                r_ = P(claim, ip=ip)
+                j_ = r_.get_json() or {}
+                ok = r_.status_code == 504 and j_.get("error") == verdict.TIMEOUT_MESSAGE and list(j_) == ["error"]
+                shown = (r_.status_code, j_)
+            else:
+                r_, evs_ = stream(claim + " via stream", ip=ip.replace(".1", ".2"))
+                ok = (r_.status_code == 200 and evs_ and evs_[-1]["stage"] == "error"
+                      and evs_[-1]["error"] == verdict.TIMEOUT_MESSAGE
+                      and not any(e_["stage"] == "done" for e_ in evs_)
+                      and sum(e_["stage"] == "error" for e_ in evs_) == 1)
+                shown = evs_[-2:]
+            t(f"Q14: {label}: the {how} check ends with the failure text, no verdict, no saved answer in its place",
+              ok and _q14_time.monotonic() - t0_ < 8, shown)
+            _q14_release.set(); _q14_time.sleep(0.05); _q14_release.clear()
+            fg.models.generate_content = _q14_real_gc
+        t(f"  and nothing was written for it ({label})", _q14_rows() == rows0 + (refetch or 0))
+        db.flush_counts()
+        with db.get_conn() as cn_:
+            n1 = sum(r_[0] for r_ in cn_.execute("SELECT count FROM counters WHERE name='provider.timeout'").fetchall())
+        t(f"  and each timeout is counted once, as provider.timeout ({label})", n1 - n0 == 2, (n0, n1))
+
+    _q14_sg = "Sugar makes children hyperactive"
+    _q14_sugar_v = Resp(VJ("complicated", [1, 2], tldr="Controlled tests show sugar does not make children hyperactive.",
+                           evidence=["Sugar did not change behaviour (Study 1)."]))
+    _q14_hang("a hung direction read", _q14_sg, _SUGAR, [_q14_q, _q14_sugar_v], lambda i, p: i >= 3, "14.2.0.1")
+    _q14_hang("a hung redo", _q14_sg + " a second time", _SUGAR, [_q14_q, _q14_sugar_v, DIR("no"), _q14_sugar_v],
+              lambda i, p: i >= 4, "14.2.1.1")
+    verdict.guideline_view = _real_guideline_view
+    _q14_hang("a hung guidance call on a guideline-topic claim", "Honey is safe for babies", STUDIES,
+              [_q14_q, Resp(VJ("true", [1]))], lambda i, p: "major health bodies advise" in p, "14.2.2.1")
+    verdict.guideline_view = lambda claim: None
+    _q14_fut = __import__("concurrent.futures", fromlist=["Future"]).Future()
+    _q14_fut.set_result(set())
+    _q14_rl = appmod._retraction_lookup
+    appmod._retraction_lookup = lambda studies: _q14_fut
+    try:
+        _q14_hang("a hung early verdict", "Vinegar lowers blood sugar claim early", _BD_STUDIES, [_q14_q, _q14_v],
+                  lambda i, p: i >= 2, "14.2.3.1")
+    finally:
+        appmod._retraction_lookup = _q14_rl
+    # an older saved answer is not shown when the fresh check times out
+    db.put_cached_verdict(_SF, "(creatine) AND (" + _hair_out + ")", "true",
+                          "Strength rose (Study 1), and hormones too (Study 2).", ["MO1", _hair["pmid"]],
+                          [dict(_RES_ONLY), dict(_hair)], tldr=_SF_TLDR, still_open="Doses vary.")
+    pubmed.search_with_fallback = lambda q, max_results=8, surrogate="": ([dict(_RES_ONLY), dict(_hair)], q, False)
+    for _how in ("json", "stream"):
+        fg.models.script = []
+        fg.models.generate_content = lambda **kw: (_q14_release.wait(30), (_ for _ in ()).throw(
+            errors.ClientError(400, {"error": {"message": "late", "status": "FAILED_PRECONDITION"}})))[1]
+        if _how == "json":
+            _r = P(_SF, ip="14.2.4.1"); _j = _r.get_json() or {}
+            _ok = _r.status_code == 504 and _j.get("error") == verdict.TIMEOUT_MESSAGE
+        else:
+            _r, _evs = stream(_SF, ip="14.2.4.2")
+            _ok = _evs[-1]["stage"] == "error" and _evs[-1]["error"] == verdict.TIMEOUT_MESSAGE \
+                and not any(e_["stage"] == "done" for e_ in _evs)
+        t(f"Q14: a claim with an older saved answer and a hung call ({_how}): the failure text, not the saved answer", _ok)
+        _q14_release.set(); _q14_time.sleep(0.05); _q14_release.clear()
+        fg.models.generate_content = _q14_real_gc
+    with db.get_conn() as _conn:
+        _conn.execute("DELETE FROM verdict_cache WHERE claim_key = ?", (db.normalize_claim(_SF),))
+
+    # the overall ceiling: a check whose calls would each fit still ends at the ceiling
+    _q14_ceil = verdict.CHECK_CEILING_SECONDS
+    verdict.CHECK_CEILING_SECONDS = 0.5
+    for n_ in _Q14_NAMES:
+        setattr(verdict, n_, 5.0)
+    pubmed.search_with_fallback = lambda q, max_results=8, surrogate="": ([dict(s_) for s_ in _BD_STUDIES], q, False)
+    fg.models.script = []
+    fg.models.generate_content = lambda **kw: (_q14_release.wait(30), (_ for _ in ()).throw(
+        errors.ClientError(400, {"error": {"message": "late", "status": "FAILED_PRECONDITION"}})))[1]
+    _t0 = _q14_time.monotonic()
+    _r = P("Q14 overall ceiling claim about vinegar", ip="14.3.0.1")
+    _took = _q14_time.monotonic() - _t0
+    t("Q14: a hung call ends the check at the overall ceiling, not at the call's longer limit",
+      _r.status_code == 504 and _r.get_json().get("error") == verdict.TIMEOUT_MESSAGE and 0.4 < _took < 3.0, (_r.status_code, _took))
+    _q14_release.set(); _q14_time.sleep(0.05); _q14_release.clear()
+    fg.models.generate_content = _q14_real_gc
+    verdict.CHECK_CEILING_SECONDS = _q14_ceil
+    for n_ in _Q14_NAMES:
+        setattr(verdict, n_, _Q14_LIMIT)
+
+    # the stream says "working" after a quiet stretch, and the answer or the failure still ends it
+    _q14_quiet = appmod.STREAM_QUIET_SECONDS
+    appmod.STREAM_QUIET_SECONDS = 0.15
+    for n_ in _Q14_NAMES:
+        setattr(verdict, n_, 0.8)
+    fg.models.script = [_q14_q]
+    _q14_n = {"i": 0}
+
+    def _q14_gc(**kw):
+        _q14_n["i"] += 1
+        if _q14_n["i"] >= 2:
+            _q14_release.wait(30)
+            raise errors.ClientError(400, {"error": {"message": "late", "status": "FAILED_PRECONDITION"}})
+        return _q14_real_gc(**kw)
+    fg.models.generate_content = _q14_gc
+    pubmed.search_with_fallback = lambda q, max_results=8, surrogate="": ([dict(s_) for s_ in _BD_STUDIES], q, False)
+    _sr, _sevs = stream("Q14 quiet stream claim about vinegar", ip="14.4.0.1")
+    _stages = [e_["stage"] for e_ in _sevs]
+    t("Q14: a long silent step makes the stream say 'working', and the failure text still ends it",
+      "working" in _stages and _stages[-1] == "error" and _sevs[-1]["error"] == verdict.TIMEOUT_MESSAGE
+      and all(set(e_) == {"stage"} for e_ in _sevs if e_["stage"] == "working"), _stages)
+    _q14_release.set(); _q14_time.sleep(0.05); _q14_release.clear()
+    fg.models.generate_content = _q14_real_gc
+    appmod.STREAM_QUIET_SECONDS = _q14_quiet
+    for n_ in _Q14_NAMES:
+        setattr(verdict, n_, _Q14_LIMIT)
+
+    # abandoned calls: bounded in number, each ends by itself at the request timeout the client was given
+    _q14_seen = []
+
+    def _q14_stub(**kw):
+        ms = (kw.get("config") or {}).get("http_options", {}).get("timeout")
+        _q14_seen.append(ms)
+        _q14_time.sleep((ms or 60000) / 1000.0)    # the stub's own timeout
+        raise errors.ClientError(400, {"error": {"message": "late", "status": "FAILED_PRECONDITION"}})
+    fg.models.generate_content = _q14_stub
+    for n_ in _Q14_NAMES:
+        setattr(verdict, n_, 0.05)
+    _q14_cap = verdict.MAX_ABANDONED
+    verdict.MAX_ABANDONED = 6
+    _q14_slack = verdict.REQUEST_SLACK
+    verdict.REQUEST_SLACK = 0.0       # the stub then ends at max(1 s, what is left of the limit)
+    _outs = []
+    for _ in range(20):
+        try:
+            verdict._complete_text("p", 10); _outs.append("ok")
+        except verdict.ModelTimeout:
+            _outs.append("timeout")
+    _live = sum(1 for th_ in _q14_th.enumerate() if th_.name == "model-call")
+    t("Q14: twenty hung calls: all end in the timeout, and the abandoned ones stay under the cap",
+      set(_outs) == {"timeout"} and verdict._abandoned <= 6 and _live <= 6 + 1, (_outs.count("timeout"), verdict._abandoned, _live))
+    t("  and every client call carried a request timeout just above its limit",
+      _q14_seen and all(ms is not None and 1000 <= ms <= 1100 for ms in _q14_seen), _q14_seen[:4])
+    _t0 = _q14_time.monotonic()
+    while verdict._abandoned and _q14_time.monotonic() - _t0 < 6:
+        _q14_time.sleep(0.1)
+    t("  and the count falls back to zero after the stub's own timeout, with no live call thread left",
+      verdict._abandoned == 0 and not any(th_.name == "model-call" for th_ in _q14_th.enumerate()),
+      (verdict._abandoned, [th_.name for th_ in _q14_th.enumerate()]))
+    verdict.MAX_ABANDONED = _q14_cap
+    verdict.REQUEST_SLACK = _q14_slack
+    # a Gemini retry never outlives the call's limit
+    _q14_pauses = []
+    verdict.time = types.SimpleNamespace(sleep=_q14_pauses.append)
+    verdict.CALL_END.set(__import__("time").monotonic() + 0.5)
+    fg.models.generate_content = _q14_real_gc
+    fg.models.script = [errors.ServerError(503, {"error": {"message": "busy", "status": "UNAVAILABLE"}})] * 3
+    try:
+        verdict._gemini_text("p", 10)
+    except verdict.ProviderError:
+        pass
+    verdict.CALL_END.set(None)
+    verdict.time = types.SimpleNamespace(sleep=PAUSES.append)
+    t("  and a Gemini retry whose pause would pass the call's limit is not made", _q14_pauses == [] , _q14_pauses)
+finally:
+    _q14_release.set()
+    for n_, v_ in _q14_saved_limits.items():
+        setattr(verdict, n_, v_)
+    (fg.models.generate_content, verdict.guideline_view, pubmed.search_and_fetch,
+     pubmed.search_with_fallback) = _q14_saved[:4]
+    fg.models.script = _q14_saved[4]
+# ===== END Q14-TIMEOUT
+
+# ===== Q14-HIDE: the two removed claims are off type-ahead and trending, still checkable =====
+_q14_off = ("Elderberry helps fight the flu", "Olive oil shots are good for you")
+_q14_alt = "Elderberry syrup helps fight the flu"
+_q14_pref = {"Elderberry helps fight the flu": "Elderberry helps fight", "Olive oil shots are good for you": "Olive oil shots are"}
+for _q14_x in _q14_off + (_q14_alt,):
+    # The studies' own words vouch for the claim's words, so the one public screen would list it if it were not hidden.
+    db.put_cached_verdict(_q14_x, "q14 AND test", "complicated", "Trials are mixed (Study 1).", ["Q14S1"],
+                          [dict(_q12_gs, pmid="Q14S1", title=_q14_x, abstract=_q14_x)],
+                          tldr="Studies are mixed.", still_open="Doses vary.", method_stamp=verdict.METHOD_STAMP)
+    for _q14_ip in ("14.0.0.1", "14.0.0.2", "14.0.0.3"):
+        P(_q14_x, ip=_q14_ip)
+t("Q14-HIDE: the list holds exactly the two claims as the owner wrote them",
+  tuple(_dsp.HIDDEN_CLAIMS) == _q14_off)
+_q14_tr = [x["claim"] for x in c.get("/api/trending").get_json()]
+t("Q14-HIDE: neither claim is in trending although each was checked three times, a differently worded one is",
+  not any(x in _q14_tr for x in _q14_off) and _q14_alt in _q14_tr, _q14_tr)
+for _q14_x in _q14_off:
+    _q14_sg = [x["claim_text"] for x in c.get("/api/suggest", query_string={"q": _q14_pref[_q14_x]}).get_json()["suggestions"]]
+    t(f"Q14-HIDE: {_q14_x!r} is not offered by type-ahead for a prefix that matches it",
+      _q14_x not in _q14_sg, _q14_sg)
+_q14_sg = [x["claim_text"] for x in c.get("/api/suggest", query_string={"q": "Elderberry syrup helps"}).get_json()["suggestions"]]
+t("Q14-HIDE: a differently worded saved claim about the same subject is still offered (the rule is exact)",
+  _q14_alt in _q14_sg, _q14_sg)
+_q14_big = [r["claim_text"] for r in appmod._public_claims(db.all_claims(), 10000)]
+t("Q14-HIDE: the one public screen (home Latest checks, the 404 page, llms.txt, type-ahead) drops both, keeps the other",
+  not any(x in _q14_big for x in _q14_off) and _q14_alt in _q14_big)
+t("Q14-HIDE: neither claim is in llms.txt or the 404 page",
+  not any(x in c.get("/llms.txt").get_data(as_text=True) for x in _q14_off)
+  and not any(x in c.get("/no-such-page-q14").get_data(as_text=True) for x in _q14_off))
+for _q14_x in _q14_off:
+    _q14_pg = c.get("/", query_string={"q": _q14_x}).get_data(as_text=True)
+    t(f"Q14-HIDE: /?q= for {_q14_x!r} still renders the saved verdict in the HTML", "Studies are mixed." in _q14_pg or "complicated" in _q14_pg.lower())
+    _q14_r = P(_q14_x, ip="14.0.1.1")
+    t(f"Q14-HIDE: /api/check for {_q14_x!r} still answers", _q14_r.status_code == 200 and _q14_r.get_json().get("verdict") == "complicated",
+      (_q14_r.status_code, str(_q14_r.get_json())[:120]))
+# Review additions: related checks, variants that normalise alike, more prefixes, an empty claim text.
+_q14_ns = appmod._next_steps_safe("Elderberry flu remedy", "elderberry AND flu", [], [])
+_q14_rel = [x["claim_text"] for x in ((_q14_ns or {}).get("related") or [])]
+t("Q14-HIDE: next steps' related checks never offer either claim, and still offer the differently worded one",
+  not any(x in _q14_off for x in _q14_rel) and _q14_alt in _q14_rel, _q14_rel)
+_q14_vars = ("ELDERBERRY HELPS FIGHT THE FLU", "Elderberry helps fight the flu.", "Elderberry  helps  fight the flu",
+             "olive oil shots are good for you.", "OLIVE OIL SHOTS ARE GOOD FOR YOU")
+_q14_rows = [{"claim_text": x, "claim_key": db.normalize_claim(x), "verdict": "true"} for x in _q14_vars]
+t("Q14-HIDE: variants that normalise to the same text are hidden by the filter",
+  appmod._not_hidden(_q14_rows) == [], [r["claim_text"] for r in appmod._not_hidden(_q14_rows)])
+t("Q14-HIDE: an empty claim text does not crash the filter and is kept by it",
+  appmod._not_hidden([{"claim_text": ""}]) == [{"claim_text": ""}])
+_q14_all = ("Elderberry", "Elderberry helps", "Elderberry helps fight the", "Olive oil", "Olive oil shots are good", "Olive oil shots are good for you")
+_q14_got = [x["claim_text"] for q in _q14_all for x in c.get("/api/suggest", query_string={"q": q}).get_json()["suggestions"]]
+t("Q14-HIDE: for every prefix tried, type-ahead offers neither claim",
+  not any(db.normalize_claim(x) in appmod._HIDDEN_KEYS for x in _q14_got), _q14_got)
+# ===== END Q14-HIDE =====
+
 # ===== Q14-WORDS: the verdict prompt renders byte for byte as on main 2ece5da =====
 # A tldr line asking for the claim's direction moved three regression labels (9, 16, 17) at
 # temperature 0, so it was withdrawn; these hashes pin the verdict prompt as main renders it.

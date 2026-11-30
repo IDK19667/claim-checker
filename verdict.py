@@ -26,9 +26,11 @@ import logging
 import os
 import re
 import contextvars
+import threading
 import time
+from time import monotonic as _mono
 
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor, TimeoutError as _FutureTimeout
 
 import breakdown
 import evidence
@@ -148,6 +150,114 @@ def provider_label() -> str:
 # stop_note is None on a normal finish, else a short reason string.
 # ---------------------------------------------------------------------
 
+# ---------------------------------------------------------------------
+# A hard limit on every live model call
+#
+# Total wall-clock time of one call, retries and their pauses included (a
+# slow drip of bytes cannot defeat it, as a socket read timeout could). The
+# call runs on its own daemon thread, never on a shared pool, so one that
+# outlives its limit is abandoned without blocking any later check. One
+# named limit per kind of call, in seconds. The calls of one check add up
+# to more than the ceiling below, so the ceiling is the worst case. A
+# timeout ends the check with ModelTimeout, never a verdict.
+# ---------------------------------------------------------------------
+QUERY_CALL_SECONDS = 20       # recorded real calls: under 8 s
+VERDICT_CALL_SECONDS = 60     # recorded real verdict calls: at most 5.1 s; the redo has its own
+GUIDANCE_CALL_SECONDS = 25
+FAITHFUL_CALL_SECONDS = 30
+DIRECTION_CALL_SECONDS = 20
+DEFAULT_CALL_SECONDS = 30     # any call that names no limit
+# One ceiling for a whole check, wall clock from its start, pool queue waits
+# included. Worst case of a check is this, plus at most a second of slack.
+CHECK_CEILING_SECONDS = 150
+# Calls past their limit whose threads are still alive. The provider
+# clients carry a request timeout just above each limit, so an abandoned
+# thread ends by itself; past this many a new call fails at once.
+MAX_ABANDONED = 24
+REQUEST_SLACK = 2.0
+_abandoned = 0
+_abandon_lock = threading.Lock()
+# Set by app.py for the length of a check (absolute, time.monotonic()).
+DEADLINE = contextvars.ContextVar("verdict_deadline", default=None)
+# Set inside each call's own thread: when its limit ends.
+CALL_END = contextvars.ContextVar("verdict_call_end", default=None)
+
+TIMEOUT_MESSAGE = ("We couldn't check this right now: the AI service took too long to answer. "
+                   "Try again in a minute.")
+
+
+class ModelTimeout(Exception):
+    """A live model call ran past its limit. Not a ProviderError: the calls
+    that fail open on one (faithfulness, guidance, direction) must not fail
+    open on this, because a check that could not finish has no answer."""
+
+
+def _request_seconds() -> float | None:
+    """The request timeout a client call carries: what is left of this call's
+    limit plus a little, so an abandoned thread ends by itself."""
+    end = CALL_END.get()
+    return None if end is None else max(1.0, end - _mono()) + REQUEST_SLACK
+
+
+def _within(seconds: float, fn, *args):
+    global _abandoned
+    deadline = DEADLINE.get()
+    if deadline is not None:
+        seconds = min(seconds, deadline - _mono())
+        if seconds <= 0:
+            raise ModelTimeout("the check ran past its overall time limit")
+    with _abandon_lock:
+        if _abandoned >= MAX_ABANDONED:
+            raise ModelTimeout("too many model calls are still hung")
+    box = {}
+    done = threading.Event()
+    state = {"abandoned": False}
+    ctx = contextvars.copy_context()
+    end = _mono() + seconds
+
+    def call():
+        CALL_END.set(end)
+        return fn(*args)
+
+    def run():
+        global _abandoned
+        try:
+            box["value"] = ctx.run(call)
+        except BaseException as e:  # noqa: BLE001 - handed to the caller below
+            box["error"] = e
+        finally:
+            with _abandon_lock:
+                done.set()
+                if state["abandoned"]:
+                    _abandoned -= 1
+
+    threading.Thread(target=run, daemon=True, name="model-call").start()
+    if not done.wait(seconds):
+        with _abandon_lock:
+            if not done.is_set():
+                state["abandoned"] = True
+                _abandoned += 1
+        if state["abandoned"]:
+            raise ModelTimeout(f"a model call ran past {seconds:.0f} seconds")
+    if "error" in box:
+        raise box["error"]
+    return box["value"]
+
+
+def _collect(future, seconds: float):
+    """future.result(), with the call's limit counted from when it was
+    submitted (queue wait included) and the check's overall ceiling."""
+    left = seconds + 1.0 - (_mono() - getattr(future, "since", _mono()))
+    deadline = DEADLINE.get()
+    if deadline is not None:
+        left = min(left, deadline - _mono())
+    try:
+        return future.result(timeout=max(0.0, left))
+    except _FutureTimeout:
+        future.cancel()
+        raise ModelTimeout(f"a model call ran past {seconds:.0f} seconds") from None
+
+
 def _anthropic():
     global _anthropic_client
     if _anthropic_client is None:
@@ -161,6 +271,13 @@ def _anthropic():
             )
         _anthropic_client = anthropic.Anthropic(api_key=api_key)
     return _anthropic_client
+
+
+def _bounded(client):
+    """The client with this call's request timeout and no retry of its own: a
+    retry must not outlive the call's limit."""
+    t = _request_seconds()
+    return client if t is None else client.with_options(timeout=t, max_retries=0)
 
 
 def _anthropic_text_of(message) -> str:
@@ -190,7 +307,7 @@ def _anthropic_text(prompt: str, max_tokens: int, temperature: float | None = No
     extra = {} if temperature is None else {"temperature": temperature}
 
     def go():
-        m = client.messages.create(
+        m = _bounded(client).messages.create(
             model=ANTHROPIC_MODEL,
             max_tokens=max_tokens,
             # Trivial task: no reasoning needed, and thinking tokens would
@@ -210,7 +327,7 @@ def _anthropic_json(prompt: str, schema: dict, max_tokens: int, temperature: flo
     client = _anthropic()
 
     def go():
-        m = client.messages.create(
+        m = _bounded(client).messages.create(
             model=ANTHROPIC_MODEL,
             # Thinking is on by default for this model and counts against
             # max_tokens, so leave room for it plus the short JSON answer.
@@ -273,6 +390,9 @@ def _gemini_wrap(fn):
                 if not retryable or attempt >= len(GEMINI_RETRY_PAUSES):
                     raise
                 pause = GEMINI_RETRY_PAUSES[attempt]
+                end = CALL_END.get()
+                if end is not None and _mono() + pause >= end:
+                    raise  # a retry would outlive this call's limit
                 _provider_log.warning("Gemini returned %s; trying again in %ss (try %d of %d)",
                                       code if code is not None else type(e).__name__, pause,
                                       attempt + 2, len(GEMINI_RETRY_PAUSES) + 1)
@@ -300,6 +420,12 @@ def _gemini_wrap(fn):
         raise ProviderError("unavailable", "The AI service is having trouble.")
 
 
+def _with_timeout(config: dict) -> dict:
+    """The call's config with this call's request timeout (milliseconds)."""
+    t = _request_seconds()
+    return config if t is None else {**config, "http_options": {"timeout": int(t * 1000)}}
+
+
 def _gemini_text(prompt: str, max_tokens: int, temperature: float | None = None) -> str:
     client = _gemini()
     config = {
@@ -317,7 +443,7 @@ def _gemini_text(prompt: str, max_tokens: int, temperature: float | None = None)
         r = client.models.generate_content(
             model=GEMINI_MODEL,
             contents=prompt,
-            config=config,
+            config=_with_timeout(config),
         )
         return (r.text or "").strip()
 
@@ -342,7 +468,7 @@ def _gemini_json(prompt: str, schema: dict, max_tokens: int, temperature: float 
         r = client.models.generate_content(
             model=GEMINI_MODEL,
             contents=prompt,
-            config=config,
+            config=_with_timeout(config),
         )
         text = (r.text or "").strip()
         finish = None
@@ -359,9 +485,11 @@ def _gemini_json(prompt: str, schema: dict, max_tokens: int, temperature: float 
     return _gemini_wrap(go)
 
 
-def _complete_text(prompt: str, max_tokens: int, temperature: float | None = None) -> str:
-    return (_gemini_text if provider() == "gemini" else _anthropic_text)(
-        prompt, max_tokens, temperature)
+def _complete_text(prompt: str, max_tokens: int, temperature: float | None = None,
+                   limit: float | None = None) -> str:
+    call = _gemini_text if provider() == "gemini" else _anthropic_text
+    return _within(DEFAULT_CALL_SECONDS if limit is None else limit,
+                   call, prompt, max_tokens, temperature)
 
 
 # ---------------------------------------------------------------------
@@ -594,7 +722,8 @@ def check_faithful(result: dict, studies: list[dict], claim: str, outcome: str =
     try:
         raw, stop = _complete_json(_faithful_prompt(claim, check_tldr, lines, numbers, studies,
                                                     result.get("verdict") or ""),
-                                   FAITHFUL_SCHEMA, max_tokens=4000, temperature=0)
+                                   FAITHFUL_SCHEMA, max_tokens=4000, temperature=0,
+                                   limit=FAITHFUL_CALL_SECONDS)
         if stop:
             return result
         read = json.loads(raw.replace("```json", "").replace("```", "").strip())
@@ -962,7 +1091,7 @@ def guideline_view(claim: str) -> dict | None:
     """
     try:
         raw, stop = _complete_json(_guideline_prompt(claim), GUIDELINE_SCHEMA,
-                                   max_tokens=600, temperature=0)
+                                   max_tokens=600, temperature=0, limit=GUIDANCE_CALL_SECONDS)
         if stop:
             return None
         read = json.loads(raw.replace("```json", "").replace("```", "").strip())
@@ -1044,7 +1173,10 @@ def guidance_ahead(claim: str):
     anything else it raises is raised again where the result is collected."""
     if not guideline_topic(claim):
         return None
-    return _AHEAD.submit(guideline_view, claim)
+    ctx = contextvars.copy_context()
+    future = _AHEAD.submit(ctx.run, guideline_view, claim)
+    future.since = _mono()
+    return future
 
 
 def follow_guidelines(result: dict, studies: list[dict], claim: str, ahead=None) -> dict:
@@ -1072,7 +1204,7 @@ def _follow_guidelines(result: dict, studies: list[dict], claim: str, ahead=None
     if not guideline_topic(claim):
         return result
     # `ahead`: the same view, started early by guidance_ahead(claim).
-    view = ahead.result() if ahead is not None else guideline_view(claim)
+    view = _collect(ahead, GUIDANCE_CALL_SECONDS) if ahead is not None else guideline_view(claim)
     if not view or view["verdict"] == result.get("verdict"):
         return result
     line = GUIDELINE_LEAD + view["says"]
@@ -1350,9 +1482,11 @@ def guidance_effect(bd: dict | None) -> dict | None:
     return {**bd, "effect_size": GUIDANCE_EFFECT, "says": says}
 
 
-def _complete_json(prompt: str, schema: dict, max_tokens: int, temperature: float | None = None):
-    return (_gemini_json if provider() == "gemini" else _anthropic_json)(
-        prompt, schema, max_tokens, temperature)
+def _complete_json(prompt: str, schema: dict, max_tokens: int, temperature: float | None = None,
+                   limit: float | None = None):
+    call = _gemini_json if provider() == "gemini" else _anthropic_json
+    return _within(DEFAULT_CALL_SECONDS if limit is None else limit,
+                   call, prompt, schema, max_tokens, temperature)
 
 
 # ---------------------------------------------------------------------
@@ -1393,7 +1527,8 @@ def extract_search_terms(claim: str) -> tuple[str, str, str]:
     """
     # Temperature 0: the same claim is meant to get the same search, so the
     # model is asked for its single most likely wording, not a fresh one.
-    raw = _complete_text(_query_prompt(claim), max_tokens=256, temperature=0)
+    raw = _complete_text(_query_prompt(claim), max_tokens=256, temperature=0,
+                         limit=QUERY_CALL_SECONDS)
     return _two_groups(_clean_query(raw, claim)), _surrogate(raw), spelling_fix(claim, _claim_line(raw))
 
 
@@ -1907,14 +2042,18 @@ def weigh_evidence(claim: str, studies: list[dict], query: str = "",
     early = None
     if retractions is not None:
         before = verdict_prompt()
-        early = _EARLY.submit(_complete_json, before, VERDICT_SCHEMA, max_tokens=12000, temperature=0)
+        ctx = contextvars.copy_context()
+        early = _EARLY.submit(ctx.run, _complete_json, before, VERDICT_SCHEMA, max_tokens=12000,
+                              temperature=0, limit=VERDICT_CALL_SECONDS)
+        early.since = _mono()
         retractions()
     prompt = verdict_prompt()
     reported = evidence.conditions_reported(studies, claim)
     if early is not None and prompt == before:
-        raw, stop_note = early.result()
+        raw, stop_note = _collect(early, VERDICT_CALL_SECONDS)
     else:
-        raw, stop_note = _complete_json(prompt, VERDICT_SCHEMA, max_tokens=12000, temperature=0)
+        raw, stop_note = _complete_json(prompt, VERDICT_SCHEMA, max_tokens=12000, temperature=0,
+                                        limit=VERDICT_CALL_SECONDS)
     result = _read_verdict(raw, stop_note, studies, claim, subject=subject, outcome=outcome, surrogate=surrogate)
     kept = raw, stop_note
     read = {}
@@ -1928,7 +2067,8 @@ def weigh_evidence(claim: str, studies: list[dict], query: str = "",
     faults = _faults(result, claim, reported, studies, said)
     if faults:
         raw, stop_note = _complete_json(prompt + _redo_note(faults),
-                                        VERDICT_SCHEMA, max_tokens=12000, temperature=0)
+                                        VERDICT_SCHEMA, max_tokens=12000, temperature=0,
+                                        limit=VERDICT_CALL_SECONDS)
         again = _read_verdict(raw, stop_note, studies, claim, subject=subject, outcome=outcome, surrogate=surrogate)
         # A retry that failed outright has no breakdown and is not an answer.
         # One that says nothing here tests the claim may have none either,
@@ -2143,7 +2283,7 @@ def classify_direction(claim: str, tldr: str) -> str | None:
     when the call fails. A failed read changes nothing."""
     try:
         raw, stop = _complete_json(_direction_prompt(claim, tldr), DIRECTION_SCHEMA,
-                                   max_tokens=2000, temperature=0)
+                                   max_tokens=2000, temperature=0, limit=DIRECTION_CALL_SECONDS)
     except ProviderError:
         return None
     if stop:
