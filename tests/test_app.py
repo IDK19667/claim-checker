@@ -16882,6 +16882,31 @@ for _w_v in ("true", "false", "insufficient", "complicated"):
         _w_moved = _w_v == "complicated" and bool(verdict.evidence.too_thin(_w_st, _w_ids))
         t(f"W fix 5: labels cannot change except complicated to insufficient on thin evidence ({_w_v}, {_w_ids[0]})",
           _w_o["verdict"] == ("insufficient" if _w_moved else _w_v) and (_w_moved or _w_o == _w_in), _w_o["verdict"])
+
+_W_CSB = "Nothing here tests whether cold showers stop you getting sick."
+t("W fix 6: why i4 was refused: the stance reader hears 'is not enough' as a no",
+  breakdown.stance("There is not enough evidence that cold showers boost immunity.", _W_CS) == "no")
+for _w_a in ("There is not enough evidence that cold showers boost immunity: the trials measured blood markers, not illness.",
+             "There is not enough evidence that cold showers boost immunity.",
+             "There's not enough good evidence to show that cold showers boost immunity."):
+    t(f"W fix 6: the natural restatement under Not enough evidence stands ({_w_a[:55]})",
+      _w_gate(_W_CS, "insufficient", _W_CSB, _w_a)[0])
+for _w_a in ("There is not enough evidence that cold showers boost immunity; they do not.",
+             "There is not enough evidence that cold showers boost immunity, and they do not help.",
+             "There is not enough evidence that cold showers boost immunity: it is a myth.",
+             "There is not enough evidence that cold showers boost immunity, and trials found no benefit.",
+             "There is not enough evidence that cold showers do not boost immunity.",
+             "There is not enough evidence that cold showers boost immunity, which they don't.",
+             "Not enough evidence: cold showers do not boost immunity.",
+             "Cold showers do not boost immunity."):
+    _w_r = _w_gate(_W_CS, "insufficient", _W_CSB, _w_a)
+    t(f"W fix 6: a real no under Not enough evidence stays refused ({_w_a[:55]})", not _w_r[0] and _w_r[1] == "insufficient", _w_r)
+_W_COFB = "Coffee raises blood pressure briefly in some people, but regular drinkers show little long-term change."
+t("W fix 6: under It's complicated the restatement still argues with the label (c6 kind)",
+  not _w_gate(_W_COF, "complicated", _W_COFB, "There is not enough evidence that coffee raises blood pressure.")[0])
+t("W fix 6: a claim that itself says no is not read this way",
+  not verdict.says_not_enough_that("There is not enough evidence that eggs don't raise cholesterol.", "Eggs don't raise cholesterol")
+  and not verdict.says_not_enough_that("There is not enough evidence that eggs raise cholesterol.", "Eggs don't raise cholesterol"))
 # ===== END Q14-WORDS =====
 
 t("no test opened a network connection or looked a host up", not NET_TRIES, NET_TRIES[:5])

@@ -810,16 +810,49 @@ def asserts_as_fact(text: str, claim: str) -> bool:
     return not (turn and breakdown._QUALIFIES.search(turn.group(1)))
 
 
+# "There is not enough evidence that cold showers boost immunity": the
+# stance reader hears its "is not" as a plain no. Read here, for the gate
+# under "Not enough evidence" only, and only when nothing after it says no.
+_NOT_ENOUGH_THAT = re.compile(
+    r"^\s*there(?: is|'s|\u2019s| are) not enough (?:good |clear |strong |reliable )?"
+    r"(?:evidence|research|studies|data) (?:to (?:show|say|tell) )?(?:that|whether|if) ",
+    re.IGNORECASE)
+
+
+def says_not_enough_that(text: str, claim: str) -> bool:
+    """
+    True when the short answer's first sentence is "There is not enough
+    evidence that <the claim>" and says no plain "no" anywhere: the claim
+    itself, unnegated, follows the opening, and nothing after it negates,
+    calls it untested a second way, or speaks of the claim again.
+    """
+    first = (breakdown.sentences(text or "") or [""])[0].strip().rstrip(".")
+    m = _NOT_ENOUGH_THAT.match(first)
+    if not m:
+        return False
+    rest = first[m.end():]
+    cut = _CLAUSE_CUT.search(rest)
+    head, tail = (rest[:cut.start()], rest[cut.end():]) if cut else (rest, "")
+    if not breakdown._echoes(head, claim) or breakdown._NEGATED.search(head) or re.search(
+            r"\bnot\b|n't\b", head, re.IGNORECASE):
+        return False
+    return not (breakdown._NEGATED.search(tail) or breakdown._echoes(tail, claim)
+                or breakdown._UNTESTED_SAID.search(tail) or breakdown.claim_denies(claim))
+
+
 def _l0_refused(before: str, fixed: str, verdict: str, studies: list[dict], claim: str,
                 subject: str = "", outcome: str = "") -> str:
     """Why a rewrite of the short answer is refused, or "" when it may stand.
-    Every rule refuses; none can accept what the checks before them refuse."""
+    Every rule refuses. The one reading added to the stamp check is the
+    "There is not enough evidence that <claim>" restatement, under "Not
+    enough evidence" only, and only with no "no" anywhere in it."""
     if _code_takeaway(fixed):
         # A sentence the code writes ("Major health guidelines say: ...")
         # changes what render does with the answer (from_guidance skips the
         # certainty cap), so only the code may write one.
         return "it took the form of a short answer only the code writes"
-    if breakdown.stamp_conflict(verdict, fixed, "", claim):
+    if breakdown.stamp_conflict(verdict, fixed, "", claim) and not (
+            verdict == "insufficient" and says_not_enough_that(fixed, claim)):
         return "it argued with the stamp"
     if breakdown.lost_hedge(before, fixed, claim):
         return "it lost a hedge"
