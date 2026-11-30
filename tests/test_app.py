@@ -16848,6 +16848,13 @@ for _w_id, _w_claim, _w_label, _w_b, _w_a in (
 t("W fix 3: the rule is not asked under Likely true",
   _w_gate(_W_NA, "true", "Eating less sodium lowers blood pressure in adults.",
           "Sodium does increase blood pressure: trials that cut it lowered blood pressure in adults.")[0])
+
+_W_ST = "Statins lower heart attack risk"
+for _w_a in (verdict.GUIDELINE_LEAD + "statins lower heart attack risk.", verdict.UNTESTED_TLDR,
+             "The strongest studies here find statins lower heart attack risk."):
+    _w_r = _w_gate(_W_ST, "true", "Statins lower heart attack risk in adults at high risk.", _w_a)
+    t(f"W fix 4: a rewrite in a form only the code writes is refused ({_w_a[:30]})",
+      not _w_r[0] and _w_r[1] == "true" and not verdict.from_guidance(_w_r[2], _W_ST), _w_r)
 # ===== END Q14-WORDS =====
 
 t("no test opened a network connection or looked a host up", not NET_TRIES, NET_TRIES[:5])

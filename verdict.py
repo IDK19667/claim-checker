@@ -814,6 +814,11 @@ def _l0_refused(before: str, fixed: str, verdict: str, studies: list[dict], clai
                 subject: str = "", outcome: str = "") -> str:
     """Why a rewrite of the short answer is refused, or "" when it may stand.
     Every rule refuses; none can accept what the checks before them refuse."""
+    if _code_takeaway(fixed):
+        # A sentence the code writes ("Major health guidelines say: ...")
+        # changes what render does with the answer (from_guidance skips the
+        # certainty cap), so only the code may write one.
+        return "it took the form of a short answer only the code writes"
     if breakdown.stamp_conflict(verdict, fixed, "", claim):
         return "it argued with the stamp"
     if breakdown.lost_hedge(before, fixed, claim):
