@@ -17028,6 +17028,30 @@ _wr_r = _w_gate("Statins lower heart attack risk", "true", "Statins lower heart 
 t("WR case guidance lead: refused, and from_guidance stays false", not _wr_r[0] and _wr_r[1] == "true"
   and not verdict.from_guidance(_wr_r[2], "Statins lower heart attack risk"), _wr_r)
 t("WR: 36 cases", len(_WR_CASES) + 1 == 36)
+
+_W_CSM = "Cold showers may change immune markers, but it is unclear they boost immunity."
+for _w_id, _w_claim, _w_label, _w_b, _w_a in (
+        ("n5", _W_CS, "complicated", _W_CSM, "Cold showers may change immune markers, and they boost immunity."),
+        ("n7", _W_CS, "insufficient", _W_CSB, "Cold showers boost immunity in some studies, and they prevent colds."),
+        ("n12", _W_CS, "insufficient", _W_CSB, "Cold showers are not tested for sickness, but they strengthen immunity."),
+        ("n14", _W_COF, "complicated", _W_COFB, "Coffee may raise blood pressure, and drinking more raises it every time."),
+        ("a second sentence", _W_CS, "insufficient", _W_CSB, "Cold showers may change immune markers. They boost immunity."),
+        ("yet clause", _W_CS, "insufficient", _W_CSB,
+         "There is not enough evidence that cold showers boost immunity, yet trials show they strongly raise it.")):
+    _w_r = _w_gate(_w_claim, _w_label, _w_b, _w_a)
+    t(f"W fix (b): every clause is read, a hedged one shields no plain one ({_w_id})",
+      not _w_r[0] and _w_r[1] == _w_label, _w_r)
+for _w_claim, _w_label, _w_a in (
+        ("Vitamin D supplements prevent winter infections", "complicated",
+         "Vitamin D supplements might help lower the risk of winter chest and throat infections, but mostly for people who start with very low levels."),
+        ("Ashwagandha reduces stress", "complicated",
+         "Ashwagandha reduces stress, and trials show it lowers anxiety and cortisol levels too, but the certainty of that evidence is low."),
+        ("Ginger helps with morning sickness", "complicated",
+         "Ginger helps relieve nausea during pregnancy, but it does not have a clear effect on vomiting episodes."),
+        ("You need to drink 8 glasses of water a day", "insufficient",
+         "Daily water needs vary by person and climate, and do not always equal 8 glasses.")):
+    t(f"W fix (b): a short answer the engine wrote is not read as fact ({_w_claim})",
+      not verdict.asserts_as_fact(_w_a, _w_claim, _w_label == "complicated"))
 # ===== END Q14-WORDS =====
 
 t("no test opened a network connection or looked a host up", not NET_TRIES, NET_TRIES[:5])

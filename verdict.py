@@ -779,35 +779,59 @@ _NOT_SHOWN = re.compile(
     r"\bnot enough (?:good |clear |strong )?(?:evidence|research|studies|data)\b|"
     r"\btoo (?:few|small|thin|weak)\b|\bno (?:clear|good|strong|reliable) (?:evidence|proof)\b|"
     r"\b(?:has|have)(?:n't| not)(?: yet)? been (?:shown|proven|tested)\b", re.IGNORECASE)
-_CLAUSE_CUT = re.compile(r"[,;:]|\s+\b(?:but|yet|however|though|although|while|whereas)\b",
-                         re.IGNORECASE)
-_TURN_WORD = re.compile(r"\b(?:but|yet|however|though|although|while|whereas)\b\s+(.*)$",
-                        re.IGNORECASE)
 
 
-def asserts_as_fact(text: str, claim: str) -> bool:
+_TURNS = frozenset("but yet however though although while whereas".split())
+# A bare "and" starts a clause only when a new verb or pronoun follows it:
+# "chest and throat infections" is one phrase, "and they prevent colds" two.
+_CLAUSE_SPLIT = re.compile(r"([,;:]|\s+\b(?:but|yet|however|though|although|while|whereas|so|because|since|"
+                           r"which)\b|\s+\band\b(?=\s+(?:they|it|this|these|those|can|could|may|might|will|"
+                           r"is|are|was|were|has|have|do|does|did)\b))", re.IGNORECASE)
+# What a "but" clause says to weigh on the answer: how sure, how big.
+_WEAK = re.compile(r"\b(?:low|weak|limited|poor|few|not (?:always|all|everyone))\b", re.IGNORECASE)
+# A clause that speaks of the claim without naming it: "and they prevent colds".
+_POINTS_BACK = re.compile(r"\b(?:they|them|it|its|this|these|those)\b", re.IGNORECASE)
+
+
+def _qualified(clause: str, claim: str) -> bool:
+    return bool(_NOT_SHOWN.search(clause) or breakdown._HEDGED.search(clause) or _WEAK.search(clause)
+                or breakdown._SIZE_HEDGE.search(clause) or breakdown._polarity(clause, claim) == "untested")
+
+
+def asserts_as_fact(text: str, claim: str, complicated: bool = False) -> bool:
     """
-    True when the short answer states the claim as a finding: the clause
-    that is about the claim carries no hedge, no "not tested", no "not
-    enough evidence", and no turn qualifies it. The stance readers call a
-    sentence mixed when a hedge word sits anywhere in it, so "Ashwagandha
-    lowers anxiety, small trials show" reads as hedged: its "small" is about
-    the trials, and the clause about the claim is a plain yes. Here the
-    hedge must sit in the clause that echoes the claim (or, when none
-    echoes, the first one), or in a "but" or "though" clause that weighs on
-    the answer.
+    True when any clause of the short answer states something about the
+    claim as a finding. Every clause is read, in every sentence: one that
+    names a word of the claim or points back to it ("they", "it") must
+    carry its own hedge, "not tested" or "not enough evidence", or be
+    followed by a "but" or "though" clause that weighs on it. A hedged first
+    clause does not cover ", and they boost immunity", and "small trials
+    show" does not hedge "Ashwagandha lowers anxiety" (the stance readers
+    call a sentence mixed when a hedge word sits anywhere in it).
     """
-    first = (breakdown.sentences(text or "") or [""])[0].strip().rstrip(".")
-    if not first:
-        return False
-    clauses = [c.strip() for c in _CLAUSE_CUT.split(first) if c and c.strip()]
-    about = [c for c in clauses if breakdown._echoes(c, claim)] or clauses[:1]
-    for c in about:
-        if (_NOT_SHOWN.search(c) or breakdown._HEDGED.search(c) or breakdown._SIZE_HEDGE.search(c)
-                or breakdown._polarity(c, claim) == "untested"):
-            return False
-    turn = _TURN_WORD.search(first)
-    return not (turn and breakdown._QUALIFIES.search(turn.group(1)))
+    stems = [_stems_of(w) for w in sorted(breakdown.claim_terms(claim))]
+    for sent in breakdown.sentences(text or "") or [""]:
+        bits = _CLAUSE_SPLIT.split(sent.strip().rstrip("."))
+        clauses = [(bits[0], "")] + [(bits[k + 1], bits[k].strip().lower()) for k in range(1, len(bits) - 1, 2)]
+        clauses = [(c.strip(), joint) for c, joint in clauses if c and c.strip()]
+        if not clauses:
+            continue
+        about = [k for k, (c, _) in enumerate(clauses)
+                 if any(evidence.names_any(c, st) for st in stems) or _POINTS_BACK.search(c)] or [0]
+        for k in about:
+            if _qualified(clauses[k][0], claim):
+                continue
+            # Under "It's complicated", a "but" that answers no after a yes
+            # is the other side of the answer, not the claim stated as fact.
+            if (complicated and clauses[k][1] in _TURNS and breakdown._NEGATED.search(clauses[k][0])
+                    and k > 0):
+                continue
+            weighed = any(joint in _TURNS and (_qualified(c, claim) or breakdown._NEGATED.search(c))
+                          and (breakdown._QUALIFIES.search(c) or _only_unproven(c, claim))
+                          for c, joint in clauses[k + 1:])
+            if not weighed:
+                return True
+    return False
 
 
 # "There is not enough evidence that cold showers boost immunity": the
@@ -874,7 +898,7 @@ def _l0_refused(before: str, fixed: str, verdict: str, studies: list[dict], clai
         return "it lost a hedge"
     if not breakdown.kept_answer(before, fixed, claim):
         return "it changed the answer"
-    if verdict in ("insufficient", "complicated") and asserts_as_fact(fixed, claim):
+    if verdict in ("insufficient", "complicated") and asserts_as_fact(fixed, claim, verdict == "complicated"):
         return f"it states the claim as fact under \"{READER_LABELS[verdict]}\""
     lost = dropped_specifics(before, fixed, studies)
     if lost:
