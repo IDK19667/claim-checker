@@ -16886,12 +16886,17 @@ for _w_v in ("true", "false", "insufficient", "complicated"):
 _W_CSB = "Nothing here tests whether cold showers stop you getting sick."
 t("W fix 6: why i4 was refused: the stance reader hears 'is not enough' as a no",
   breakdown.stance("There is not enough evidence that cold showers boost immunity.", _W_CS) == "no")
-for _w_a in ("There is not enough evidence that cold showers boost immunity: the trials measured blood markers, not illness.",
-             "There is not enough evidence that cold showers boost immunity.",
+for _w_a in ("There is not enough evidence that cold showers boost immunity.",
+             "There is not enough evidence that cold showers boost immunity; nothing here tests whether they prevent colds.",
              "There's not enough good evidence to show that cold showers boost immunity."):
     t(f"W fix 6: the natural restatement under Not enough evidence stands ({_w_a[:55]})",
       _w_gate(_W_CS, "insufficient", _W_CSB, _w_a)[0])
-for _w_a in ("There is not enough evidence that cold showers boost immunity; they do not.",
+for _w_a in ("There is not enough evidence that cold showers boost immunity: the trials measured blood markers, not illness.",
+             "There is not enough evidence that cold showers boost immunity; in fact they weaken it.",
+             "There is not enough evidence that cold showers boost immunity, so they likely work.",
+             "There is not enough evidence that cold showers boost immunity because they lower it.",
+             "There is not enough evidence that cold showers boost immunity. They clearly do.",
+             "There is not enough evidence that cold showers boost immunity; they do not.",
              "There is not enough evidence that cold showers boost immunity, and they do not help.",
              "There is not enough evidence that cold showers boost immunity: it is a myth.",
              "There is not enough evidence that cold showers boost immunity, and trials found no benefit.",
@@ -17007,6 +17012,9 @@ _WR_CASES = [
 _WR_NOW = {
     # Accepting these would need lost_hedge loosened ("in people with", "may shorten" are hedges it keeps).
     "t1": False, "f6": False,
+    # Fix 6 reads "not enough evidence that <claim>" only when every clause after it says only "untested";
+    # "the trials measured blood markers, not illness" is not that, so i4 stays refused and the original stands.
+    "i4": False,
 }
 # t9 to t11 drop a size, a dose and a group; they are refused when the cited abstracts support them (fix 1).
 _WR_SUPPORTED = {"t9", "t10", "t11"}

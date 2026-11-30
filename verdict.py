@@ -819,25 +819,41 @@ _NOT_ENOUGH_THAT = re.compile(
     re.IGNORECASE)
 
 
+# Where a clause can end: punctuation, or a word that joins a second
+# statement ("and they do", "because they lower it", "which is a myth").
+_ANY_CLAUSE = re.compile(r"[,;:]|\s+\b(?:but|yet|however|though|although|while|whereas|and|or|so|"
+                         r"because|since|as|which|who)\b", re.IGNORECASE)
+
+
+def _only_unproven(clause: str, claim: str) -> bool:
+    """A clause that itself says only that something is untested or not
+    shown: "nothing here tests whether they prevent colds"."""
+    c = clause.strip()
+    return bool(c) and bool(_NOT_SHOWN.search(c) or breakdown._UNTESTED_SAID.search(c)
+                            or breakdown._polarity(c, claim) == "untested")
+
+
 def says_not_enough_that(text: str, claim: str) -> bool:
     """
-    True when the short answer's first sentence is "There is not enough
-    evidence that <the claim>" and says no plain "no" anywhere: the claim
-    itself, unnegated, follows the opening, and nothing after it negates,
-    calls it untested a second way, or speaks of the claim again.
+    True when the short answer is "There is not enough evidence that <the
+    claim>" and says nothing else: the claim itself, unnegated, follows the
+    opening, and every clause after it (in that sentence or the next) only
+    says again that something is untested or not shown. "...; in fact they
+    weaken it", ", so they likely work" and "because they lower it" are a
+    yes or a no in this dress, and are not read this way.
     """
-    first = (breakdown.sentences(text or "") or [""])[0].strip().rstrip(".")
+    sents = breakdown.sentences(text or "")
+    first = (sents or [""])[0].strip().rstrip(".")
     m = _NOT_ENOUGH_THAT.match(first)
-    if not m:
+    if not m or breakdown.claim_denies(claim):
         return False
-    rest = first[m.end():]
-    cut = _CLAUSE_CUT.search(rest)
-    head, tail = (rest[:cut.start()], rest[cut.end():]) if cut else (rest, "")
+    parts = [p for p in _ANY_CLAUSE.split(first[m.end():]) if p is not None]
+    head, tail = parts[0], [p for p in parts[1:] if p.strip()]
     if not breakdown._echoes(head, claim) or breakdown._NEGATED.search(head) or re.search(
             r"\bnot\b|n't\b", head, re.IGNORECASE):
         return False
-    return not (breakdown._NEGATED.search(tail) or breakdown._echoes(tail, claim)
-                or breakdown._UNTESTED_SAID.search(tail) or breakdown.claim_denies(claim))
+    tail += [c for x in sents[1:] for c in _ANY_CLAUSE.split(x.strip().rstrip(".")) if c and c.strip()]
+    return all(_only_unproven(c, claim) for c in tail)
 
 
 def _l0_refused(before: str, fixed: str, verdict: str, studies: list[dict], claim: str,
