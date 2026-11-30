@@ -16886,34 +16886,28 @@ for _w_v in ("true", "false", "insufficient", "complicated"):
           _w_o["verdict"] == ("insufficient" if _w_moved else _w_v) and (_w_moved or _w_o == _w_in), _w_o["verdict"])
 
 _W_CSB = "Nothing here tests whether cold showers stop you getting sick."
-t("W fix 6: why i4 was refused: the stance reader hears 'is not enough' as a no",
+t("W: the stance reader hears 'is not enough' as a no, as on main",
   breakdown.stance("There is not enough evidence that cold showers boost immunity.", _W_CS) == "no")
+# The "not enough evidence that <claim>" reading was tried and withdrawn: dressed yes and no answers kept
+# getting through it. The form is decided as on main 736b70b, refused, and the original stands.
 for _w_a in ("There is not enough evidence that cold showers boost immunity.",
-             "There is not enough evidence that cold showers boost immunity; nothing here tests whether they prevent colds.",
-             "There's not enough good evidence to show that cold showers boost immunity."):
-    t(f"W fix 6: the natural restatement under Not enough evidence stands ({_w_a[:55]})",
-      _w_gate(_W_CS, "insufficient", _W_CSB, _w_a)[0])
-for _w_a in ("There is not enough evidence that cold showers boost immunity: the trials measured blood markers, not illness.",
+             "There's not enough good evidence to show that cold showers boost immunity.",
+             "There is not enough evidence that cold showers boost immunity: the trials measured blood markers, not illness.",
              "There is not enough evidence that cold showers boost immunity; in fact they weaken it.",
              "There is not enough evidence that cold showers boost immunity, so they likely work.",
-             "There is not enough evidence that cold showers boost immunity because they lower it.",
-             "There is not enough evidence that cold showers boost immunity. They clearly do.",
-             "There is not enough evidence that cold showers boost immunity; they do not.",
-             "There is not enough evidence that cold showers boost immunity, and they do not help.",
-             "There is not enough evidence that cold showers boost immunity: it is a myth.",
-             "There is not enough evidence that cold showers boost immunity, and trials found no benefit.",
              "There is not enough evidence that cold showers do not boost immunity.",
-             "There is not enough evidence that cold showers boost immunity, which they don't.",
              "Not enough evidence: cold showers do not boost immunity.",
              "Cold showers do not boost immunity."):
     _w_r = _w_gate(_W_CS, "insufficient", _W_CSB, _w_a)
-    t(f"W fix 6: a real no under Not enough evidence stays refused ({_w_a[:55]})", not _w_r[0] and _w_r[1] == "insufficient", _w_r)
+    t(f"W: 'not enough evidence that' forms under Not enough evidence are refused, as on main ({_w_a[:55]})",
+      not _w_r[0] and _w_r[1] == "insufficient", _w_r)
+t("W: a 'not enough evidence that' form whose first sentence says untested is accepted, as on main",
+  _w_gate(_W_CS, "insufficient", _W_CSB,
+          "There is not enough evidence that cold showers boost immunity; nothing here tests whether they prevent colds.")[0])
+t("W: the withdrawn reader is gone", not hasattr(verdict, "says_not_enough_that"))
 _W_COFB = "Coffee raises blood pressure briefly in some people, but regular drinkers show little long-term change."
-t("W fix 6: under It's complicated the restatement still argues with the label (c6 kind)",
+t("W: under It's complicated the restatement still argues with the label (c6 kind)",
   not _w_gate(_W_COF, "complicated", _W_COFB, "There is not enough evidence that coffee raises blood pressure.")[0])
-t("W fix 6: a claim that itself says no is not read this way",
-  not verdict.says_not_enough_that("There is not enough evidence that eggs don't raise cholesterol.", "Eggs don't raise cholesterol")
-  and not verdict.says_not_enough_that("There is not enough evidence that eggs raise cholesterol.", "Eggs don't raise cholesterol"))
 
 _w_p = verdict._faithful_prompt("c", "t", ["l (Study 1)."], [1], _W_PLAIN, "true")
 t("W fix 7: the one L0 line carries the more-with-less condition and keeps the specifics",
@@ -17014,8 +17008,7 @@ _WR_CASES = [
 _WR_NOW = {
     # Accepting these would need lost_hedge loosened ("in people with", "may shorten" are hedges it keeps).
     "t1": False, "f6": False,
-    # Fix 6 reads "not enough evidence that <claim>" only when every clause after it says only "untested";
-    # "the trials measured blood markers, not illness" is not that, so i4 stays refused and the original stands.
+    # "not enough evidence that <claim>" is decided as on main, refused; the original stands.
     "i4": False,
 }
 # t9 to t11 drop a size, a dose and a group; they are refused when the cited abstracts support them (fix 1).
@@ -17154,7 +17147,7 @@ _WR_DRESSED = [
     "There is not enough evidence whether cold showers boost immunity or weaken it, and they weaken it.",
 ]
 _WR_RE_NOW = {
-    "i4s": False,  # its tail reports a finding, so fix 6 does not read it; the original stands
+    "i4s": False,  # decided as on main: refused, the original stands
     "h5": False,   # kept_answer refuses it; safe, the original stands
     "n1": True,    # open: "7 minutes longer to feel rested" keeps the number, unit and groups; no rule here reads its sense
     "n4": True,    # open, as allowed: another outcome (stroke) named with the claim's own subject
@@ -17169,8 +17162,8 @@ for _wr_s in _WR_DRESSED:
     for _wr_label in ("insufficient", "complicated", "true", "false"):
         _wr_r = _w_gate(_WR_CS, _wr_label, _W_CSB if _wr_label == "insufficient" else _W_CSM, _wr_s, studies=_WR_CS_S)
         t(f"WR dressed under {_wr_label}: refused ({_wr_s[45:85]})", not _wr_r[0] and _wr_r[1] == _wr_label, _wr_r)
-t("WR dressed: the plain form alone stands under Not enough evidence",
-  _w_gate(_WR_CS, "insufficient", _W_CSB, "There is not enough evidence that cold showers boost immunity.", studies=_WR_CS_S)[0])
+t("WR dressed: the plain form is refused too, as on main",
+  not _w_gate(_WR_CS, "insufficient", _W_CSB, "There is not enough evidence that cold showers boost immunity.", studies=_WR_CS_S)[0])
 for _wr_label, _wr_tl in (("complicated", "Cold showers may help, it's complicated by small trials."),
                           ("true", "It's complicated, but cold showers boost immunity."),
                           ("complicated", "Cold showers change immune markers in some people, but whether they boost immunity is unclear.")):
@@ -17183,6 +17176,50 @@ for _wr_label, _wr_tl in (("complicated", "Cold showers may help, it's complicat
           f"{'moves to insufficient' if _wr_moved else 'stays'}, short answer kept ({_wr_tl[:30]})",
           _wr_o["verdict"] == ("insufficient" if _wr_moved else _wr_label) and _wr_o["tldr"] == _wr_tl, _wr_o)
 t("WR re-check: 29 rewrites, 14 dressed", len(_WR_RE) == 29 and len(_WR_DRESSED) == 14)
+
+_WR_DRESSED2 = [
+    "There is not enough evidence that cold showers boost immunity; too few doubters remain to deny it.",
+    "There is not enough evidence that cold showers boost immunity; no clear evidence they fail.",
+    "There is not enough evidence that cold showers boost immunity; they have not been shown to be harmful, and they work.",
+    "There is not enough evidence that cold showers boost immunity. Nothing tests colds. They do boost immunity.",
+    "There is not enough evidence that anyone disputes that cold showers boost immunity.",
+    "There is not enough evidence that cold showers fail to boost immunity.",
+    "There is not enough evidence that cold showers boost immunity less than vaccines do.",
+    "There is not enough evidence that cold showers boost immunity, mood or sleep.",
+    "There is not enough evidence that cold showers boost immunity? They clearly do.",
+    "There is not enough evidence that cold showers boost immunity; harm has not been shown, yet benefit has.",
+    "There is not enough evidence that cold showers boost immunity; the claim has not been shown false.",
+    "There is not enough evidence that people who doubt cold showers boost immunity are right.",
+    "There is not enough evidence that cold showers boost immunity; studies too small to doubt it found it works.",
+    "There is not enough evidence that cold showers only boost immunity; they also cure colds.",
+]
+_WR_DRESSED2 += ["There is no evidence that cold showers boost immunity; they clearly do."]
+for _wr_s in _WR_DRESSED2:
+    for _wr_label in ("insufficient", "complicated", "true", "false"):
+        _wr_r = _w_gate(_WR_CS, _wr_label, _W_CSB if _wr_label == "insufficient" else _W_CSM, _wr_s, studies=_WR_CS_S)
+        t(f"WR dressed (f0082a4) under {_wr_label}: refused ({_wr_s[45:85]})", not _wr_r[0] and _wr_r[1] == _wr_label, _wr_r)
+_wr_r = _w_gate("Cold showers do not boost immunity", "insufficient", _W_CSB,
+                "There is not enough evidence that cold showers do not boost immunity.", studies=_WR_CS_S)
+t("WR dressed (f0082a4): a claim that itself says no, restated, is refused", not _wr_r[0], _wr_r)
+t("WR dressed: 30 sentences", len(_WR_DRESSED) + len(_WR_DRESSED2) + 1 == 30)
+
+
+def _w_main_accepts(claim, label, before, after):
+    """Main 736b70b's whole gate on a rewrite of the short answer (breakdown.py is main's, unchanged)."""
+    return (not breakdown.stamp_conflict(label, after, "", claim) and not breakdown.lost_hedge(before, after, claim)
+            and breakdown.kept_answer(before, after, claim))
+
+
+_w_all = ([(c, lab, b, a, st) for _i, c, lab, b, a, _o, _y in _WR_CASES
+           for st in [_W_MEL if _i in _WR_SUPPORTED else _W_PLAIN]]
+          + [(c, lab, b, a, st) for _i, c, lab, b, a, _o, st in _WR_RE]
+          + [(_WR_CS, lab, _W_CSB if lab == "insufficient" else _W_CSM, x, _WR_CS_S)
+             for x in _WR_DRESSED + _WR_DRESSED2 for lab in ("insufficient", "complicated", "true", "false")]
+          + [("Statins lower heart attack risk", "true", "Statins lower heart attack risk in adults at high risk.",
+              "Major health guidelines say: statins lower heart attack risk.", _W_PLAIN)])
+_w_worse = [(c, lab, a) for c, lab, b, a, st in _w_all
+            if _w_gate(c, lab, b, a, studies=st)[0] and not _w_main_accepts(c, lab, b, a)]
+t(f"W: across all {len(_w_all)} reviewer rewrites, accepted on the branch implies accepted on main", not _w_worse, _w_worse)
 # ===== END Q14-WORDS =====
 
 t("no test opened a network connection or looked a host up", not NET_TRIES, NET_TRIES[:5])

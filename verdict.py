@@ -827,7 +827,9 @@ _CLAUSE_SPLIT = re.compile(r"([,;:]|\s+\b(?:but|yet|however|though|although|whil
 # What a "but" clause says to weigh on the answer: how sure, how big.
 _WEAK = re.compile(r"\b(?:low|weak|limited|poor|few|not (?:always|all|everyone))\b", re.IGNORECASE)
 # A clause that speaks of the claim without naming it: "and they prevent colds".
-_POINTS_BACK = re.compile(r"\b(?:they|them|it|its|this|these|those)\b", re.IGNORECASE)
+# or that ends on a bare helping verb, standing for the one before it: "yet benefit has".
+_POINTS_BACK = re.compile(r"\b(?:they|them|it|its|this|these|those)\b|"
+                          r"\b(?:has|have|had|is|are|was|were|does|do|did|can|will)\s*$", re.IGNORECASE)
 
 
 def _qualified(clause: str, claim: str) -> bool:
@@ -871,21 +873,6 @@ def asserts_as_fact(text: str, claim: str, complicated: bool = False) -> bool:
     return False
 
 
-# "There is not enough evidence that cold showers boost immunity": the
-# stance reader hears its "is not" as a plain no. Read here, for the gate
-# under "Not enough evidence" only, and only when nothing after it says no.
-_NOT_ENOUGH_THAT = re.compile(
-    r"^\s*there(?: is|'s|\u2019s| are) not enough (?:good |clear |strong |reliable )?"
-    r"(?:evidence|research|studies|data) (?:to (?:show|say|tell) )?(?:that|whether|if) ",
-    re.IGNORECASE)
-
-
-# Where a clause can end: punctuation, or a word that joins a second
-# statement ("and they do", "because they lower it", "which is a myth").
-_ANY_CLAUSE = re.compile(r"[,;:]|\s+\b(?:but|yet|however|though|although|while|whereas|and|or|so|"
-                         r"because|since|as|which|who)\b", re.IGNORECASE)
-
-
 def _only_unproven(clause: str, claim: str) -> bool:
     """A clause that itself says only that something is untested or not
     shown: "nothing here tests whether they prevent colds"."""
@@ -894,42 +881,17 @@ def _only_unproven(clause: str, claim: str) -> bool:
                             or breakdown._polarity(c, claim) == "untested")
 
 
-def says_not_enough_that(text: str, claim: str) -> bool:
-    """
-    True when the short answer is "There is not enough evidence that <the
-    claim>" and says nothing else: the claim itself, unnegated, follows the
-    opening, and every clause after it (in that sentence or the next) only
-    says again that something is untested or not shown. "...; in fact they
-    weaken it", ", so they likely work" and "because they lower it" are a
-    yes or a no in this dress, and are not read this way.
-    """
-    sents = breakdown.sentences(text or "")
-    first = (sents or [""])[0].strip().rstrip(".")
-    m = _NOT_ENOUGH_THAT.match(first)
-    if not m or breakdown.claim_denies(claim):
-        return False
-    parts = [p for p in _ANY_CLAUSE.split(first[m.end():]) if p is not None]
-    head, tail = parts[0], [p for p in parts[1:] if p.strip()]
-    if not breakdown._echoes(head, claim) or breakdown._NEGATED.search(head) or re.search(
-            r"\bnot\b|n't\b", head, re.IGNORECASE):
-        return False
-    tail += [c for x in sents[1:] for c in _ANY_CLAUSE.split(x.strip().rstrip(".")) if c and c.strip()]
-    return all(_only_unproven(c, claim) for c in tail)
-
-
 def _l0_refused(before: str, fixed: str, verdict: str, studies: list[dict], claim: str,
                 subject: str = "", outcome: str = "") -> str:
     """Why a rewrite of the short answer is refused, or "" when it may stand.
-    Every rule refuses. The one reading added to the stamp check is the
-    "There is not enough evidence that <claim>" restatement, under "Not
-    enough evidence" only, and only with no "no" anywhere in it."""
+    Every rule refuses; none can accept what the checks before them refuse,
+    so the branch accepts no rewrite main refuses."""
     if _code_takeaway(fixed):
         # A sentence the code writes ("Major health guidelines say: ...")
         # changes what render does with the answer (from_guidance skips the
         # certainty cap), so only the code may write one.
         return "it took the form of a short answer only the code writes"
-    if breakdown.stamp_conflict(verdict, fixed, "", claim) and not (
-            verdict == "insufficient" and says_not_enough_that(fixed, claim)):
+    if breakdown.stamp_conflict(verdict, fixed, "", claim):
         return "it argued with the stamp"
     if breakdown.lost_hedge(before, fixed, claim):
         return "it lost a hedge"
