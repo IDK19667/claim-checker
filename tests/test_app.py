@@ -16855,6 +16855,33 @@ for _w_a in (verdict.GUIDELINE_LEAD + "statins lower heart attack risk.", verdic
     _w_r = _w_gate(_W_ST, "true", "Statins lower heart attack risk in adults at high risk.", _w_a)
     t(f"W fix 4: a rewrite in a form only the code writes is refused ({_w_a[:30]})",
       not _w_r[0] and _w_r[1] == "true" and not verdict.from_guidance(_w_r[2], _W_ST), _w_r)
+
+_W_THIN = [{"pmid": "z1", "title": "A small pilot randomized trial of cold showers",
+            "abstract": "In this small pilot randomized controlled trial of 12 participants, cold showers changed "
+                        "some immune markers. Larger trials are needed.",
+            "publication_types": ["Randomized Controlled Trial"]}]
+t("W fix 5: the thin-evidence rule fires on the reviewer's pilot trial", bool(verdict.evidence.too_thin(_W_THIN, ["z1"])))
+for _w_tl, _w_replaced in (
+        ("It's complicated whether cold showers boost immunity: small studies point both ways.", True),
+        ("The answer is complicated: small studies of cold showers point both ways.", True),
+        ("Whether cold showers boost immunity depends on who you ask: the small studies point both ways.", False),
+        ("Cold showers boost immunity in some people but not others.", False)):
+    _w_o = verdict._too_thin({"verdict": "complicated", "tldr": _w_tl, "explanation": "x (Study 1).",
+                              "cited_studies": ["z1"], "still_open": "More.", "breakdown": {"says": ["x (Study 1)."]}},
+                             _w_copy.deepcopy(_W_THIN), _W_CS)
+    t(f"W fix 5: after the thin rule a short answer naming the old label is replaced, others kept ({_w_tl[:30]})",
+      _w_o["verdict"] == "insufficient" and (_w_o["tldr"] == verdict.THIN_TLDR) == _w_replaced, _w_o["tldr"])
+# The rule sets one label and only from one: every other label, and a complicated on enough evidence, pass untouched.
+_W_FULL = [{"pmid": "z2", "title": "A meta-analysis of 40 randomized trials", "abstract": "Across 40 trials and 9000 adults, the outcome moved.",
+            "publication_types": ["Meta-Analysis"]}]
+for _w_v in ("true", "false", "insufficient", "complicated"):
+    for _w_st, _w_ids in ((_W_THIN, ["z1"]), (_W_FULL, ["z2"])):
+        _w_in = {"verdict": _w_v, "tldr": "It's complicated whether cold showers boost immunity.", "explanation": "x (Study 1).",
+                 "cited_studies": _w_ids, "still_open": "More.", "breakdown": {"says": ["x (Study 1)."]}}
+        _w_o = verdict._too_thin(_w_copy.deepcopy(_w_in), _w_copy.deepcopy(_w_st), _W_CS)
+        _w_moved = _w_v == "complicated" and bool(verdict.evidence.too_thin(_w_st, _w_ids))
+        t(f"W fix 5: labels cannot change except complicated to insufficient on thin evidence ({_w_v}, {_w_ids[0]})",
+          _w_o["verdict"] == ("insufficient" if _w_moved else _w_v) and (_w_moved or _w_o == _w_in), _w_o["verdict"])
 # ===== END Q14-WORDS =====
 
 t("no test opened a network connection or looked a host up", not NET_TRIES, NET_TRIES[:5])

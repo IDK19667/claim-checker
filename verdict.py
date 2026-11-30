@@ -2295,7 +2295,11 @@ def _too_thin(result: dict, studies: list[dict], claim: str) -> dict:
         return result
     _stamp_log.warning("a 'complicated' on thin evidence becomes 'insufficient': %s", why)
     tldr = result.get("tldr") or ""
-    if not tldr or breakdown.stamp_conflict("insufficient", tldr, "", claim):
+    # A short answer that argues with the new stamp, or names the old one
+    # ("It's complicated whether ..."), is replaced the same way. Only the
+    # short answer: the stamp set below is the only label this can give.
+    if (not tldr or breakdown.stamp_conflict("insufficient", tldr, "", claim)
+            or _NAMES_COMPLICATED.search(tldr)):
         tldr = THIN_TLDR
     because = f"The evidence is too thin to rate, because {why}."
     explanation = (str(result.get("explanation") or "").rstrip() + " " + because).strip()
