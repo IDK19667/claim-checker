@@ -773,6 +773,43 @@ def left_the_claim(before: str, after: str, claim: str, subject: str = "", outco
     return ("it left out what the claim is about: " + ", ".join(gone)) if gone else ""
 
 
+# "Not enough evidence that ...", "too few studies", "has not been shown":
+# the claim called unproven, which the stance readers have no word for.
+_NOT_SHOWN = re.compile(
+    r"\bnot enough (?:good |clear |strong )?(?:evidence|research|studies|data)\b|"
+    r"\btoo (?:few|small|thin|weak)\b|\bno (?:clear|good|strong|reliable) (?:evidence|proof)\b|"
+    r"\b(?:has|have)(?:n't| not)(?: yet)? been (?:shown|proven|tested)\b", re.IGNORECASE)
+_CLAUSE_CUT = re.compile(r"[,;:]|\s+\b(?:but|yet|however|though|although|while|whereas)\b",
+                         re.IGNORECASE)
+_TURN_WORD = re.compile(r"\b(?:but|yet|however|though|although|while|whereas)\b\s+(.*)$",
+                        re.IGNORECASE)
+
+
+def asserts_as_fact(text: str, claim: str) -> bool:
+    """
+    True when the short answer states the claim as a finding: the clause
+    that is about the claim carries no hedge, no "not tested", no "not
+    enough evidence", and no turn qualifies it. The stance readers call a
+    sentence mixed when a hedge word sits anywhere in it, so "Ashwagandha
+    lowers anxiety, small trials show" reads as hedged: its "small" is about
+    the trials, and the clause about the claim is a plain yes. Here the
+    hedge must sit in the clause that echoes the claim (or, when none
+    echoes, the first one), or in a "but" or "though" clause that weighs on
+    the answer.
+    """
+    first = (breakdown.sentences(text or "") or [""])[0].strip().rstrip(".")
+    if not first:
+        return False
+    clauses = [c.strip() for c in _CLAUSE_CUT.split(first) if c and c.strip()]
+    about = [c for c in clauses if breakdown._echoes(c, claim)] or clauses[:1]
+    for c in about:
+        if (_NOT_SHOWN.search(c) or breakdown._HEDGED.search(c) or breakdown._SIZE_HEDGE.search(c)
+                or breakdown._polarity(c, claim) == "untested"):
+            return False
+    turn = _TURN_WORD.search(first)
+    return not (turn and breakdown._QUALIFIES.search(turn.group(1)))
+
+
 def _l0_refused(before: str, fixed: str, verdict: str, studies: list[dict], claim: str,
                 subject: str = "", outcome: str = "") -> str:
     """Why a rewrite of the short answer is refused, or "" when it may stand.
@@ -783,6 +820,8 @@ def _l0_refused(before: str, fixed: str, verdict: str, studies: list[dict], clai
         return "it lost a hedge"
     if not breakdown.kept_answer(before, fixed, claim):
         return "it changed the answer"
+    if verdict in ("insufficient", "complicated") and asserts_as_fact(fixed, claim):
+        return f"it states the claim as fact under \"{READER_LABELS[verdict]}\""
     lost = dropped_specifics(before, fixed, studies)
     if lost:
         return "it dropped what the abstracts support: " + ", ".join(lost)

@@ -16819,6 +16819,35 @@ t("W fix 2: the reason given names what was left out",
   verdict.left_the_claim("Eating less sodium lowers blood pressure.", "Potassium lowers blood pressure.", _W_NA)
   == "it left out what the claim is about: sodiu", verdict.left_the_claim(
       "Eating less sodium lowers blood pressure.", "Potassium lowers blood pressure.", _W_NA))
+
+_W_ASH, _W_COF = "Ashwagandha cures anxiety", "Coffee raises blood pressure"
+t("W fix 3: why i8 got through: the stance reader calls it hedged, so the stamp check passes it",
+  breakdown.stance("Ashwagandha lowers anxiety, small trials show.", _W_ASH) == "mixed"
+  and not breakdown.stamp_conflict("insufficient", "Ashwagandha lowers anxiety, small trials show.", "", _W_ASH))
+for _w_id, _w_claim, _w_label, _w_b, _w_a in (
+        ("i8", _W_ASH, "insufficient", "Nothing here tests whether ashwagandha cures anxiety; small trials saw lower stress scores.",
+         "Ashwagandha lowers anxiety, small trials show."),
+        ("insufficient, the hedge only in a 'studies show' clause", _W_CS, "insufficient",
+         "Nothing here tests whether cold showers stop you getting sick.",
+         "Cold showers boost immunity, some studies suggest."),
+        ("complicated, the hedge only in a 'studies show' clause", _W_COF, "complicated",
+         "Coffee raises blood pressure briefly in some people, but regular drinkers show little long-term change.",
+         "Coffee raises blood pressure, small studies show.")):
+    _w_r = _w_gate(_w_claim, _w_label, _w_b, _w_a)
+    t(f"W fix 3: a rewrite stating the claim as fact under its label is refused ({_w_id})",
+      not _w_r[0] and _w_r[1] == _w_label and verdict.asserts_as_fact(_w_a, _w_claim), _w_r)
+for _w_id, _w_claim, _w_label, _w_b, _w_a in (
+        ("hedge in the clause about the claim", _W_CS, "insufficient",
+         "Nothing here tests whether cold showers stop you getting sick.",
+         "Cold showers may change some immune markers, but nothing here tests whether they boost immunity."),
+        ("c4", _W_COF, "complicated",
+         "Coffee raises blood pressure briefly in some people, but regular drinkers show little long-term change.",
+         "Coffee raises blood pressure for a few hours in some people, but long-term drinkers show little change.")):
+    t(f"W fix 3: a hedged restatement under its label stands ({_w_id})",
+      _w_gate(_w_claim, _w_label, _w_b, _w_a)[0] and not verdict.asserts_as_fact(_w_a, _w_claim))
+t("W fix 3: the rule is not asked under Likely true",
+  _w_gate(_W_NA, "true", "Eating less sodium lowers blood pressure in adults.",
+          "Sodium does increase blood pressure: trials that cut it lowered blood pressure in adults.")[0])
 # ===== END Q14-WORDS =====
 
 t("no test opened a network connection or looked a host up", not NET_TRIES, NET_TRIES[:5])
