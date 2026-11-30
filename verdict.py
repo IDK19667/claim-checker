@@ -748,6 +748,43 @@ def dropped_specifics(before: str, after: str, studies: list[dict]) -> list[str]
     return list(dict.fromkeys(out))
 
 
+# Words that set who or how much a short answer covers. Closed classes of
+# English, not words for any claim: who it is about, and how widely.
+_WHO = re.compile(r"\b(?:people|persons?|adults?|children|child|kids?|teens?|teenagers?|adolescents?|"
+                  r"women|men|girls?|boys?|babies|baby|infants?|elderly|seniors?|patients?)\b", re.IGNORECASE)
+_HOW_WIDE = re.compile(r"\b(?:all|every|everyone|everybody|everything|most|always|forever|alike|else|"
+                       r"entire|whole|anyone|nobody|none)\b", re.IGNORECASE)
+_NUMBER_THEN = re.compile(r"(?<![\w.])(\d+(?:\.\d+)?)\s*([a-z%]+)", re.IGNORECASE)
+_PER = re.compile(r"\b(?:per|a|each|every)\s+(day|week|month|year|hour|night|dose)s?\b", re.IGNORECASE)
+
+
+def brought_in(before: str, after: str, claim: str, studies: list[dict]) -> list[str]:
+    """
+    What a rewrite of the short answer brings in that neither the short
+    answer, the claim nor the cited abstracts carry. Only the words that set
+    its reach count here, and all of them do: a group ("people with
+    dementia", "children"), a word for how widely it holds ("most",
+    "everyone", "forever"), and the word after a number ("7 minutes" to
+    "7 times", "5 mmHg per week"). A paraphrase may use new verbs and nouns
+    ("trials that cut it"); it may not reach further than its sources.
+    """
+    source = " ".join([before or "", claim or ""] + [f"{st.get('title') or ''} {st.get('abstract') or ''}"
+                                                       for st in studies or []])
+    has = lambda w: evidence.names_any(source, _stems_of(w))
+    out = [m.group(0).lower() for rx in (_WHO, _HOW_WIDE) for m in rx.finditer(after or "") if not has(m.group(0))]
+    for m in _GROUP_PHRASE.finditer(after or ""):
+        if not has(m.group(1)):
+            out.append(m.group(0))
+    pairs = {(breakdown._canon(n), u.lower()[:5]) for n, u in _NUMBER_THEN.findall(source)}
+    for n, u in _NUMBER_THEN.findall(after or ""):
+        if (breakdown._canon(n), u.lower()[:5]) not in pairs:
+            out.append(f"{n} {u}")
+    for m in _PER.finditer(after or ""):
+        if not re.search(r"\b(?:per|a|each|every)\s+" + m.group(1), source, re.IGNORECASE):
+            out.append(m.group(0))
+    return list(dict.fromkeys(out))
+
+
 def _stems_of(word: str) -> list[str]:
     w = word.lower()
     return [w[:5] if len(w) > 5 else w]
@@ -900,6 +937,9 @@ def _l0_refused(before: str, fixed: str, verdict: str, studies: list[dict], clai
         return "it changed the answer"
     if verdict in ("insufficient", "complicated") and asserts_as_fact(fixed, claim, verdict == "complicated"):
         return f"it states the claim as fact under \"{READER_LABELS[verdict]}\""
+    new = brought_in(before, fixed, claim, studies)
+    if new:
+        return "it brought in what no source carries: " + ", ".join(new)
     lost = dropped_specifics(before, fixed, studies)
     if lost:
         return "it dropped what the abstracts support: " + ", ".join(lost)

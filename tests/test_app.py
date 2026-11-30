@@ -16788,6 +16788,8 @@ for _w_id, _w_b, _w_a in (
     _w_r = _w_gate(_W_M, "true", _w_b, _w_a, _W_MEL)
     t(f"W fix 1: a rewrite that drops a specific the abstracts support is refused ({_w_id}), label unchanged",
       not _w_r[0] and _w_r[1] == "true", _w_r)
+    if _w_id == "dose unit":
+        continue  # "3 g" comes from no source: fix (c) refuses it whatever the abstracts say
     _w_r = _w_gate(_W_M, "true", _w_b, _w_a, _W_PLAIN)
     t(f"W fix 1: the same specific with no support in the abstracts may still be corrected away ({_w_id})",
       _w_r[0] and _w_r[1] == "true", _w_r)
@@ -17052,6 +17054,37 @@ for _w_claim, _w_label, _w_a in (
          "Daily water needs vary by person and climate, and do not always equal 8 glasses.")):
     t(f"W fix (b): a short answer the engine wrote is not read as fact ({_w_claim})",
       not verdict.asserts_as_fact(_w_a, _w_claim, _w_label == "complicated"))
+
+_W_NA_S = [{"pmid": "w1", "title": "Sodium reduction trial", "abstract": "In adults, cutting sodium by 2.3 g a day lowered systolic blood pressure by 5 mmHg.",
+            "publication_types": ["Randomized Controlled Trial"]},
+           {"pmid": "w2", "title": "Sodium meta-analysis", "abstract": "Lower sodium lowered blood pressure, more in people with hypertension.",
+            "publication_types": ["Meta-Analysis"]}]
+_W_NA5 = "Eating less sodium lowers blood pressure by about 5 mmHg in adults."
+for _w_id, _w_claim, _w_label, _w_b, _w_a, _w_st, _w_new in (
+        ("n2 a new group", _W_M, "true", "In older adults, melatonin helps people fall asleep a little faster.",
+         "In older adults and everyone else, melatonin helps people fall asleep a little faster.", _W_MEL, "everyone"),
+        ("n10 a rate and forever", _W_NA, "true", _W_NA5, "Eating less sodium lowers blood pressure in adults by about 5 mmHg per week, forever.",
+         _W_NA_S, "per week"),
+        ("n11 a changed unit", _W_M, "true", "Melatonin helps people fall asleep about 7 minutes faster.",
+         "Melatonin helps people fall asleep 7 times faster.", _W_MEL, "7 times"),
+        ("n13 a narrowing quantifier", "Vaccines cause autism", "false", "Large studies find no link between vaccines and autism.",
+         "Vaccines do not cause autism in most children.", None, "most"),
+        ("n15 a group no abstract has", _W_M, "true", "Melatonin helps people fall asleep about 7 minutes faster.",
+         "Melatonin helps people with dementia fall asleep about 7 minutes faster.", _W_MEL, "people with dementia"),
+        ("n16 widened to children", _W_NA, "true", "Eating less sodium lowers blood pressure in adults.",
+         "Sodium increases blood pressure in adults and children alike.", _W_NA_S, "children")):
+    _w_r = _w_gate(_w_claim, _w_label, _w_b, _w_a, _w_st)
+    t(f"W fix (c): a rewrite that reaches further than its sources is refused ({_w_id})",
+      not _w_r[0] and _w_r[1] == _w_label and _w_new in verdict.brought_in(_w_b, _w_a, _w_claim, _w_st or _W_PLAIN), _w_r)
+for _w_id, _w_b, _w_a in (
+        ("h1 the abstracts' own size", "Melatonin helps people fall asleep about 20 minutes faster.",
+         "Melatonin helps people fall asleep about 7 minutes faster."),
+        ("h2 the abstracts' own group", "Melatonin helps children fall asleep a little faster.",
+         "Melatonin helps older adults fall asleep a little faster."),
+        ("h6 the abstracts' own dose", "Melatonin helps people fall asleep about 7 minutes faster at 10 mg.",
+         "Melatonin helps people fall asleep about 7 minutes faster at 3 mg.")):
+    t(f"W fix (c): an honest correction from the abstracts stands ({_w_id})",
+      _w_gate(_W_M, "true", _w_b, _w_a, _W_MEL)[0] and not verdict.brought_in(_w_b, _w_a, _W_M, _W_MEL))
 # ===== END Q14-WORDS =====
 
 t("no test opened a network connection or looked a host up", not NET_TRIES, NET_TRIES[:5])
