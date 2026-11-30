@@ -16798,6 +16798,27 @@ t("W fix 1: what counts as dropped, read directly",
   set(verdict.dropped_specifics("In 120 older adults with insomnia, 3 mg cut 7 minutes.", "It helps.", _W_MEL))
   == {"120", "3", "7", "older adults", "adults with insomnia"},
   verdict.dropped_specifics("In 120 older adults with insomnia, 3 mg cut 7 minutes.", "It helps.", _W_MEL))
+
+_W_NA, _W_CS = "Sodium increases your blood pressure", "Cold showers boost immunity"
+for _w_id, _w_claim, _w_label, _w_b, _w_a, _w_sub, _w_out in (
+        ("t6 another subject", _W_NA, "true", "Eating less sodium lowers blood pressure in adults.",
+         "Potassium lowers blood pressure.", "(sodium OR salt)", "(blood pressure OR hypertension)"),
+        ("i6 another subject and outcome", _W_CS, "insufficient", "Nothing here tests whether cold showers stop you getting sick.",
+         "Cold baths after exercise reduce muscle soreness.", "(cold shower OR cold water)", "(immunity OR infection)"),
+        ("names nothing of the claim", _W_NA, "true", "Eating less sodium lowers blood pressure in adults.",
+         "Trials found a clear change in adults.", "", "")):
+    for _w_groups in ((_w_sub, _w_out), ("", "")):
+        _w_r = _w_gate(_w_claim, _w_label, _w_b, _w_a, subject=_w_groups[0], outcome=_w_groups[1])
+        t(f"W fix 2: a rewrite that leaves the claim is refused ({_w_id}; query groups {'given' if _w_groups[0] else 'absent'})",
+          not _w_r[0] and _w_r[1] == _w_label, _w_r)
+t("W fix 2: a rewrite in the claim's own subject and outcome stands",
+  _w_gate(_W_NA, "true", "Eating less sodium lowers blood pressure in adults.",
+          "Sodium does increase blood pressure: trials that cut it lowered blood pressure in adults.",
+          subject="(sodium OR salt)", outcome="(blood pressure OR hypertension)")[0])
+t("W fix 2: the reason given names what was left out",
+  verdict.left_the_claim("Eating less sodium lowers blood pressure.", "Potassium lowers blood pressure.", _W_NA)
+  == "it left out what the claim is about: sodiu", verdict.left_the_claim(
+      "Eating less sodium lowers blood pressure.", "Potassium lowers blood pressure.", _W_NA))
 # ===== END Q14-WORDS =====
 
 t("no test opened a network connection or looked a host up", not NET_TRIES, NET_TRIES[:5])

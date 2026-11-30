@@ -748,7 +748,33 @@ def dropped_specifics(before: str, after: str, studies: list[dict]) -> list[str]
     return list(dict.fromkeys(out))
 
 
-def _l0_refused(before: str, fixed: str, verdict: str, studies: list[dict], claim: str) -> str:
+def _stems_of(word: str) -> list[str]:
+    w = word.lower()
+    return [w[:5] if len(w) > 5 else w]
+
+
+def left_the_claim(before: str, after: str, claim: str, subject: str = "", outcome: str = "") -> str:
+    """
+    Why a rewrite of the short answer is no longer about the claim, or "".
+    Read with the engine's own readers: the claim's words (breakdown.
+    claim_terms) and the query's subject and outcome groups (evidence.
+    outcome_stems) when the search gave them. The rewrite must name one of
+    them, and must keep every one of them the short answer already named:
+    "Eating less sodium lowers blood pressure" may not become "Potassium
+    lowers blood pressure", nor "cold showers" become "cold baths".
+    """
+    sets = [_stems_of(w) for w in sorted(breakdown.claim_terms(claim))]
+    sets += [st for st in (evidence.outcome_stems(g) for g in (subject, outcome) if g) if st]
+    if not sets:
+        return ""
+    if not any(evidence.names_any(after, st) for st in sets):
+        return "it names neither the claim's subject nor its outcome"
+    gone = [st[0] for st in sets if evidence.names_any(before, st) and not evidence.names_any(after, st)]
+    return ("it left out what the claim is about: " + ", ".join(gone)) if gone else ""
+
+
+def _l0_refused(before: str, fixed: str, verdict: str, studies: list[dict], claim: str,
+                subject: str = "", outcome: str = "") -> str:
     """Why a rewrite of the short answer is refused, or "" when it may stand.
     Every rule refuses; none can accept what the checks before them refuse."""
     if breakdown.stamp_conflict(verdict, fixed, "", claim):
@@ -760,11 +786,12 @@ def _l0_refused(before: str, fixed: str, verdict: str, studies: list[dict], clai
     lost = dropped_specifics(before, fixed, studies)
     if lost:
         return "it dropped what the abstracts support: " + ", ".join(lost)
-    return ""
+    return left_the_claim(before, fixed, claim, subject, outcome)
 # ===== END Q14-WORDS =====
 
 
-def check_faithful(result: dict, studies: list[dict], claim: str, outcome: str = "") -> dict:
+def check_faithful(result: dict, studies: list[dict], claim: str, outcome: str = "",
+                   subject: str = "") -> dict:
     """
     The short answer and the "What the research says" lines, read against
     the abstracts they cite, and fixed where they fail. Runs only when there
@@ -823,7 +850,8 @@ def check_faithful(result: dict, studies: list[dict], claim: str, outcome: str =
             # Nor may it take the size of the effect back out of it, or turn
             # a plain yes or no into a tie.
             refused = (_l0_refused(tldr, fixed, result.get("verdict") or "",
-                                   [studies[n - 1] for n in cited], claim) if fixed else "")
+                                   [studies[n - 1] for n in cited], claim, subject, outcome)
+                       if fixed else "")
             if fixed and not refused:
                 _faith_log.warning("the short answer did not match its abstracts (%s), so it "
                                    "was rewritten: %r -> %r", item.get("problem"), tldr, fixed)
@@ -2183,7 +2211,7 @@ def weigh_evidence(claim: str, studies: list[dict], query: str = "",
         elif s["pmid"] in back:
             s["background"] = back[s["pmid"]]
     result = _settle_confounding(_settle_ruling(result, claim), studies)
-    result = follow_guidelines(_too_thin(check_faithful(result, studies, claim, outcome), studies, claim),
+    result = follow_guidelines(_too_thin(check_faithful(result, studies, claim, outcome, subject), studies, claim),
                                studies, claim, ahead=ahead)
     # Every finished answer has a short answer and a line on what is still
     # open. A reply that leaves either empty, after every gate and the retry
