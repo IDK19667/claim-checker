@@ -402,8 +402,15 @@ FAITHFUL_SCHEMA = {
 }
 
 
+# The verdict label as the page prints it (app.VERDICT_LABELS; a test keeps
+# the two the same). The faithfulness call is shown it, so a short answer can
+# be held to the label; the call can never change the label itself.
+READER_LABELS = {"true": "Likely true", "false": "Likely false",
+                 "complicated": "It's complicated", "insufficient": "Not enough evidence"}
+
+
 def _faithful_prompt(claim: str, tldr: str, lines: list[str], numbers: list[int],
-                     studies: list[dict]) -> str:
+                     studies: list[dict], verdict: str = "") -> str:
     shown = "\n\n".join(
         f"[Study {n}] \"{studies[n - 1].get('title')}\"\n"
         f"Abstract: {(studies[n - 1].get('abstract') or '(no abstract)').strip()[:2500]}"
@@ -414,6 +421,8 @@ def _faithful_prompt(claim: str, tldr: str, lines: list[str], numbers: list[int]
 cites, before a reader sees it.
 
 Claim: "{claim}"
+
+The verdict label the reader sees with it (fixed, not yours to change): "{READER_LABELS.get(verdict, verdict or 'none given')}"
 
 The studies the summary relies on:
 
@@ -439,6 +448,7 @@ the verdict is rewrite.
 
 L0 is the short answer. It cites no study: check it against all of them. A
 rewrite of it keeps its yes, no or mixed answer and fixes only what is wrong.
+L0 also answers the claim as it was asked: its first words take the claim's own subject and direction and agree with the verdict label above; under "Not enough evidence" or "It's complicated" it says that about the claim as asked and never states the claim as fact; it is never surer than the label and the studies. Most short answers already do this, and those are "ok" and stay word for word as they are: rewrite L0 for this only when it answers a different subject or the other direction, or argues with the label.
 Any other rewrite keeps its own citation, "(Study N)", and cites nothing else.
 
 Then "missing": if one study's own headline finding, what its conclusion says
@@ -582,7 +592,8 @@ def check_faithful(result: dict, studies: list[dict], claim: str, outcome: str =
     if told is not None:
         told()
     try:
-        raw, stop = _complete_json(_faithful_prompt(claim, check_tldr, lines, numbers, studies),
+        raw, stop = _complete_json(_faithful_prompt(claim, check_tldr, lines, numbers, studies,
+                                                    result.get("verdict") or ""),
                                    FAITHFUL_SCHEMA, max_tokens=4000, temperature=0)
         if stop:
             return result

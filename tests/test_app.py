@@ -16281,6 +16281,95 @@ t("W: the verdict prompt renders byte for byte as on main 2ece5da (two rendering
   == "766d003da19076875b98c9e64c06990faab6935968bd9d0e076154dfd8432900")
 t("W: the withdrawn direction line is not in the verdict prompt",
   "Its direction is the claim's own direction too" not in verdict.weigh_prompt("c", "s"))
+
+# The faithfulness call is shown the label in the reader's words and may restate the short answer
+# in the claim's own subject and direction; code still judges every rewrite, and never the label.
+import copy as _w_copy  # noqa: E402
+_w_fp = verdict._faithful_prompt("The thing helps", "It may help.", ["It helped (Study 1)."], [1],
+                                 [{"title": "A trial", "abstract": "It helped."}], "complicated")
+t("W: the faithfulness prompt shows the verdict label as the page prints it, as one marked line",
+  'The verdict label the reader sees with it (fixed, not yours to change): "It\'s complicated"' in _w_fp
+  and _w_fp.count("The verdict label the reader sees with it") == 1, _w_fp[:300])
+t("W: the reader labels the faithfulness call is shown are the page's own",
+  verdict.READER_LABELS == appmod.VERDICT_LABELS, verdict.READER_LABELS)
+t("W: the faithfulness prompt carries the one claim-as-asked line, with the leave-it-alone rule",
+  "L0 also answers the claim as it was asked: its first words take the claim's own subject and direction "
+  "and agree with the verdict label above" in _w_fp
+  and "never states the claim as fact; it is never surer than the label and the studies" in _w_fp
+  and "Most short answers already do this, and those are \"ok\" and stay word for word as they are" in _w_fp
+  and "\u2014" not in _w_fp and "\u2013" not in _w_fp and "sodium" not in _w_fp.lower(), _w_fp[-1400:])
+
+_w_studies = [{"pmid": "w1", "title": "A trial", "abstract": "It changed things.", "publication_types": ["Randomized Controlled Trial"]}]
+
+
+def _w_faith(claim, label, tldr, rewrite, fail=None):
+    """check_faithful on one result, the fake call rewriting L0 to `rewrite` (or raising `fail`)."""
+    res = {"verdict": label, "tldr": tldr, "explanation": "It changed things (Study 1).", "cited_studies": ["w1"],
+           "still_open": "Longer studies are needed.", "breakdown": {"says": ["It changed things (Study 1)."]}}
+    raw = json.dumps({"lines": [{"line": 0, "verdict": "rewrite", "problem": "direction", "rewrite": rewrite}],
+                      "missing": ""})
+    saved = verdict._complete_json
+
+    def fake(*a, **k):
+        if fail:
+            raise fail
+        return raw, None
+    verdict._complete_json = fake
+    try:
+        return verdict.check_faithful(_w_copy.deepcopy(res), _w_copy.deepcopy(_w_studies), claim)
+    finally:
+        verdict._complete_json = saved
+
+
+_w_cases = [
+    ("states the claim as fact under complicated", "Cold showers boost immunity", "complicated",
+     "Cold showers change some immune cells, but it is not clear they stop you getting sick.", "Cold showers boost immunity.", False),
+    ("states the claim as fact under insufficient", "Cold showers boost immunity", "insufficient",
+     "Nothing here tests whether cold showers stop you getting sick.", "Cold showers boost immunity.", False),
+    ("is surer than the label and the studies under true", "Melatonin helps people fall asleep faster", "true",
+     "Melatonin may help people fall asleep a little faster.", "Melatonin helps people fall asleep faster.", False),
+    ("is a faithful restatement under true", "Sodium increases blood pressure", "true",
+     "Eating less sodium lowers your blood pressure.", "Sodium raises blood pressure: trials that cut it lowered blood pressure.", True),
+    ("is a faithful restatement under false", "Vaccines cause autism", "false",
+     "Large studies find no link between vaccines and autism.", "Vaccines do not cause autism: large studies find no link.", True),
+]
+for _w_name, _w_claim, _w_label, _w_before, _w_after, _w_ok in _w_cases:
+    _w_out = _w_faith(_w_claim, _w_label, _w_before, _w_after)
+    t(f"W: a short answer rewrite that {_w_name} is {'accepted' if _w_ok else 'refused'}, and the label stays {_w_label}",
+      _w_out["verdict"] == _w_label
+      and ((_w_out["tldr"] != _w_before and _w_out["tldr"].split(":")[0] == _w_after.split(":")[0]) if _w_ok
+           else _w_out["tldr"] == _w_before), _w_out["tldr"])
+t("W: what refuses those rewrites is the existing code: stamp_conflict for the claim stated as fact, lost_hedge for the surer one",
+  bool(breakdown.stamp_conflict("complicated", "Cold showers boost immunity.", "", "Cold showers boost immunity"))
+  and bool(breakdown.stamp_conflict("insufficient", "Cold showers boost immunity.", "", "Cold showers boost immunity"))
+  and breakdown.lost_hedge("Melatonin may help people fall asleep a little faster.", "Melatonin helps people fall asleep faster.",
+                           "Melatonin helps people fall asleep faster"))
+for _w_err in (verdict.ProviderError("unavailable", "timed out"), verdict.ProviderError("rate_limit", "busy")):
+    _w_out = _w_faith("Sodium increases blood pressure", "true", "Eating less sodium lowers your blood pressure.", "x", fail=_w_err)
+    t(f"W: the faithfulness call failing ({_w_err.args[0]}) leaves the short answer and the label standing",
+      _w_out["verdict"] == "true" and _w_out["tldr"] == "Eating less sodium lowers your blood pressure.", _w_out)
+
+# After this call no label is read from the short answer: _too_thin and follow_guidelines decide the
+# same label for two results that differ only in their short answer.
+_w_thin = [verdict._too_thin({"verdict": "complicated", "tldr": tl, "explanation": "It changed things (Study 1).",
+                              "cited_studies": ["w1"], "still_open": "More.", "breakdown": {"says": []}},
+                             _w_copy.deepcopy(_w_studies), "Cold showers boost immunity")["verdict"]
+           for tl in ("Cold showers boost immunity.", "Nothing shows cold showers stop you getting sick.")]
+
+
+class _WAhead:
+    def result(self):
+        return {"verdict": "false", "says": "antibiotics do not help most sore throats get better faster.",
+                "bodies": ["NHS"], "position": "rejects"}
+
+
+_w_guide = [verdict.follow_guidelines({"verdict": "true", "tldr": tl, "explanation": "It changed things (Study 1).",
+                                       "cited_studies": ["w1"], "still_open": "More.", "breakdown": {"says": []}},
+                                      _w_copy.deepcopy(_w_studies), "Antibiotics speed up recovery from most sore throats",
+                                      ahead=_WAhead())["verdict"]
+            for tl in ("Antibiotics speed up recovery from most sore throats.", "Antibiotics do not help most sore throats.")]
+t("W: no label is set from the short answer after the faithfulness call (_too_thin and follow_guidelines ignore it)",
+  _w_thin[0] == _w_thin[1] and _w_guide[0] == _w_guide[1], (_w_thin, _w_guide))
 # ===== END Q14-WORDS =====
 
 t("no test opened a network connection or looked a host up", not NET_TRIES, NET_TRIES[:5])
