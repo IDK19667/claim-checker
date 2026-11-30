@@ -16594,6 +16594,59 @@ finally:
     fg.models.script = _q14_saved[4]
 # ===== END Q14-TIMEOUT
 
+# ===== Q14-HIDE: the two removed claims are off type-ahead and trending, still checkable =====
+_q14_off = ("Elderberry helps fight the flu", "Olive oil shots are good for you")
+_q14_alt = "Elderberry syrup helps fight the flu"
+_q14_pref = {"Elderberry helps fight the flu": "Elderberry helps fight", "Olive oil shots are good for you": "Olive oil shots are"}
+for _q14_x in _q14_off + (_q14_alt,):
+    # The studies' own words vouch for the claim's words, so the one public screen would list it if it were not hidden.
+    db.put_cached_verdict(_q14_x, "q14 AND test", "complicated", "Trials are mixed (Study 1).", ["Q14S1"],
+                          [dict(_q12_gs, pmid="Q14S1", title=_q14_x, abstract=_q14_x)],
+                          tldr="Studies are mixed.", still_open="Doses vary.", method_stamp=verdict.METHOD_STAMP)
+    for _q14_ip in ("14.0.0.1", "14.0.0.2", "14.0.0.3"):
+        P(_q14_x, ip=_q14_ip)
+t("Q14-HIDE: the list holds exactly the two claims as the owner wrote them",
+  tuple(_dsp.HIDDEN_CLAIMS) == _q14_off)
+_q14_tr = [x["claim"] for x in c.get("/api/trending").get_json()]
+t("Q14-HIDE: neither claim is in trending although each was checked three times, a differently worded one is",
+  not any(x in _q14_tr for x in _q14_off) and _q14_alt in _q14_tr, _q14_tr)
+for _q14_x in _q14_off:
+    _q14_sg = [x["claim_text"] for x in c.get("/api/suggest", query_string={"q": _q14_pref[_q14_x]}).get_json()["suggestions"]]
+    t(f"Q14-HIDE: {_q14_x!r} is not offered by type-ahead for a prefix that matches it",
+      _q14_x not in _q14_sg, _q14_sg)
+_q14_sg = [x["claim_text"] for x in c.get("/api/suggest", query_string={"q": "Elderberry syrup helps"}).get_json()["suggestions"]]
+t("Q14-HIDE: a differently worded saved claim about the same subject is still offered (the rule is exact)",
+  _q14_alt in _q14_sg, _q14_sg)
+_q14_big = [r["claim_text"] for r in appmod._public_claims(db.all_claims(), 10000)]
+t("Q14-HIDE: the one public screen (home Latest checks, the 404 page, llms.txt, type-ahead) drops both, keeps the other",
+  not any(x in _q14_big for x in _q14_off) and _q14_alt in _q14_big)
+t("Q14-HIDE: neither claim is in llms.txt or the 404 page",
+  not any(x in c.get("/llms.txt").get_data(as_text=True) for x in _q14_off)
+  and not any(x in c.get("/no-such-page-q14").get_data(as_text=True) for x in _q14_off))
+for _q14_x in _q14_off:
+    _q14_pg = c.get("/", query_string={"q": _q14_x}).get_data(as_text=True)
+    t(f"Q14-HIDE: /?q= for {_q14_x!r} still renders the saved verdict in the HTML", "Studies are mixed." in _q14_pg or "complicated" in _q14_pg.lower())
+    _q14_r = P(_q14_x, ip="14.0.1.1")
+    t(f"Q14-HIDE: /api/check for {_q14_x!r} still answers", _q14_r.status_code == 200 and _q14_r.get_json().get("verdict") == "complicated",
+      (_q14_r.status_code, str(_q14_r.get_json())[:120]))
+# Review additions: related checks, variants that normalise alike, more prefixes, an empty claim text.
+_q14_ns = appmod._next_steps_safe("Elderberry flu remedy", "elderberry AND flu", [], [])
+_q14_rel = [x["claim_text"] for x in ((_q14_ns or {}).get("related") or [])]
+t("Q14-HIDE: next steps' related checks never offer either claim, and still offer the differently worded one",
+  not any(x in _q14_off for x in _q14_rel) and _q14_alt in _q14_rel, _q14_rel)
+_q14_vars = ("ELDERBERRY HELPS FIGHT THE FLU", "Elderberry helps fight the flu.", "Elderberry  helps  fight the flu",
+             "olive oil shots are good for you.", "OLIVE OIL SHOTS ARE GOOD FOR YOU")
+_q14_rows = [{"claim_text": x, "claim_key": db.normalize_claim(x), "verdict": "true"} for x in _q14_vars]
+t("Q14-HIDE: variants that normalise to the same text are hidden by the filter",
+  appmod._not_hidden(_q14_rows) == [], [r["claim_text"] for r in appmod._not_hidden(_q14_rows)])
+t("Q14-HIDE: an empty claim text does not crash the filter and is kept by it",
+  appmod._not_hidden([{"claim_text": ""}]) == [{"claim_text": ""}])
+_q14_all = ("Elderberry", "Elderberry helps", "Elderberry helps fight the", "Olive oil", "Olive oil shots are good", "Olive oil shots are good for you")
+_q14_got = [x["claim_text"] for q in _q14_all for x in c.get("/api/suggest", query_string={"q": q}).get_json()["suggestions"]]
+t("Q14-HIDE: for every prefix tried, type-ahead offers neither claim",
+  not any(db.normalize_claim(x) in appmod._HIDDEN_KEYS for x in _q14_got), _q14_got)
+# ===== END Q14-HIDE =====
+
 t("no test opened a network connection or looked a host up", not NET_TRIES, NET_TRIES[:5])
 print(f"\n{sum(results)}/{len(results)} passed")
 sys.exit(0 if all(results) else 1)
