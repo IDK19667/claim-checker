@@ -16735,7 +16735,7 @@ _w_thin = [verdict._too_thin({"verdict": "complicated", "tldr": tl, "explanation
 
 
 class _WAhead:
-    def result(self):
+    def result(self, timeout=None):
         return {"verdict": "false", "says": "antibiotics do not help most sore throats get better faster.",
                 "bodies": ["NHS"], "position": "rejects"}
 
