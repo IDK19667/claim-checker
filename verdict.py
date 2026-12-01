@@ -1351,6 +1351,21 @@ def _figure_phrases(text: str) -> list[tuple]:
     return out
 
 
+# What follows a figure phrase as "of <word>": "200 mg of caffeine".
+_FIG_OF = re.compile(r"\s+of\s+([^\W\d_]+)", re.IGNORECASE)
+# Words that re-scale a figure. After it, up to the sentence's end or the
+# next figure: a second rate or a multiplier. Anywhere outside the figures:
+# a multiplier word. Over-refusing a harmless sentence is accepted.
+_RESCALE_AFTER = re.compile(r"\b(?:per|each|every|times|fold)\b|/|\u00d7|\bx\b", re.IGNORECASE)
+_RESCALE_ANY = re.compile(r"\b(?:twice|thrice|double|doubled|doubling|triple|tripled|half|halve|halved|"
+                          r"quarter|fold|times)\b", re.IGNORECASE)
+
+
+def _of_word(text: str, end: int) -> str:
+    m = _FIG_OF.match(text, end)
+    return m.group(1).lower() if m else ""
+
+
 def _own_figures_only(says: str, claim: str) -> str | None:
     """
     The guidance sentence, word for word, when every figure in it is the
@@ -1359,18 +1374,32 @@ def _own_figures_only(says: str, claim: str) -> str | None:
     (_figure_phrases) identical to one in the claim after breakdown.digits,
     the same numbers joined the same way, the same unit and the same rate;
     with no unit, the same word before and after it too. Any other digit,
-    in any script, refuses the sentence. When unsure, it refuses.
+    in any script, refuses the sentence. So does a sign before the figure,
+    an "of X" after it the claim's phrase does not have, and any word that
+    would re-scale it (_RESCALE_AFTER, _RESCALE_ANY). When unsure, it refuses.
     """
     if not any(ch.isdigit() or ch.isnumeric() for ch in says):
         return says
-    own = {key for _s, _e, key in _figure_phrases(breakdown.digits(claim or ""))}
+    text = breakdown.digits(claim or "")
+    own = {}
+    for _s, e, key in _figure_phrases(text):
+        own.setdefault(key, set()).add(_of_word(text, e))
+    phrases = _figure_phrases(says)
     gaps, last = [], 0
-    for start, end, key in _figure_phrases(says):
-        if key not in own:
+    for i, (start, end, key) in enumerate(phrases):
+        if key not in own or says[max(0, start - 1):start] in ("-", "\u2212"):
+            return None
+        of = _of_word(says, end)
+        if of and of not in own[key]:
+            return None
+        upto = phrases[i + 1][0] if i + 1 < len(phrases) else len(says)
+        if _RESCALE_AFTER.search(re.split(r"[.!?](?:\s|$)", says[end:upto])[0]):
             return None
         gaps.append(says[last:start])
         last = end
     gaps.append(says[last:])
+    if any(_RESCALE_ANY.search(gap) for gap in gaps):
+        return None
     # A digit no allowed phrase covers ("B12", "COVID-19", "½") refuses it.
     if any(ch.isdigit() or ch.isnumeric() for gap in gaps for ch in gap):
         return None

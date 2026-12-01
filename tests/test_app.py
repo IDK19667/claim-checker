@@ -17336,6 +17336,33 @@ _NF_ACCEPT = [
 _nf_lost = [(c_, s_) for c_, s_ in _NF_ACCEPT if verdict._own_figures_only(s_, c_) != s_]
 t(f"  round 2: the claim's identical figure phrase is accepted and printed word for word ({len(_NF_ACCEPT)} cases)",
   not _nf_lost, _nf_lost)
+# Round 3 (review NR, round 2): nothing around a matched phrase may change it.
+_NF_REFUSE3 = [
+    ("a second rate after the phrase", _NF_CAF, "limit to 200 mg a day per kilogram of body weight"),
+    ("for each kilo after the phrase", _NF_CAF, "limit to 200 mg a day for each kilo of body weight"),
+    ("200 mg of caffeine per kilogram", "Take 200 mg of caffeine", "take 200 mg of caffeine per kilogram"),
+    ("2 g of coffee against 2 g of caffeine", "Drink 2 cups of coffee or 2 g of caffeine", "drink 2 g of coffee"),
+    ("5 per cent of energy, claim with no of", "Cuts risk by 5 per cent", "keep sugars under 5 per cent of energy"),
+    ("-2 degrees (hyphen minus)", "Body temperature drops by 2 degrees", "body temperature drops by -2 degrees"),
+    ("\u22122 degrees (U+2212 minus)", "Body temperature drops by 2 degrees", "body temperature drops by \u22122 degrees"),
+    ("a multiplier word after the figure", _NF_CAF, "take 200 mg a day, twice over"),
+    ("a multiplier word before the figure", _NF_CAF, "double the usual 200 mg a day"),
+    ("doubled after the figure", _NF_CAF, "200 mg a day, doubled late in pregnancy"),
+    ("x as a multiplication sign", _NF_CAF, "limit to 200 mg a day x 3"),
+    ("\u00d7 as a multiplication sign", _NF_CAF, "limit to 200 mg a day \u00d7 3"),
+    ("times after the figure", _NF_CAF, "take 200 mg a day three times"),
+]
+_nf_bad3 = [(lab, verdict._own_figures_only(s_, c_)) for lab, c_, s_ in _NF_REFUSE3
+            if verdict._own_figures_only(s_, c_) is not None]
+t(f"  round 3: all {len(_NF_REFUSE3)} re-scaling cases refuse (a second rate, of X, a sign, a multiplier)",
+  not _nf_bad3, _nf_bad3)
+t("  round 3: a range hyphen is still a join, and an of X the claim has too is fine",
+  verdict._own_figures_only("adults need 7-9 hours.", "Adults need 7-9 hours of sleep") == "adults need 7-9 hours."
+  and verdict._own_figures_only("take 200 mg of caffeine daily.", "Take 200 mg of caffeine")
+  == "take 200 mg of caffeine daily.")
+t("  round 3: g3-04's recorded sentence is still accepted, word for word",
+  verdict._own_figures_only("pregnant women should limit caffeine to less than 200 milligrams per day.", _NF_CAF)
+  == "pregnant women should limit caffeine to less than 200 milligrams per day.")
 verdict.guideline_view, fg.models.script, verdict._gemini_client = _nf_keep
 # ===== END Q16-NUMBERS =====
 
