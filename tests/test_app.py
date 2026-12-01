@@ -17237,8 +17237,8 @@ _nf = _nf_view(_NF_CAF, "pregnant women should limit caffeine to less than 200 m
 t("Q16 numbers: the claim's own figure with its unit, in digits, is accepted",
   _nf and _nf["verdict"] == "true" and "less than 200 mg per day." in _nf["says"], _nf)
 _nf = _nf_view(_NF_CAF, "pregnant women should limit caffeine to less than two hundred milligrams per day.")
-t("  and spelled out (g3-04's recorded sentence) it is accepted and prints as \"200 mg\"",
-  _nf and _nf["says"] == "pregnant women should limit caffeine to less than 200 mg per day.", _nf)
+t("  and spelled out (g3-04's recorded sentence) it is accepted and prints its own words, \"200 milligrams per day\"",
+  _nf and _nf["says"] == "pregnant women should limit caffeine to less than 200 milligrams per day.", _nf)
 _nf = _nf_view(_NF_CAF, "pregnant women should limit caffeine to less than 300 mg per day.")
 t("  a figure the claim does not state is refused", _nf is None, _nf)
 _nf = _nf_view(_NF_CAF, "pregnant women should limit caffeine to 200 cups.")
@@ -17262,7 +17262,7 @@ t("  the helper alone: no digit returns the sentence as it is, any other digit N
   and verdict._own_figures_only("adults need 7 to 9 hours.", "Adults need 7 to 9 hours of sleep")
   == "adults need 7 to 9 hours.")
 # Through follow_guidelines, as g3-04 runs: the "complicated" on cited studies
-# follows the guidance for a pregnancy claim, and the takeaway keeps "200 mg".
+# follows the guidance for a pregnancy claim, and the takeaway keeps the figure.
 verdict.guideline_view = _real_guideline_view
 fg.models.script = [Resp(json.dumps({"position": "supports", "bodies": ["WHO", "CDC", "NHS", "FDA"],
                                      "says": "pregnant women should limit caffeine to less than two hundred "
@@ -17272,11 +17272,70 @@ _nf_fl = verdict.follow_guidelines(
      "explanation": "A review links caffeine to pregnancy loss (Study 1).", "still_open": "The safe threshold.",
      "cited_studies": ["NF1"], "breakdown": {"says": ["A review links caffeine to pregnancy loss (Study 1)."]}},
     [_study("NF1", "Caffeine in pregnancy", types=["Systematic Review"])], _NF_CAF)
-t("  g3-04 end to end: the guidance line is the takeaway and prints the figure as \"200 mg\"",
+t("  g3-04 end to end: the guidance line is the takeaway and prints the figure as the sentence says it",
   _nf_fl["verdict"] == "true" and _nf_fl["tldr"].startswith(
-      "Major health guidelines say: pregnant women should limit caffeine to less than 200 mg per day."), _nf_fl)
+      "Major health guidelines say: pregnant women should limit caffeine to less than 200 milligrams per day."),
+  _nf_fl)
 t("  and the guidance prompt still asks for no numbers (prompt unchanged)",
   "no numbers" in verdict._guideline_prompt(_NF_CAF))
+# Round 2 (review NR): the whole figure phrase must match the claim's.
+_NF_REFUSE = [
+    ("mcg vs mg", "Keep caffeine under 200 mg a day", "limit to 200 mcg a day"),
+    ("g vs mg", "Keep caffeine under 200 mg a day", "limit to 200 g a day"),
+    ("a unit then per kilogram", "Keep caffeine under 200 mg a day", "limit to 200 milligrams per kilogram a day"),
+    ("a unit then per week", "Keep caffeine under 200 mg a day", "limit caffeine to 200 mg per week"),
+    ("a rate the claim does not give", "Keep caffeine under 200 mg a day", "the limit is 200 mg"),
+    ("2 g vs 2,000 mg", "Eat 2 g of salt", "eat no more than 2,000 mg of salt"),
+    ("a \u00b5 unit vs mcg", "Take 200 mcg of folate", "take 200 \u00b5g of folate"),
+    ("a \u00b5 unit, unitless claim", "Take 400 of folic acid daily", "take 400 \u00b5g of folic acid"),
+    ("1.5 vs 15", "Sleep 1.5 hours more", "sleep 15 hours more"),
+    ("1,000 vs 1.000", "Take 1,000 IU of vitamin D", "take 1.000 IU of vitamin D"),
+    ("0.5 vs .5", "Take 0.5 mg melatonin", "take .5 mg melatonin"),
+    ("0.5 vs 5", "Take 0.5 mg melatonin", "take 5 mg melatonin"),
+    ("half a range", "Adults need 7-9 hours of sleep", "adults need at least 9 hours of sleep"),
+    ("a range the claim does not give", "Adults need 8 hours of sleep", "adults need 7 to 8 hours of sleep"),
+    ("a range joined another way", "Adults need 7-9 hours of sleep", "adults need 7 to 9 hours of sleep"),
+    ("unitless 5 then per cent", "Eat 5 a day of fruit and vegetables", "keep free sugars under 5 per cent of daily energy"),
+    ("unitless 5 then or", "Eat 5 a day of fruit and vegetables",
+     "children aged 5 or older should eat fruit and vegetables daily"),
+    ("eat for 2 vs 2 a day", "Pregnant women should eat for 2", "pregnant women need no more than 2 a day"),
+    ("eat for 2, other word after", "Pregnant women should eat for 2", "pregnant women do not need to eat for 2 and should eat well"),
+    ("1/2 cup vs 1 to 2 cups", "Eat 1/2 cup of nuts a day", "eat 1 to 2 cups of nuts a day"),
+    ("12-month vs 12 months", "Babies under 12-month age", "babies under 12 months"),
+    ("24/7", "Wear a mask 24/7", "wear a mask 24 or 7 days"),
+    ("6 months vs 6 weeks", "Babies under 6 months should not drink water", "babies under 6 weeks should not drink water"),
+    ("under 2 vs 2 year olds", "Children under 2 should not have screen time", "2 year olds should have no screen time"),
+    ("omega-3, other word after", "Omega-3 supplements prevent heart attacks", "omega-3 fatty acids help the heart"),
+    ("B12", "B12 shots boost energy", "B12 shots do not boost energy"),
+    ("a superscript digit", "Eat 2 eggs a day", "eat 2 eggs a day, or \u00b2 more"),
+    ("a fraction sign", "Eat 2 eggs a day", "eat \u00bd an egg a day"),
+    ("an Arabic-Indic digit", "Eat 2 eggs a day", "eat \u0662 eggs a day"),
+    ("a second figure", "Keep caffeine under 200 mg a day", "limit to 200 mg a day, about 2 cups"),
+    ("the claim's number, another word", "Keep caffeine under 200 mg a day", "200 people should limit caffeine"),
+    ("swapped units", "Drink 2 cups of coffee or 200 mg of caffeine", "drink 200 cups of coffee or 2 mg of caffeine"),
+    ("no number in the claim", "Caffeine is unsafe in pregnancy", "keep caffeine under 200 mg a day"),
+]
+_nf_bad = [(lab, verdict._own_figures_only(s_, c_)) for lab, c_, s_ in _NF_REFUSE
+           if verdict._own_figures_only(s_, c_) is not None]
+t(f"  round 2: all {len(_NF_REFUSE)} reviewer refusals refuse (units, rates, ranges, unitless figures, codes)",
+  not _nf_bad, _nf_bad)
+_NF_ACCEPT = [
+    ("Keep caffeine under 200mg a day", "limit to 200 milligrams per day"),
+    ("Eat 2 g of salt", "eat no more than 2 grams of salt"),
+    ("Keep caffeine under 200 MG a day", "limit to 200 mg a day"),
+    ("Take 1,000 IU of vitamin D", "take 1000 IU of vitamin D"),
+    ("Eat 2 g of salt", "eat 2.0 g of salt"),
+    ("Adults need 7 to 9 hours of sleep", "adults need 7 to 9 hours of sleep"),
+    ("Cuts risk by 50%", "cuts risk by 50 percent"),
+    ("Cuts risk by 50%", "cuts risk by 50 per cent"),
+    ("Keep caffeine under 200 mg a day", "200 mg a day is the limit"),
+    ("Cinnamon cures type 2 diabetes", "cinnamon does not cure type 2 diabetes"),
+    ("Most colds get better on their own within two weeks", "most colds get better on their own within 2 weeks."),
+    ("Eat 5 a day of fruit and vegetables", "adults should eat 5 a day of fruit and vegetables"),
+]
+_nf_lost = [(c_, s_) for c_, s_ in _NF_ACCEPT if verdict._own_figures_only(s_, c_) != s_]
+t(f"  round 2: the claim's identical figure phrase is accepted and printed word for word ({len(_NF_ACCEPT)} cases)",
+  not _nf_lost, _nf_lost)
 verdict.guideline_view, fg.models.script, verdict._gemini_client = _nf_keep
 # ===== END Q16-NUMBERS =====
 

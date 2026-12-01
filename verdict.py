@@ -1294,20 +1294,30 @@ _NAMED_DOCUMENT = re.compile(
     r"Statement|Framework|Handbook|Manual|Plan|Programme|Program|Policy)\b")
 
 
-# A figure, then the word after it (its unit or counted thing, if any).
-_FIGURE_WORD = re.compile(r"(?<![\w.,])(\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?)(?![\d,]*\d)(?:\s*([a-z%]+))?",
-                          re.IGNORECASE)
-# Words after a figure that are not its unit: "200 a day", "7 to 9 hours".
+# A figure phrase: a number, or numbers joined into a range or fraction
+# ("7 to 9", "7-9", "1/2"), then its unit if the next word is one (letters
+# in any script; "per cent" is "%"), then its rate ("per day", "a day",
+# "/day"). ASCII digits only: any other digit is never part of a phrase.
+_FIG_NUM = r"(?:[0-9]{1,3}(?:,[0-9]{3})+(?:\.[0-9]+)?|[0-9]+(?:\.[0-9]+)?)"
+_FIG_JOIN = r"(?:\s*[-‐-―/]\s*|\s+(?:to|or)\s+)"
+_FIG_PHRASE = re.compile(rf"(?<![\w.,])({_FIG_NUM}(?:{_FIG_JOIN}{_FIG_NUM})*)(?![0-9]|[.,][0-9])",
+                         re.IGNORECASE)
+_FIG_UNIT = re.compile(r"\s*(per\s+cent\b|percent\b|%|[^\W\d_]+)", re.IGNORECASE)
+_FIG_RATE = re.compile(r"\s*(?:/\s*|\b(?:per|a|an|each|every)\s+)([^\W\d_]+)", re.IGNORECASE)
+_FIG_WORD = re.compile(r"[^\W_]+")
+# Words after a figure that are not its unit: "200 a day", "5 or older".
 _NOT_A_UNIT = {"a", "an", "the", "to", "or", "and", "per", "of", "in", "on", "at", "for", "by",
                "each", "every", "than", "from", "with", "as", "is", "are"}
 # One unit, two spellings.
-_UNIT_SAME = {"milligram": "mg", "gram": "g", "kilogram": "kg", "microgram": "mcg", "µg": "mcg",
+_UNIT_SAME = {"milligram": "mg", "gram": "g", "kilogram": "kg", "microgram": "mcg",
               "milliliter": "ml", "millilitre": "ml", "liter": "l", "litre": "l", "hr": "hour",
               "min": "minute", "percent": "%"}
 
 
 def _unit(word: str) -> str:
-    w = (word or "").lower()
+    w = re.sub(r"\s+", " ", (word or "").lower())
+    if w in ("per cent", "percent", "%"):
+        return "%"
     if w in _NOT_A_UNIT:
         return ""
     if len(w) > 3 and w.endswith("s"):
@@ -1315,36 +1325,56 @@ def _unit(word: str) -> str:
     return _UNIT_SAME.get(w, w)
 
 
+def _figure_phrases(text: str) -> list[tuple]:
+    """Each figure phrase in `text`: (start, end, key). The key holds the
+    numbers in order, how they are joined, the unit and the rate; with no
+    unit it also holds the word before and the word after the phrase."""
+    out = []
+    for m in _FIG_PHRASE.finditer(text):
+        nums = tuple(breakdown._canon(n) for n in re.findall(_FIG_NUM, m.group(1)))
+        joins = tuple("-" if re.fullmatch(r"\s*[-‐-―]\s*", j) else j.strip().lower()
+                      for j in re.findall(_FIG_JOIN, m.group(1)))
+        end, unit, rate = m.end(), "", ""
+        u = _FIG_UNIT.match(text, end)
+        if u and _unit(u.group(1)):
+            unit, end = _unit(u.group(1)), u.end()
+        r = _FIG_RATE.match(text, end)
+        if r:
+            rate, end = _unit(r.group(1)) or r.group(1).lower(), r.end()
+        key = (nums, joins, unit, rate)
+        if not unit:
+            before = _FIG_WORD.findall(text[:m.start()])
+            after = _FIG_WORD.match(text[end:].lstrip()) if text[end:].strip() else None
+            key += ((before[-1].lower() if before else ""),
+                    (after.group(0).lower() if after else ""))
+        out.append((m.start(), end, key))
+    return out
+
+
 def _own_figures_only(says: str, claim: str) -> str | None:
     """
-    The guidance sentence when every figure in it is the claim's own, else
-    None. Nothing in guidance was read from an abstract, so the only figure
-    it may print is one the reader typed: the same number (spelled out or
-    not, both through breakdown.digits) with the same unit after it when the
-    claim gives one ("200 mg", "5 portions"). That figure is printed as the
-    claim writes it. Any other digit refuses the sentence: a number not in
-    the claim, the claim's number with another unit, a range or percentage
-    the claim does not state. A sentence with no digit is returned as is.
+    The guidance sentence, word for word, when every figure in it is the
+    claim's own, else None. Nothing in guidance was read from an abstract,
+    so the only figure it may print is one the reader typed: a figure phrase
+    (_figure_phrases) identical to one in the claim after breakdown.digits,
+    the same numbers joined the same way, the same unit and the same rate;
+    with no unit, the same word before and after it too. Any other digit,
+    in any script, refuses the sentence. When unsure, it refuses.
     """
-    if not re.search(r"\d", says):
+    if not any(ch.isdigit() or ch.isnumeric() for ch in says):
         return says
-    own = {}
-    for m in _FIGURE_WORD.finditer(breakdown.digits(claim or "")):
-        unit = _unit(m.group(2))
-        text = m.group(1) + (m.group(0)[len(m.group(1)):].rstrip() if unit else "")
-        own[(breakdown._canon(m.group(1)), unit)] = text
-    out, last = [], 0
-    for m in _FIGURE_WORD.finditer(says):
-        key = (breakdown._canon(m.group(1)), _unit(m.group(2)))
+    own = {key for _s, _e, key in _figure_phrases(breakdown.digits(claim or ""))}
+    gaps, last = [], 0
+    for start, end, key in _figure_phrases(says):
         if key not in own:
             return None
-        out += [says[last:m.start()], own[key]]
-        last = m.end() if key[1] else m.end(1)
-    out.append(says[last:])
-    # A digit the figures above do not cover ("B12", "COVID-19") refuses it.
-    if any(re.search(r"\d", gap) for gap in out[0::2]):
+        gaps.append(says[last:start])
+        last = end
+    gaps.append(says[last:])
+    # A digit no allowed phrase covers ("B12", "COVID-19", "½") refuses it.
+    if any(ch.isdigit() or ch.isnumeric() for gap in gaps for ch in gap):
         return None
-    return "".join(out)
+    return says
 
 
 def guideline_view(claim: str) -> dict | None:
@@ -1375,10 +1405,7 @@ def guideline_view(claim: str) -> dict | None:
     # there would be nothing on the page to check it against. The one
     # exception is the claim's own figure, which the reader typed
     # (_own_figures_only).
-    own = _own_figures_only(says, claim) if says else says
-    if own is not None:
-        says = own
-    if (not bodies or not says or own is None or len(says) > room
+    if (not bodies or not says or _own_figures_only(says, claim) is None or len(says) > room
             or _NAMED_DOCUMENT.search(says)):
         _guide_log.warning("the guideline answer could not be used as it was: %r", read)
         return None
