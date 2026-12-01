@@ -17222,6 +17222,64 @@ _w_worse = [(c, lab, a) for c, lab, b, a, st in _w_all
 t(f"W: across all {len(_w_all)} reviewer rewrites, accepted on the branch implies accepted on main", not _w_worse, _w_worse)
 # ===== END Q14-WORDS =====
 
+# ===== Q16-NUMBERS: a guidance sentence may restate the claim's own figure, and no other =====
+_nf_keep = (verdict.guideline_view, fg.models.script, verdict._gemini_client)
+verdict._gemini_client = fg
+_NF_CAF = "Pregnant women should keep caffeine under 200 mg a day"
+
+
+def _nf_view(claim, says, pos="supports"):
+    fg.models.script = [Resp(json.dumps({"position": pos, "bodies": ["WHO", "NHS"], "says": says}))]
+    return _real_guideline_view(claim)
+
+
+_nf = _nf_view(_NF_CAF, "pregnant women should limit caffeine to less than 200 mg per day.")
+t("Q16 numbers: the claim's own figure with its unit, in digits, is accepted",
+  _nf and _nf["verdict"] == "true" and "less than 200 mg per day." in _nf["says"], _nf)
+_nf = _nf_view(_NF_CAF, "pregnant women should limit caffeine to less than two hundred milligrams per day.")
+t("  and spelled out (g3-04's recorded sentence) it is accepted and prints as \"200 mg\"",
+  _nf and _nf["says"] == "pregnant women should limit caffeine to less than 200 mg per day.", _nf)
+_nf = _nf_view(_NF_CAF, "pregnant women should limit caffeine to less than 300 mg per day.")
+t("  a figure the claim does not state is refused", _nf is None, _nf)
+_nf = _nf_view(_NF_CAF, "pregnant women should limit caffeine to 200 cups.")
+t("  the claim's number with another unit is refused", _nf is None, _nf)
+_nf = _nf_view(_NF_CAF, "pregnant women should limit caffeine to 200 mg, about 2 cups of coffee.")
+t("  a second figure beside the allowed one is refused", _nf is None, _nf)
+_nf = _nf_view(_NF_CAF, "pregnant women should keep caffeine between 150 and 200 mg.")
+t("  a range the claim does not state is refused", _nf is None, _nf)
+_nf = _nf_view(_NF_CAF, "pregnant women should keep 200 mg as 50% of their limit.")
+t("  a percentage the claim does not state is refused", _nf is None, _nf)
+_nf = _nf_view(_NF_CAF, "pregnant women should take B12 and keep caffeine under 200 mg.")
+t("  a digit inside a word the figures do not cover still refuses it", _nf is None, _nf)
+_nf = _nf_view("Antibiotics cure the common cold", "fewer than 2 in 10 colds respond to antibiotics.", "rejects")
+t("  a claim with no number and a sentence with one is refused, as before", _nf is None, _nf)
+_nf = _nf_view("Antibiotics cure the common cold", "antibiotics do not work on colds.", "rejects")
+t("  a sentence with no figure is unchanged",
+  _nf and _nf["says"] == "antibiotics do not work on colds." and _nf["verdict"] == "false", _nf)
+t("  the helper alone: no digit returns the sentence as it is, any other digit None",
+  verdict._own_figures_only("limit caffeine.", _NF_CAF) == "limit caffeine."
+  and verdict._own_figures_only("limit caffeine to 200 mg.", "Pregnant women should limit caffeine") is None
+  and verdict._own_figures_only("adults need 7 to 9 hours.", "Adults need 7 to 9 hours of sleep")
+  == "adults need 7 to 9 hours.")
+# Through follow_guidelines, as g3-04 runs: the "complicated" on cited studies
+# follows the guidance for a pregnancy claim, and the takeaway keeps "200 mg".
+verdict.guideline_view = _real_guideline_view
+fg.models.script = [Resp(json.dumps({"position": "supports", "bodies": ["WHO", "CDC", "NHS", "FDA"],
+                                     "says": "pregnant women should limit caffeine to less than two hundred "
+                                             "milligrams per day."}))]
+_nf_fl = verdict.follow_guidelines(
+    {"verdict": "complicated", "tldr": "Pregnant women are advised to limit caffeine, but studies are mixed.",
+     "explanation": "A review links caffeine to pregnancy loss (Study 1).", "still_open": "The safe threshold.",
+     "cited_studies": ["NF1"], "breakdown": {"says": ["A review links caffeine to pregnancy loss (Study 1)."]}},
+    [_study("NF1", "Caffeine in pregnancy", types=["Systematic Review"])], _NF_CAF)
+t("  g3-04 end to end: the guidance line is the takeaway and prints the figure as \"200 mg\"",
+  _nf_fl["verdict"] == "true" and _nf_fl["tldr"].startswith(
+      "Major health guidelines say: pregnant women should limit caffeine to less than 200 mg per day."), _nf_fl)
+t("  and the guidance prompt still asks for no numbers (prompt unchanged)",
+  "no numbers" in verdict._guideline_prompt(_NF_CAF))
+verdict.guideline_view, fg.models.script, verdict._gemini_client = _nf_keep
+# ===== END Q16-NUMBERS =====
+
 t("no test opened a network connection or looked a host up", not NET_TRIES, NET_TRIES[:5])
 print(f"\n{sum(results)}/{len(results)} passed")
 sys.exit(0 if all(results) else 1)

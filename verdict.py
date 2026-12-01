@@ -1294,6 +1294,59 @@ _NAMED_DOCUMENT = re.compile(
     r"Statement|Framework|Handbook|Manual|Plan|Programme|Program|Policy)\b")
 
 
+# A figure, then the word after it (its unit or counted thing, if any).
+_FIGURE_WORD = re.compile(r"(?<![\w.,])(\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?)(?![\d,]*\d)(?:\s*([a-z%]+))?",
+                          re.IGNORECASE)
+# Words after a figure that are not its unit: "200 a day", "7 to 9 hours".
+_NOT_A_UNIT = {"a", "an", "the", "to", "or", "and", "per", "of", "in", "on", "at", "for", "by",
+               "each", "every", "than", "from", "with", "as", "is", "are"}
+# One unit, two spellings.
+_UNIT_SAME = {"milligram": "mg", "gram": "g", "kilogram": "kg", "microgram": "mcg", "µg": "mcg",
+              "milliliter": "ml", "millilitre": "ml", "liter": "l", "litre": "l", "hr": "hour",
+              "min": "minute", "percent": "%"}
+
+
+def _unit(word: str) -> str:
+    w = (word or "").lower()
+    if w in _NOT_A_UNIT:
+        return ""
+    if len(w) > 3 and w.endswith("s"):
+        w = w[:-1]
+    return _UNIT_SAME.get(w, w)
+
+
+def _own_figures_only(says: str, claim: str) -> str | None:
+    """
+    The guidance sentence when every figure in it is the claim's own, else
+    None. Nothing in guidance was read from an abstract, so the only figure
+    it may print is one the reader typed: the same number (spelled out or
+    not, both through breakdown.digits) with the same unit after it when the
+    claim gives one ("200 mg", "5 portions"). That figure is printed as the
+    claim writes it. Any other digit refuses the sentence: a number not in
+    the claim, the claim's number with another unit, a range or percentage
+    the claim does not state. A sentence with no digit is returned as is.
+    """
+    if not re.search(r"\d", says):
+        return says
+    own = {}
+    for m in _FIGURE_WORD.finditer(breakdown.digits(claim or "")):
+        unit = _unit(m.group(2))
+        text = m.group(1) + (m.group(0)[len(m.group(1)):].rstrip() if unit else "")
+        own[(breakdown._canon(m.group(1)), unit)] = text
+    out, last = [], 0
+    for m in _FIGURE_WORD.finditer(says):
+        key = (breakdown._canon(m.group(1)), _unit(m.group(2)))
+        if key not in own:
+            return None
+        out += [says[last:m.start()], own[key]]
+        last = m.end() if key[1] else m.end(1)
+    out.append(says[last:])
+    # A digit the figures above do not cover ("B12", "COVID-19") refuses it.
+    if any(re.search(r"\d", gap) for gap in out[0::2]):
+        return None
+    return "".join(out)
+
+
 def guideline_view(claim: str) -> dict | None:
     """
     {"verdict": "true"|"false", "says": str, "bodies": [...]} when the major
@@ -1319,8 +1372,13 @@ def guideline_view(claim: str) -> dict | None:
     # The model sometimes repeats the lead; the takeaway adds it once.
     says = _LEAD_REPEAT.sub("", says).strip()
     # Nothing here was read from an abstract, so it may print no figure:
-    # there would be nothing on the page to check it against.
-    if (not bodies or not says or re.search(r"\d", says) or len(says) > room
+    # there would be nothing on the page to check it against. The one
+    # exception is the claim's own figure, which the reader typed
+    # (_own_figures_only).
+    own = _own_figures_only(says, claim) if says else says
+    if own is not None:
+        says = own
+    if (not bodies or not says or own is None or len(says) > room
             or _NAMED_DOCUMENT.search(says)):
         _guide_log.warning("the guideline answer could not be used as it was: %r", read)
         return None
