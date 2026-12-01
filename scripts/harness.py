@@ -24,8 +24,8 @@ Modes:
   fill    replay; on a miss call through and save.
 
 Key: sha256 of the canonical request. A model call: the model name, the
-whole contents and the whole config (temperature, seed, max tokens, schema,
-mime type and the rest). A PubMed request: the endpoint and its parameters
+whole contents and the config (temperature, seed, max tokens, schema,
+mime type and the rest, but not the call time limit). A PubMed request: the endpoint and its parameters
 without `tool` and `email`. One JSON file per key under STORE/model/ and
 STORE/pubmed/, written atomically, so two threads can save at once.
 
@@ -131,8 +131,13 @@ def _plain(o):
 
 
 def model_request(kw: dict) -> dict:
+    # http_options holds the per-call time limit, which follows the clock
+    # (what is left of the check's budget), so it is not part of the key:
+    # two requests that differ only in it are the same request.
+    config = json.loads(canonical(kw.get("config") or {}))
+    config.pop("http_options", None)
     return {"model": kw.get("model"), "contents": kw.get("contents"),
-            "config": json.loads(canonical(kw.get("config") or {}))}
+            "config": config}
 
 
 def pubmed_request(endpoint: str, params: dict) -> dict:

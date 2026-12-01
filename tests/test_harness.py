@@ -195,6 +195,36 @@ m4 = harness.key_of(harness.model_request({"model": "m2", "contents": "p", "conf
 m5 = harness.key_of(harness.model_request({"model": "m", "contents": "p", "config": {"temperature": 0, "seed": 0,
                                                                                     "max_output_tokens": 9}}))
 t("model key: model, contents and every config field count", m1 == m2 and len({m1, m3, m4, m5}) == 4)
+_base = {"model": "m", "contents": "p", "config": {"temperature": 0, "seed": 0, "response_schema": {"a": 1}}}
+
+
+def _mk(**over):
+    kw = json.loads(json.dumps(_base))
+    for k, v in over.items():
+        if k in ("temperature", "seed", "response_schema"):
+            kw["config"][k] = v
+        else:
+            kw[k] = v
+    return kw
+
+
+def _with_limit(kw, ms):
+    kw = json.loads(json.dumps(kw))
+    kw["config"]["http_options"] = {"timeout": ms}
+    return kw
+
+
+_kb = harness.key_of(harness.model_request(_base))
+t("model key: two requests that differ only in the time limit (or its absence) share a key",
+  harness.key_of(harness.model_request(_with_limit(_base, 41000)))
+  == harness.key_of(harness.model_request(_with_limit(_base, 7000))) == _kb)
+t("model key: a different model, prompt, schema or temperature still changes the key",
+  len({_kb, harness.key_of(harness.model_request(_mk(model="m2"))),
+       harness.key_of(harness.model_request(_mk(contents="q"))),
+       harness.key_of(harness.model_request(_mk(response_schema={"a": 2}))),
+       harness.key_of(harness.model_request(_mk(temperature=1)))}) == 5)
+t("model key: a request with a time limit still differs by those fields",
+  harness.key_of(harness.model_request(_with_limit(_mk(temperature=1), 5000))) != _kb)
 
 # ---- record, with known call counts ---------------------------------------------
 STORE = WORK / "store"
