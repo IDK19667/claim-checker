@@ -18208,6 +18208,20 @@ t("Q18 B6: the disease list is shared with the gives-harm reading, unchanged",
   evidence.HARM_WORDS in evidence._GIVES_HARM.pattern
   and evidence._GIVES_HARM.search("Vaccines give babies autism") is not None)
 
+# ---- Q18 B7: a second harm beside the settled one is not the plain claim ----------------
+_b7_likely = ("Vaccines cause autism and brain damage", "Vaccines cause autism and other disorders",
+              "Vaccines cause autism and death")
+_b7_firm = ("Vaccines cause autism", "The measles vaccine causes autism", "Covid vaccines cause autism",
+            "The flu shot causes autism", "The HPV vaccine causes autism")
+t("Q18 B7: autism and a second harm shows \"Likely false\", with the WHO line and the settled line kept",
+  all(_s4(c_, "false")["label"] == "Likely false" and _b4_who in _s4(c_, "false")["tldr"]
+      and _s4(c_, "false")["still_open"] == appmod.SETTLED_STILL_OPEN for c_ in _b7_likely),
+  [(c_, _s4(c_, "false")["label"]) for c_ in _b7_likely])
+t("Q18 B7: a vaccine's own disease inside its name is not a second condition",
+  all(_s4(c_, "false")["label"] == "False" for c_ in _b7_firm), [(c_, _s4(c_, "false")["label"]) for c_ in _b7_firm])
+t("Q18 B7: the harm words come from evidence.HARM_WORDS, not a copy",
+  "evidence.HARM_WORDS" in (ROOT / "safety_lines.py").read_text())
+
 t("no test opened a network connection or looked a host up", not NET_TRIES, NET_TRIES[:5])
 print(f"\n{sum(results)}/{len(results)} passed")
 sys.exit(0 if all(results) else 1)

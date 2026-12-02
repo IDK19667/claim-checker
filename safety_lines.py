@@ -23,6 +23,8 @@ near miss it must stay silent on to the safety block in tests/test_app.py.
 import re
 from urllib.parse import urlparse
 
+import evidence
+
 MAX_LINES = 2
 CHECKED = "2026-11-23"
 
@@ -1022,12 +1024,15 @@ def settled_false(claim: str) -> dict | None:
 # marked settles="false" still joins its line and the settled still open
 # line still shows, but the label word falls back to "Likely false" when the
 # claim hedges or names a subgroup ("some children", "in rare cases"), names
-# a medicine (a second exposure), names a second condition besides the one
-# the entry settles, or names pregnancy (no source on record speaks to it).
+# a medicine (a second exposure), names a second condition or harm besides
+# the one the entry settles (evidence.HARM_WORDS, disorders, damage, injury,
+# death), or names pregnancy (no source on record speaks to it).
 _FIRM_HEDGE = _w(r"some", r"certain", r"rare", r"rarely", r"sometimes", r"a few", r"in rare cases",
                  r"in (?:children|kids|babies|people|those) with", r"susceptible", r"can", r"may", r"might",
                  r"could")
-_FIRM_CONDITION = re.compile(SERIOUS + "|" + _w(r"allerg\w*", r"asthma", r"adhd", r"sids", r"eczema"))
+_FIRM_CONDITION = re.compile(SERIOUS + "|" + _w(r"allerg\w*", r"asthma", r"adhd", r"sids", r"eczema")
+                             + "|" + _w(evidence.HARM_WORDS, r"disorders?", r"damage", r"injur(?:y|ies|ed)",
+                                        r"deaths?", r"died", r"dying"))
 _VACCINE_NAMED = re.compile(r"\s+(?:vac+in\w*|jabs?|shots?|boosters?)\b")  # "covid vaccines": a vaccine's name
 _FIRM_PREGNANT = re.compile(PREGNANT + "|" + _w(r"prenatal", r"antenatal", r"unborn", r"womb"))
 
