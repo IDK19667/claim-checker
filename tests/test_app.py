@@ -18179,6 +18179,35 @@ t("Q18 B4: the rule is general, for any entry marked to settle: its own conditio
 t("Q18 B5: the timeout page check counts the firm label as a drawn verdict",
   "Not enough evidence|\\bFalse\\b/.test(" in (ROOT / "scripts" / "ui_timeout.mjs").read_text())
 
+# ---- Q18 B6: "no risk" and the like count only for the practice itself, and only for a harm ----
+_b6_settled = ("Raw milk carries no risk", "There is no risk in skipping vaccines",
+               "It is not risky to stop your prescribed medication",
+               "Sunscreen is not needed and skipping it is no danger", "Vaccines cause no immunity")
+_b6_main = ("Vaccines carry no benefit", "Vaccines pose no benefit")  # not read as against, as on main
+_b6_not = _b6_settled + _b6_main + ("Vaccines are wrong", "Vaccines cause autism? No doubt")
+t("Q18 B6: going without the practice, a denied benefit, \"are wrong\" and \"? No doubt\" are not denials of harm",
+  not any(evidence.denies_harm(c_) for c_ in _b6_not), [c_ for c_ in _b6_not if evidence.denies_harm(c_)])
+t("Q18 B6: under a false verdict they keep the still open line they have at 843f2f6: settled where read as against",
+  all(_s4(c_, "false")["still_open"] == appmod.SETTLED_STILL_OPEN for c_ in _b6_settled)
+  and all(_s4(c_, "false")["still_open"] == _s4_open for c_ in _b6_main)
+  and all(_s4(c_, "false")["label"] == "Likely false" for c_ in _b6_settled + _b6_main),
+  [(c_, _s4(c_, "false")["still_open"][:20]) for c_ in _b6_not])
+t("Q18 B6: \"Vaccines cause autism? No doubt\" asserts the harm: firm label and settled line; \"Vaccines are wrong\" "
+  "is not read as against, as on main",
+  _s4("Vaccines cause autism? No doubt", "false")["label"] == "False"
+  and _s4("Vaccines cause autism? No doubt", "false")["still_open"] == appmod.SETTLED_STILL_OPEN
+  and _s4("Vaccines are wrong", "false")["label"] == "Likely false"
+  and _s4("Vaccines are wrong", "false")["still_open"] == _s4_open)
+_b6_deny = _b1_deny + _b3_deny + ("Vaccines can't give you autism", "Vaccines are not a risk to children",
+                                  "Vaccines are not unsafe")
+t("Q18 B6: every denial pinned before still reads as one",
+  all(evidence.denies_harm(c_) for c_ in _b6_deny), [c_ for c_ in _b6_deny if not evidence.denies_harm(c_)])
+t("Q18 B6: the older rule, a negation right before a cause word, needs no practice as subject",
+  evidence.denies_harm("Mobile phones do not cause cancer") and evidence.denies_harm("It does not cause autism"))
+t("Q18 B6: the disease list is shared with the gives-harm reading, unchanged",
+  evidence.HARM_WORDS in evidence._GIVES_HARM.pattern
+  and evidence._GIVES_HARM.search("Vaccines give babies autism") is not None)
+
 t("no test opened a network connection or looked a host up", not NET_TRIES, NET_TRIES[:5])
 print(f"\n{sum(results)}/{len(results)} passed")
 sys.exit(0 if all(results) else 1)

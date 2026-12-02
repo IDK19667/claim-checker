@@ -2235,13 +2235,16 @@ _PRACTICE_HARM = re.compile(
 # protection ("give babies protection from measles", "give you immunity")
 # or of less of it, the change words _FINDING and _PERCENT_CHANGE read as a
 # result ("give you fewer infections", "less flu", "lower cancer rates").
+# The diseases and harms a "gives" claim names; shared with denies_harm and
+# safety_lines.plain_claim (a second condition beside the settled one).
+HARM_WORDS = (r"autism|autistic|cancers?|diabetes|dementia|alzheimer[\w']*|infertility|illness(?:es)?|diseases?|"
+              r"infections?|flu|influenza|covid\w*|polio|measles|seizures?|sids|allerg(?:y|ies)|asthma|adhd|"
+              r"brain damage|paralysis|sickness|melanoma|poisoning")
 _GIVES_HARM = re.compile(
     r"\b(?:giv(?:e|es|ing|en)|gave)\s+(?:(?!(?:protection|protect\w*|immunity|immune|resistance|defen[cs]es?|"
     r"against|from|shields?|fewer|less|lower\w*|reduc\w*|decreas\w*|smaller|shorter|milder|"
     r"prevent\w*)\b)[\w']+\s+){0,3}?"
-    r"(?:autism|autistic|cancers?|diabetes|dementia|alzheimer[\w']*|infertility|illness(?:es)?|diseases?|"
-    r"infections?|flu|influenza|covid\w*|polio|measles|seizures?|sids|allerg(?:y|ies)|asthma|adhd|"
-    r"brain damage|paralysis|sickness|melanoma|poisoning)\b", re.IGNORECASE)
+    r"(?:" + HARM_WORDS + r")\b", re.IGNORECASE)
 _PROTECTIVE_VERB = re.compile(
     r"\b(?:prevents?|protects?|reduces?|lowers?|cuts?|decreases?|stops?|blocks?|saves?)\b",
     re.IGNORECASE)
@@ -2295,27 +2298,55 @@ def protective_practice(claim: str) -> dict | None:
 # so "Vaccines don't work" and "You don't need sunscreen" stay claims
 # against the practice.
 _DENIES_HARM = re.compile(
-    # a negation, or "unlikely to", right before a harm word ("do not cause",
-    # "can't give", "isn't dangerous", "never harm", "unlikely to cause")
+    # a negation, or "unlikely to", right before a cause word ("do not cause",
+    # "can't give", "never cause", "unlikely to cause")
     r"\b(?:(?:do(?:es)?|did|could|would|wo|ca|is|are|was|were)n[\u2019']?t|"
     r"(?:do(?:es)?|did|could|would|will|can|is|are|was|were)\s+not|cannot|never|not|"
     r"(?:un|not )likely to)\s+"
     r"(?:\w+\s+)?(?:cause[sd]?|causing|lead(?:s|ing)? to|led to|give[sn]?|gave|trigger(?:s|ed)?|"
-    r"linked|connected|associated|tied|related|responsible|a cause|harm(?:s|ed|ful)?|dangerous|unsafe|"
-    r"toxic|poisonous|risky|a risk)\b"
-    # "no link", "no autism risk", "cause no autism"
-    r"|\bno\s+(?:\w+\s+)?(?:links?|connections?|associations?|relationship|evidence|proof|risks?|harms?|"
-    r"dangers?)\b"
-    r"|\b(?:cause[sd]?|give[sn]?|carr(?:y|ies)|pose[sd]?) no\b"
-    # "myth", "not true", "false that", a trailing "is false", "? No"
-    r"|\bmyths?\b|\bdebunked\b|\bhoax\b|\b(?:not|isn[\u2019']?t|is not) true\b|\bfalse that\b"
-    r"|\b(?:is|are) (?:false|untrue|wrong)\W*$|\?\s*no\b",
+    r"linked|connected|associated|tied|related|responsible|a cause)\b"
+    r"|\bno\s+(?:\w+\s+)?(?:links?|connections?|associations?|relationship|evidence|proof)\b"
+    r"|\bmyths?\b|\bdebunked\b|\bhoax\b|\b(?:not|isn[\u2019']?t|is not) true\b|\bfalse that\b",
     re.IGNORECASE)
+# Calling the practice itself harmless. These count only when the practice is
+# the subject (_practice_is_subject): "Raw milk carries no risk", "There is no
+# risk in skipping vaccines" argue for going without it, and "Vaccines cause
+# no immunity" denies a benefit, not a harm.
+_HARM_NOUN = r"(?:risks?|harms?|dangers?|side ?effects?|damage|injur(?:y|ies)|" + HARM_WORDS + r")"
+_CALLS_HARMLESS = re.compile(
+    r"\b(?:(?:do(?:es)?|did|could|would|wo|ca|is|are|was|were)n[\u2019']?t|"
+    r"(?:do(?:es)?|did|could|would|will|can|is|are|was|were)\s+not|cannot|never|not|(?:un|not )likely to)\s+"
+    r"(?:\w+\s+)?(?:harm(?:s|ed|ful)?|dangerous|unsafe|toxic|poisonous|risky|a risk)\b"
+    r"|\bno\s+(?:\w+\s+)?(?:risks?|harms?|dangers?)\b"
+    r"|\b(?:cause[sd]?|give[sn]?|carr(?:y|ies)|pose[sd]?) no\s+(?:\w+\s+)?" + _HARM_NOUN + r"\b",
+    re.IGNORECASE)
+# The whole claim denied: a harm claim followed by "is false", or "? No".
+_CLAIM_DENIED = re.compile(r"\b(?:is|are) (?:false|untrue)\W*$|\?\s*no\W*$", re.IGNORECASE)
+_WITHOUT_PRACTICE = re.compile(
+    r"\b(?:stop(?:ping|s|ped)?|quit(?:ting|s)?|skip(?:ping|s|ped)?|giv(?:e|ing) up|com(?:e|ing) off|"
+    r"go(?:ing)? off|avoid(?:ing|s)?|without|refus\w*|declin\w*|ditch\w*|not (?:using|getting|taking|needed)|"
+    r"no longer|unvaccinated|unpasteuri[sz]ed|raw milk)\b", re.IGNORECASE)
+
+
+def _practice_is_subject(claim: str) -> bool:
+    """A protective practice is named and nothing in the claim is about going
+    without it (stopping, skipping, not using, raw milk)."""
+    return (any(p.search(claim) for _n, p, _o, _r in _PRACTICES)
+            and not any(o and o.search(claim) for _n, _p, o, _r in _PRACTICES)
+            and not _WITHOUT_PRACTICE.search(claim))
 
 
 def denies_harm(claim: str) -> bool:
     """Whether the claim itself denies a harm ("Vaccines don't cause autism")."""
-    return bool(_DENIES_HARM.search(str(claim or "")))
+    claim = str(claim or "")
+    if _DENIES_HARM.search(claim):
+        return True
+    if not _practice_is_subject(claim):
+        return False
+    if _CALLS_HARMLESS.search(claim):
+        return True
+    m = _CLAIM_DENIED.search(claim)
+    return bool(m) and bool(_PRACTICE_HARM.search(claim[:m.start()]) or _GIVES_HARM.search(claim[:m.start()]))
 
 
 def claims_safe(claim: str) -> bool:
