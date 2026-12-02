@@ -13151,6 +13151,21 @@ t("Q18 A3: the line is set on the way out only, never stored",
   "SETTLED_STILL_OPEN" in _inspect.getsource(appmod._check_response)
   and "SETTLED_STILL_OPEN" not in _inspect.getsource(appmod._save_and_log))
 
+# ---- Q18 A4: "give" names a harm when a disease follows ------------------------
+import evidence as _ev_q18  # noqa: E402
+_q18_pp = lambda c_: (_ev_q18.protective_practice(c_) or {}).get("against")
+t("Q18 A4: 'Vaccines give babies autism' and 'Flu shots give you the flu' lean against vaccination",
+  _q18_pp("Vaccines give babies autism") is True and _q18_pp("Flu shots give you the flu") is True
+  and _q18_pp("Sunscreen gives you cancer") is True)
+t("Q18 A4: giving protection or immunity is no harm",
+  _q18_pp("Vaccines give babies immunity") is False and _q18_pp("Vaccines give babies protection from measles") is False
+  and _q18_pp("Vaccines give you lifelong immunity against measles") is False
+  and _q18_pp("Vaccines are given to babies at 2 months") is False and _q18_pp("Sunscreen gives you a tan") is False)
+t("Q18 A4: a claim against raw milk that gives an illness is still a claim for pasteurization",
+  _q18_pp("Raw milk gives you infections") is False)
+t("Q18 A4: the 'give' wording now gets the settled still open line too",
+  _s4("Vaccines give babies autism", "false")["still_open"] == appmod.SETTLED_STILL_OPEN)
+
 t("no response in this run ever carried a study both cited in the answer and off topic",
   _PAYLOADS and not [p_["pmid"] for p_ in _PAYLOADS if p_["cited_in_verdict"] and p_["off_topic"]],
   (len(_PAYLOADS), [p_["pmid"] for p_ in _PAYLOADS if p_["cited_in_verdict"] and p_["off_topic"]][:10]))

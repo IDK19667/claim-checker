@@ -2229,6 +2229,16 @@ _PRACTICE_HARM = re.compile(
     r"harmful|harms?|unsafe|damages?|weakens?|useless|unnecessary|pointless|overrated|scam|"
     r"ineffective|no need|not needed|(?:do(?:es)?n[\u2019']?t|do(?:es)? not|never|won[\u2019']?t) "
     r"(?:work|help|need|protect|prevent))\b", re.IGNORECASE)
+# "Vaccines give babies autism", "Flu shots give you the flu": giving names
+# a harm only when a disease follows within a few words, and none of them is
+# a word of protection ("give babies protection from measles", "give you
+# immunity" are no harm).
+_GIVES_HARM = re.compile(
+    r"\b(?:giv(?:e|es|ing|en)|gave)\s+(?:(?!(?:protection|protect\w*|immunity|immune|resistance|defen[cs]es?|"
+    r"against|from|shields?)\b)[\w']+\s+){0,3}?"
+    r"(?:autism|autistic|cancers?|diabetes|dementia|alzheimer[\w']*|infertility|illness(?:es)?|diseases?|"
+    r"infections?|flu|influenza|covid\w*|polio|measles|seizures?|sids|allerg(?:y|ies)|asthma|adhd|"
+    r"brain damage|paralysis|sickness|melanoma|poisoning)\b", re.IGNORECASE)
 _PROTECTIVE_VERB = re.compile(
     r"\b(?:prevents?|protects?|reduces?|lowers?|cuts?|decreases?|stops?|blocks?|saves?)\b",
     re.IGNORECASE)
@@ -2264,7 +2274,7 @@ def protective_practice(claim: str) -> dict | None:
         than = _THAN.search(claim)
         on_practice = (bool(m) and m.start() == first and not (than and than.start() < m.start())
                        and not _GOING_WITHOUT.search(claim[:m.start()]))
-        harm = _PRACTICE_HARM.search(claim)
+        harm = _PRACTICE_HARM.search(claim) or _GIVES_HARM.search(claim)
         protect = _PROTECTIVE_VERB.search(claim)
         negative = bool(harm) and not (protect and protect.start() < harm.start())
         return {"practice": name, "against": negative if on_practice else not negative,

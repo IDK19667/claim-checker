@@ -4866,3 +4866,8 @@ What was deliberately rejected:
 
 - "Vaccines cause autism" was "Likely false" with the still open line "New studies could explore rare genetic factors that overlap with vaccine timing." The verdict prompt asks, for a settled question, what new finding would reopen it, and the model answered by naming a way the claim could still be true: an anti-vaccine talking point.
 - Now, on the way out, when the label is false and `evidence.protective_practice` reads the claim as steering people away from vaccination, pasteurization, sunscreen or a prescribed medicine, the still open line is the fixed sentence `app.SETTLED_STILL_OPEN`: "No large, well run study has found this to be true; one that did would be needed to change this answer." Every answer still says what is open (non-negotiable 3), without suggesting a mechanism. Labels cannot move; nothing is stored; the verdict prompt is unchanged.
+
+## 2026-12-02: "give" names a harm when a disease follows (q18 A4)
+
+- "Vaccines give babies autism" was not read as a claim against vaccination, because "give" was not a harm verb in `evidence.protective_practice`. So neither the harm guard nor the settled still open line would act on that wording.
+- Now giving counts as a harm only when a disease word follows within three words and none of the words between is a word of protection (`_GIVES_HARM`): "Vaccines give babies autism" and "Flu shots give you the flu" lean against; "Vaccines give babies immunity" and "give protection from measles" do not. This guard can move a label, so it is its own commit and every set is replayed against it.
