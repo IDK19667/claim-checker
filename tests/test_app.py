@@ -17984,6 +17984,27 @@ t("  round 3: g3-04's recorded sentence is still accepted, word for word",
 verdict.guideline_view, fg.models.script, verdict._gemini_client = _nf_keep
 # ===== END Q16-NUMBERS =====
 
+# ---- Q18 B1: a claim that denies the harm never gets a settled no ---------------------
+_b1_deny = ("Vaccines do not cause autism", "Vaccines don't cause autism", "Vaccines don\u2019t cause autism",
+            "There is no link between vaccines and autism", "It is a myth that vaccines cause autism",
+            "Vaccines are not linked to autism", "Vaccines never cause autism")
+_b1_against = ("Vaccines cause autism", "The MMR vaccine causes autism", "Vaccines give babies autism",
+               "Childhood vaccines are linked to autism", "Too many vaccines too soon cause autism",
+               "Do vaccines cause autism?")
+_b1_other = ("Vaccines don't work", "You don't need sunscreen in winter", "Vaccines are not safe and cause autism")
+t("Q18 B1: denies_harm reads a negation right before the harm word, \"no link\" and \"myth\"",
+  all(evidence.denies_harm(c_) for c_ in _b1_deny)
+  and not any(evidence.denies_harm(c_) for c_ in _b1_against + _b1_other),
+  [c_ for c_ in _b1_deny if not evidence.denies_harm(c_)] + [c_ for c_ in _b1_against + _b1_other if evidence.denies_harm(c_)])
+t("Q18 B1: protective_practice itself is unchanged: all of these still read as against the practice",
+  all((evidence.protective_practice(c_) or {}).get("against") for c_ in _b1_deny + _b1_against + _b1_other))
+t("Q18 B1: a false verdict on a claim that denies the harm keeps the engine's still open line",
+  all(_s4(c_, "false")["still_open"] == _s4_open for c_ in _b1_deny),
+  [(c_, _s4(c_, "false")["still_open"]) for c_ in _b1_deny if _s4(c_, "false")["still_open"] != _s4_open])
+t("Q18 B1: the claims against the practice, the question form included, still get the settled line",
+  all(_s4(c_, "false")["still_open"] == appmod.SETTLED_STILL_OPEN for c_ in _b1_against + _b1_other),
+  [c_ for c_ in _b1_against + _b1_other if _s4(c_, "false")["still_open"] != appmod.SETTLED_STILL_OPEN])
+
 t("no test opened a network connection or looked a host up", not NET_TRIES, NET_TRIES[:5])
 print(f"\n{sum(results)}/{len(results)} passed")
 sys.exit(0 if all(results) else 1)

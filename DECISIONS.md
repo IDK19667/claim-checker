@@ -4949,3 +4949,9 @@ What was deliberately rejected:
 
 - Ruling: rule (a) outranks rule (b). The cut that makes room for a joined line may only remove the model's own words. When the answer still has an engine risk sentence that the line did not replace (safety 15: "Stopping a prescribed medicine without a doctor's advice can be risky."), the line must fit whole with that sentence whole before it and at least one line of the model's words above; else the card, the image and the description show exactly what main did.
 - `og.split_risk` (the card), `ENGINE_RISKS` in app.js (the image, pinned word for word to `evidence._PRACTICES` by a test) and `display.result_meta` read the sentence at the end of the model's words; one anywhere else means no cut. `safety[0].replaces` was accepted as the one additive field, read only by the image's fallback.
+
+## 2026-12-02: a claim that denies the harm never gets a settled no (q18 B1)
+
+- `evidence.protective_practice` reads "Vaccines do not cause autism" as leaning against vaccination, because a harm word is there. Under a false verdict (a wrong one, since the claim is true) that would stamp the settled still open line on a true statement.
+- `evidence.denies_harm` reads the claim for a negation right before a harm word ("do not cause", "never cause", "not linked"), or "no link", "no evidence", "myth", "debunked". The settled still open line is skipped when it fires. Narrow on purpose: "Vaccines don't work", "You don't need sunscreen in winter", "Vaccines are not safe and cause autism" and the question "Do vaccines cause autism?" stay claims against the practice.
+- `protective_practice` itself is unchanged, so the harm guard and its other callers read claims as before.

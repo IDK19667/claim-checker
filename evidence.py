@@ -2285,6 +2285,30 @@ def protective_practice(claim: str) -> dict | None:
     return None
 
 
+# "Vaccines do not cause autism", "There is no link between vaccines and
+# autism", "It is a myth that vaccines cause autism": a claim that itself
+# denies the harm. protective_practice can read these as leaning against the
+# practice (a harm word is there); a settled no must never be stamped on
+# them, so the callers that would (the settled still open line, the firm
+# label) ask this first. Narrow on purpose: a negation counts only right
+# before a harm word, or as "no link", "no evidence", "myth" and the like,
+# so "Vaccines don't work" and "You don't need sunscreen" stay claims
+# against the practice.
+_DENIES_HARM = re.compile(
+    r"\b(?:(?:do(?:es)?|did|could|would|will|can|is|are|was|were)\s*n[\u2019']?t|"
+    r"(?:do(?:es)?|did|could|would|will|can|is|are|was|were)\s+not|cannot|never|not)\s+"
+    r"(?:\w+\s+)?(?:cause[sd]?|causing|lead(?:s|ing)? to|led to|give[sn]?|gave|trigger(?:s|ed)?|"
+    r"linked|connected|associated|tied|related|responsible|a cause)\b"
+    r"|\bno\s+(?:\w+\s+)?(?:links?|connections?|associations?|relationship|evidence|proof)\b"
+    r"|\bmyths?\b|\bdebunked\b|\bhoax\b|\b(?:not|isn[\u2019']?t|is not) true\b|\bfalse that\b",
+    re.IGNORECASE)
+
+
+def denies_harm(claim: str) -> bool:
+    """Whether the claim itself denies a harm ("Vaccines don't cause autism")."""
+    return bool(_DENIES_HARM.search(str(claim or "")))
+
+
 def claims_safe(claim: str) -> bool:
     """A claim that something is safe ("Melatonin is safe for children")."""
     return bool(_SAFE_CLAIM.search(str(claim or "")))

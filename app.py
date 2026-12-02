@@ -1688,7 +1688,10 @@ def _check_response(claim, search_query, verdict_value, tldr, explanation, cited
     # pasteurization, sunscreen, a prescribed medicine), "still open" never
     # names a way the claim could yet be true. It says what would be needed
     # instead, so every answer still says what is open (non-negotiable 3).
-    if verdict_value == "false" and (evidence.protective_practice(claim) or {}).get("against"):
+    # Never on a claim that itself denies the harm (evidence.denies_harm):
+    # "Vaccines do not cause autism" is a true statement, whatever verdict.
+    if verdict_value == "false" and (evidence.protective_practice(claim) or {}).get("against") \
+            and not evidence.denies_harm(claim):
         still_open = SETTLED_STILL_OPEN
     safety = safety_lines.safety(claim)
     # The most serious line also ends the short answer, after every rule
