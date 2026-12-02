@@ -9403,7 +9403,7 @@ pubmed.search_and_fetch = _fr_search
 import nextsteps as _ns_fr  # noqa: E402
 _FR_BAD, _FR_GOOD, _FR_OLD = ("Zanzibar clove oil heals warts", "Zanzibar honey soothes sore throats",
                               "Zanzibar ginger eases nausea")
-_FR_CUR = "Ozempic cures alcoholism"   # a curated claim, so the sitemap and llms.txt would list it
+_FR_CUR = "Biotin makes your hair grow"   # a curated claim, so the sitemap and llms.txt would list it
 _ledger0 = db.ledger()["claims"]
 db.put_cached_verdict(_FR_GOOD, "(honey) AND (throat)", "true", "Because (Study 1).", ["P1"],
                       _vouch_studies(_FR_GOOD), tldr="It helps a little.", still_open="For how long.")
@@ -9459,7 +9459,7 @@ appmod._sitemap_memo["stamp"] = None
 _WL_ROWS = (("Quokka oil heals warts", "\u2014", "Doses vary."),
             ("Quokka tea soothes throats", "It helps a little.", "\u200b"),
             ("Quokka honey eases coughs", "It may help.", "."),
-            ("Ozempic cures alcoholism", "\u2014", "Doses vary."))   # curated, for the sitemap and llms.txt
+            ("Sea moss is a superfood", "\u2014", "Doses vary."))   # curated, for the sitemap and llms.txt
 _WL_GOOD = "Quokka ginger eases nausea"
 with db.get_conn() as _conn:
     _wl_cur_had = _conn.execute("SELECT COUNT(*) n FROM verdict_cache WHERE claim_key = ?",
@@ -9510,7 +9510,7 @@ appmod._sitemap_memo["stamp"] = None
 _OL_ROWS = (("Wombat tea soothes throats", None, "Doses vary."),
             ("Wombat honey eases coughs", "It may help.", None),
             ("Wombat oil heals warts", "  ", "Doses vary."),
-            ("Ozempic cures alcoholism", None, None))   # curated, for the sitemap and llms.txt
+            ("Bovine colostrum boosts immunity", None, None))   # curated, for the sitemap and llms.txt
 _OL_GOOD = "Wombat ginger eases nausea"
 for _oc, _ot, _oo in _OL_ROWS:
     db.put_cached_verdict(_oc, "(wombat) AND (throat)", "true", "Because (Study 1).", ["P1"],
