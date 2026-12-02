@@ -13170,6 +13170,48 @@ t("Q18 A4: a claim against raw milk that gives an illness is still a claim for p
 t("Q18 A4: the 'give' wording now gets the settled still open line too",
   _s4("Vaccines give babies autism", "false")["still_open"] == appmod.SETTLED_STILL_OPEN)
 
+# ---- Q18 A2b: no line says more than its recorded source ---------------------------
+t("Q18 A2b: every library entry has a recorded quote, a source page, a link and a date read",
+  all(str(e_.get("quote") or "").strip() and e_.get("page") and e_.get("url") and e_.get("checked")
+      for e_ in _sl.ENTRIES), [e_["id"] for e_ in _sl.ENTRIES if not str(e_.get("quote") or "").strip()])
+_a2b_by = {e_["id"]: e_ for e_ in _sl.ENTRIES}
+# For each entry the review found saying more than its quote, the words of
+# the line that went beyond it are now in the quote read from the page, or
+# the line no longer says them.
+_a2b_need = {
+    "pregnancy-fish": ["shark", "swordfish", "marlin", "2 portions", "4 cans"],
+    "pregnancy-caffeine": ["200mg", "coffee, tea, cola, energy drinks", "chocolate"],
+    "pregnancy-folic-acid": ["400 micrograms", "trying to get pregnant", "first 12 weeks"],
+    "baby-vitamin-d": ["from birth to 1 year", "500ml (about a pint)"],
+    "child-ear-infection": ["under 12 months", "aged 1 to 17", "pharmacist"],
+    "baby-water": ["Fully breastfed babies do not need any water",
+                   "Formula fed babies under 6 months of age may need small sips of cooled boiled water during hot weather"],
+    "pregnancy-exercise": ["do not scuba dive", "falling or bumping your tummy"],
+    "pregnancy-medicines": ["before taking any medicine", "herbal"],
+    "child-decongestant": ["not all decongestants are suitable for children", "Check the leaflet"],
+    "anaphylaxis": ["Call 999", "adrenaline auto-injector"],
+    "breastfeeding-alcohol": ["at least 2 hours"],
+    "warfarin": ["herbal remedies, vitamins or supplements"],
+    "blood-thinners": ["can affect how your anticoagulant works"],
+    "thyroid-medicine": ["calcium and iron supplements"],
+    "antibiotics": ["as directed on the packet"],
+    "grapefruit": ["Ask your doctor or pharmacist"],
+    "vitamin-a-limit": ["If you eat liver every week, do not take supplements that contain vitamin A"],
+    "psa-result": ["another PSA test"],
+    "pregnancy-sleep-side": ["on your side"],
+    "pregnancy-stop-medicine": ["Do not stop taking any medicine you've been prescribed"],
+}
+t("Q18 A2b: what each reviewed line says is in its recorded quote",
+  all(all(w_.lower() in _a2b_by[k_]["quote"].lower() for w_ in ws_) for k_, ws_ in _a2b_need.items()),
+  [(k_, w_) for k_, ws_ in _a2b_need.items() for w_ in ws_ if w_.lower() not in _a2b_by[k_]["quote"].lower()])
+t("Q18 A2b: the two lines the page did not support are trimmed to it",
+  _a2b_by["child-decongestant"]["line"]
+  == "Not all decongestants are suitable for children: check the leaflet before giving one to a child."
+  and "not sure" not in _a2b_by["child-decongestant"]["line"]
+  and "older child" not in _a2b_by["child-ear-infection"]["line"] and "first" not in _a2b_by["child-ear-infection"]["line"])
+t("Q18 A2b: the vitamin D line keeps the page's age range, which the quote now carries",
+  "birth to 1 year" in _a2b_by["baby-vitamin-d"]["line"] and "birth to 1 year" in _a2b_by["baby-vitamin-d"]["quote"])
+
 t("no response in this run ever carried a study both cited in the answer and off topic",
   _PAYLOADS and not [p_["pmid"] for p_ in _PAYLOADS if p_["cited_in_verdict"] and p_["off_topic"]],
   (len(_PAYLOADS), [p_["pmid"] for p_ in _PAYLOADS if p_["cited_in_verdict"] and p_["off_topic"]][:10]))
