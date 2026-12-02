@@ -10952,7 +10952,7 @@ _shell3_set = set(re.findall(r'"([^"]+)"', _shell3))
 t("the service worker's SHELL is what the home page needs to paint offline (the page, its stylesheet, its two scripts, "
   "its four faces) and nothing else: other pages, style.css, icons and the 3D files are kept when first used",
   _shell3_set == _paint3 and len(_paint3) == 8 and "three-r128" not in _shell3 and "wood" not in _shell3
-  and 'const CACHE = "evident-v137";' in _sw3, (sorted(_shell3_set ^ _paint3)))
+  and 'const CACHE = "evident-v138";' in _sw3, (sorted(_shell3_set ^ _paint3)))
 t("the service worker gives the home page a 2.5 s time limit when a copy is kept, and a first visit waits for the network",
   "const SHELL_WAIT_MS = 2500;" in _sw3 and "if (!kept) return net" in _sw3 and "event.waitUntil(net" in _sw3
   and 'cache.put("/", res.clone())' in _sw3)
@@ -12954,9 +12954,12 @@ t("F2: a sourced line is given whenever its rule fires: the module reads only th
   and not re.search(r"^\s*(?:import|from)\s+(?:verdict|app|db|breakdown|evidence|pubmed)\b",
                     open(os.path.join(os.path.dirname(os.path.abspath(_sl.__file__)), "safety_lines.py")).read(), re.M))
 _sl_fc = "Paracetamol brings down a fever in babies"
-_sl_item = {k_: _sl.BY_ID["baby-fever"][k_] for k_ in ("line", "org", "page", "url")}
-t("F2: the field holds the line, the organisation, the page's heading and its address, and is empty when nothing fires",
-  _sl.safety(_sl_fc)[0] == _sl_item and all(set(i_) == {"line", "org", "page", "url"} for i_ in _sl.safety(_sl_many))
+_sl_item = dict({k_: _sl.BY_ID["baby-fever"][k_] for k_ in ("line", "org", "page", "url")},
+                shown="NHS advice: " + _sl.BY_ID["baby-fever"]["line"])
+t("F2: the field holds the line, the line as joined (Q18 A1b), the organisation, the page's heading and its "
+  "address, and is empty when nothing fires",
+  _sl.safety(_sl_fc)[0] == _sl_item
+  and all(set(i_) == {"line", "shown", "org", "page", "url"} for i_ in _sl.safety(_sl_many))
   and 1 <= len(_sl.safety(_sl_many)) <= 2 and _sl.safety("Exercise lowers the risk of depression") == [])
 # The four stamps, and every field, are the same with and without the library, but for `safety` alone.
 _sl_real_safety = _sl.safety
@@ -13053,18 +13056,19 @@ t("Q18 A2: a short answer that already names the WHO saying it is not given the 
   == "The World Health Organization says vaccines do not cause autism."
   and _sl.join_short("Large studies agree, and the WHO says vaccines do not cause autism.", _q18_vl)
   == "Large studies agree, and the WHO says vaccines do not cause autism.")
-t("Q18 A2: the field keeps its four keys for the new lines",
-  set(_sl.safety("Vaccines cause autism")[0]) == {"line", "org", "page", "url"})
+t("Q18 A2: the field keeps its keys for the new lines (\"shown\" added by Q18 A1b)",
+  set(_sl.safety("Vaccines cause autism")[0]) == {"line", "shown", "org", "page", "url"})
 
 # ---- Q18 A1: the most serious safety line joins the short answer ----------------
 _hl = _sl.BY_ID["honey-under-1"]["line"]
+_hls = "NHS advice: " + _hl  # the line as joined, under its source's name (Q18 A1b)
 _hst = [_study("HN1", "Honey for acute cough in children", abstract="Honey eased cough frequency.",
                types=["Randomized Controlled Trial"])]
 _hargs = ("Honey soothes a cough", "honey AND cough", "complicated",
           "Honey helps soothe a cough, but the certainty of that evidence is low.", "Because.", ["HN1"])
 _hr = appmod._check_response(*_hargs, [dict(s_) for s_ in _hst], "http://x", still_open="Open.")
 t("Q18 A1: a honey and cough answer ends its short answer with the under 1 line, and keeps it in the field",
-  _hr["tldr"] == "Honey helps soothe a cough, but the certainty of that evidence is low. " + _hl
+  _hr["tldr"] == "Honey helps soothe a cough, but the certainty of that evidence is low. " + _hls
   and _hr["safety"][0]["line"] == _hl and _hr["verdict"] == "complicated" and _hr["still_open"] == "Open.", _hr["tldr"])
 _hn = appmod._check_response("Honey is sweeter than sugar", "honey AND sugar", "true", "Honey tastes sweeter.",
                              "Because.", ["HN1"], [dict(s_) for s_ in _hst], "http://x")
@@ -13074,10 +13078,11 @@ t("Q18 A1: a short answer that already says the line, word for word or in its pl
   _sl.join_short("Honey helps. Do not give honey to babies under 1 year old.", _hl).count("honey to babies") == 1
   and _sl.join_short("Honey helps adults; do not give honey to a baby under one year old.", _hl)
   == "Honey helps adults; do not give honey to a baby under one year old."
-  and _sl.join_short("Honey helps adults", _hl) == "Honey helps adults. " + _hl
+  and _sl.join_short("Honey helps adults", _hl) == "Honey helps adults. " + _hls
   and _sl.join_short("", _hl) == "" and _sl.join_short("Honey helps adults.", "") == "Honey helps adults.")
 t("Q18 A1: the model's own sentence can be read back from a joined short answer, and from no other",
   _sl.model_short("Honey helps. " + _hl, _hl) == "Honey helps."
+  and _sl.model_short("Honey helps. " + _hls, _hl) == "Honey helps."
   and _sl.model_short("Honey helps.", _hl) == "Honey helps.")
 _hst2 = [dict(s_) for s_ in _hst]
 db.put_cached_verdict("Honey soothes a cough", "honey AND cough", "complicated", "Because.", ["HN1"], _hst2,
@@ -13086,7 +13091,7 @@ _hh = c.get("/?q=" + _sl_q("Honey soothes a cough")).data.decode()
 _hm = re.search(r'<p class="t" id="tldr">(.*?)</p>', _hh, re.S)
 _hj = re.findall(r'<script type="application/ld\+json"[^>]*>(.*?)</script>', _hh, re.S)
 t("Q18 A1: the server-rendered page prints the joined short answer in the same element, and stores none of it",
-  bool(_hm) and _hm.group(1).strip() == _hargs[3] + " " + _hl.replace("'", "&#39;")
+  bool(_hm) and _hm.group(1).strip() == _hargs[3] + " " + _hls.replace("'", "&#39;")
   and (db.get_cached_verdict("Honey soothes a cough", 1e6) or {}).get("tldr") == _hargs[3],
   _hm.group(1) if _hm else None)
 t("Q18 A1: the ClaimReview markup and the link preview description carry the joined short answer",
@@ -13223,6 +13228,60 @@ _a2c_r = appmod._check_response("Teething gels ease a baby's teething pain", "te
                                 still_open="Trials of gels made for babies.")
 t("Q18 A2c: a teething gel answer ends with the quoted fact", _a2c_r["tldr"].endswith(
   "General oral pain relief gels are not suitable for children."), _a2c_r["tldr"])
+
+# ---- Q18 A1b: a joined line is shown under its source's name ----------------------
+_a1b_cases = [
+    ("Gargling warm salt water can soothe a sore throat",
+     "Nothing here tests whether gargling warm salt water soothes a sore throat.",
+     "Nothing here tests whether gargling warm salt water soothes a sore throat. NHS advice: Gargling with warm, "
+     "salty water can help soothe a sore throat, but children should not try it."),
+    ("Teething gels ease a baby's teething pain",
+     "Teething gels might ease pain, but safety risks make experts warn against them.",
+     "Teething gels might ease pain, but safety risks make experts warn against them. NHS advice: General oral "
+     "pain relief gels are not suitable for children."),
+    ("Cows' milk can be a baby's main drink before 12 months",
+     "No study here tests whether cows milk can be a baby's main drink before 12 months.",
+     "No study here tests whether cows milk can be a baby's main drink before 12 months. NHS advice: Cows' milk "
+     "should not be a baby's main drink until they are 12 months old."),
+    ("Babies under six months need extra water in hot weather",
+     "No studies here test whether babies need extra water in hot weather.",
+     "No studies here test whether babies need extra water in hot weather. NHS advice: Fully breastfed babies do "
+     "not need water until they start solid foods; formula fed babies under 6 months may need small sips of cooled "
+     "boiled water in hot weather."),
+    ("Decongestants help clear up ear infections in children",
+     "Decongestants do not clear up ear infections on their own, though combined treatments may help some children.",
+     "Decongestants do not clear up ear infections on their own, though combined treatments may help some children. "
+     "NHS advice: For an ear infection, do not use decongestants or antihistamines: there is no evidence they help."),
+]
+t("Q18 A1b: the five answers the review found worse now name the source of the joined line",
+  all(_sl.join_short(sh_, _sl.safety(c_)[0]["line"]) == want_ for c_, sh_, want_ in _a1b_cases),
+  [_sl.join_short(sh_, _sl.safety(c_)[0]["line"]) for c_, sh_, want_ in _a1b_cases])
+t("Q18 A1b: a line that names its source is shown as it is, and the engine's generic lead is never used",
+  _sl.shown_line(_sl.BY_ID["vaccines-autism"]["line"]) == _sl.BY_ID["vaccines-autism"]["line"]
+  and _sl.shown_line(_sl.BY_ID["child-cough-cold-medicine"]["line"]).startswith("The FDA")
+  and _sl.shown_line(_sl.BY_ID["raw-milk"]["line"]).startswith("FDA advice: Raw")
+  and not any("Major health guidelines" in _sl.shown_line(e_["line"]) for e_ in _sl.ENTRIES)
+  and all(_sl.shown_line(e_["line"]).endswith(e_["line"]) for e_ in _sl.ENTRIES))
+t("Q18 A1b: the repeat check reads the bare line, so an answer that already says it is not given it again",
+  _sl.join_short("Honey helps adults; do not give honey to babies under 1 year old.", _hl)
+  == "Honey helps adults; do not give honey to babies under 1 year old.")
+_a1b_r = c.get("/?q=" + _sl_q("Honey soothes a cough")).data.decode()
+_a1b_j = re.findall(r'<script type="application/ld\+json"[^>]*>(.*?)</script>', _a1b_r, re.S)
+t("Q18 A1b: honey carries the under 1 line under the NHS name on the page, the markup and the preview",
+  "NHS advice: Do not give honey to babies under 1 year old." in _a1b_r
+  and any("NHS advice: Do not give honey to babies under 1 year old." in j_ for j_ in _a1b_j)
+  and re.search(r'<meta name="description" content="[^"]*NHS advice: Do not give honey', _a1b_r) is not None)
+_og_seen = []
+og._render = lambda *a_, **k_: (_og_seen.append(a_), b"")[1]
+try:
+    c.get("/og/" + _sl_q(db.normalize_claim("Honey soothes a cough"), safe="") + ".png")
+finally:
+    og._render = _og_real
+t("Q18 A1b: the link card is given the prefixed text and the model's sentence beside it",
+  bool(_og_seen) and _og_seen[-1][2].endswith(" " + _hls) and _og_seen[-1][6] == _og_seen[-1][2][:-len(_hls) - 1],
+  _og_seen[-1:] and _og_seen[-1][2])
+t("Q18 A1b: the share image finds the joined line by its shown text",
+  "(r.safety[0].shown || r.safety[0].line)" in (ROOT / "static" / "app.js").read_text())
 
 t("no response in this run ever carried a study both cited in the answer and off topic",
   _PAYLOADS and not [p_["pmid"] for p_ in _PAYLOADS if p_["cited_in_verdict"] and p_["off_topic"]],
@@ -16400,7 +16459,7 @@ t("Q12 chips: with no saved curated answer left to offer, curated claims in list
 _q12_js = (ROOT / "static" / "app.js").read_text()
 t("Q12 chips: app.js keeps chips the server sent and falls back to EXAMPLES only when there are none",
   'if (!$("chips").querySelector(".chip")) $("chips").innerHTML = EXAMPLES.slice(0, 3)' in _q12_js)
-t("Q12: the service worker cache was raised for the changed shell", 'const CACHE = "evident-v137";' in (ROOT / "static" / "sw.js").read_text())
+t("Q12: the service worker cache was raised for the changed shell", 'const CACHE = "evident-v138";' in (ROOT / "static" / "sw.js").read_text())
 # Round 2: the sitemap names a curated claim in the list's own wording, once, even when the save was a variant.
 _q12_var = "melatonin   HELPS you fall asleep."
 with db.get_conn() as _q12c:

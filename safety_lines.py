@@ -1025,20 +1025,46 @@ def said_already(short: str, line: str) -> bool:
     return bool(heavy) and set(heavy) <= set(s)
 
 
+# A joined line is shown under its source's name, so the reader sees two
+# voices: the studies here, and a health service's fixed advice. A line that
+# already names its body (the WHO vaccines line, the FDA cough medicine
+# line) is shown as it is. "Major health guidelines say:" is the engine's
+# own voice and is never used here.
+_ORG_WORDS = {"WHO": ("World Health Organization", "World Health Organisation"),
+              "FDA": ("FDA", "Food and Drug Administration"), "NHS": ("NHS", "National Health Service"),
+              "CDC": ("CDC", "Centers for Disease Control"), "NICE": ("NICE",),
+              "MedlinePlus": ("MedlinePlus",), "Cochrane": ("Cochrane",)}
+
+
+def shown_line(line: str) -> str:
+    """`line` as a reader sees it after the short answer: "<ORG> advice: "
+    in front, unless the line already names its source."""
+    e = BY_LINE.get(line or "")
+    org = (e or {}).get("org") or ""
+    if not line or not org or any(re.search(r"\b" + re.escape(w) + r"\b", line)
+                                  for w in _ORG_WORDS.get(org, (org,))):
+        return line or ""
+    return f"{org} advice: {line}"
+
+
 def join_short(short: str, line: str) -> str:
-    """The short answer with `line` after it, or as it was when it is empty
-    or already says the line."""
+    """The short answer with `line` after it, under its source's name
+    (shown_line), or as it was when it is empty or already says the line.
+    The repeat check reads the bare line."""
     short = (short or "").strip()
     if not short or not line or said_already(short, line):
         return short
-    return f"{short if short[-1] in '.!?' else short + '.'} {line}"
+    return f"{short if short[-1] in '.!?' else short + '.'} {shown_line(line)}"
 
 
 def model_short(joined: str, line: str) -> str:
     """The short answer without a line join_short added, for a surface that
     cannot hold both whole (the link preview card)."""
     joined = joined or ""
-    return joined[:-len(line) - 1].rstrip() if line and joined.endswith(" " + line) else joined
+    for end in dict.fromkeys((shown_line(line), line)):
+        if end and joined.endswith(" " + end):
+            return joined[:-len(end) - 1].rstrip()
+    return joined
 
 
 def safety(claim: str) -> list[dict]:
@@ -1047,5 +1073,6 @@ def safety(claim: str) -> list[dict]:
     the line and where it comes from. Empty when no rule fires, and then
     the response carries no `safety` key at all.
     """
-    return [{"line": e["line"], "org": e["org"], "page": e["page"], "url": e["url"]}
+    return [{"line": e["line"], "shown": shown_line(e["line"]), "org": e["org"], "page": e["page"],
+             "url": e["url"]}
             for e in match(claim)]

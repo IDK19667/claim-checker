@@ -1517,7 +1517,8 @@ async function renderShareCard(r) {
     ctx.font = `400 32px ${BODY}`; ctx.fillStyle = CARD.ink;
     // A short answer with a safety line after it is never cut mid sentence:
     // if both do not fit whole, the card keeps the model's sentence alone.
-    const safe = r.safety && r.safety[0] && r.safety[0].line;
+    // The line as joined: under its source's name ("NHS advice: ...").
+    const safe = r.safety && r.safety[0] && (r.safety[0].shown || r.safety[0].line);
     let short = wrapLines(ctx, r.tldr, S - pad * 2, 3);
     if (safe && r.tldr.endsWith(" " + safe) && short.join(" ") !== r.tldr.split(/\s+/).join(" ")) {
       short = wrapLines(ctx, r.tldr.slice(0, -safe.length - 1).trim(), S - pad * 2, 3);

@@ -4881,3 +4881,9 @@ What was deliberately rejected:
 ## 2026-12-02: the teething line is its quoted fact (q18 A2c)
 
 - "For a teething baby, use only a gel made for young children: ..." followed a short answer that said experts warn against teething gels, and read as permission to use one. The line is now the NHS sentence on record, word for word: "General oral pain relief gels are not suitable for children." The page's other sentence ("If you do decide to use a gel, make sure you use a teething gel that's specially designed for young children.") is left out on purpose.
+
+## 2026-12-02: a joined line is shown under its source's name (q18 A1b)
+
+- A review of the 46 changed answers found five worse, four for one reason: an unattributed library line read as the product's own verdict under "Not enough evidence" or "It's complicated" ("Nothing here tests whether gargling warm salt water soothes a sore throat. Gargling with warm, salty water can help soothe a sore throat ...").
+- Now every joined line that does not already name its source is shown as "<ORG> advice: <line>", from the entry's `org` (`safety_lines.shown_line`): "NHS advice: Do not give honey to babies under 1 year old." The reader sees two voices, the studies here and a health service's fixed advice. The WHO vaccines line and the FDA cough medicine line already name their body and are shown as they are. "Major health guidelines say:" is the engine's own voice and is not used.
+- The repeat check (`said_already`) still reads the bare line. Everything that finds the line by how the answer ends is given the shown text: `model_short` (the link card), the share image in `app.js` (the `safety` field's new `shown` key), and the ClaimReview markup and preview, which already print the response's short answer. CACHE evident-v137 to evident-v138.
