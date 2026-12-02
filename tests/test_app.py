@@ -13212,6 +13212,18 @@ t("Q18 A2b: the two lines the page did not support are trimmed to it",
 t("Q18 A2b: the vitamin D line keeps the page's age range, which the quote now carries",
   "birth to 1 year" in _a2b_by["baby-vitamin-d"]["line"] and "birth to 1 year" in _a2b_by["baby-vitamin-d"]["quote"])
 
+# ---- Q18 A2c: the teething line is its quoted fact ---------------------------------
+_a2c = next(e_ for e_ in _sl.ENTRIES if e_["id"] == "child-teething-gel")
+t("Q18 A2c: the teething line is the recorded sentence word for word, and never reads as permission to use a gel",
+  _a2c["line"] == _a2c["quote"] == "General oral pain relief gels are not suitable for children."
+  and not re.search(r"\buse (?:only )?a gel\b", _a2c["line"], re.I))
+_a2c_r = appmod._check_response("Teething gels ease a baby's teething pain", "teething AND gel", "insufficient",
+                                "Teething gels might ease pain, but safety risks make experts warn against them.",
+                                "Little evidence (Study 1).", ["f3c"], [dict(_F3_TRIAL)], "http://x",
+                                still_open="Trials of gels made for babies.")
+t("Q18 A2c: a teething gel answer ends with the quoted fact", _a2c_r["tldr"].endswith(
+  "General oral pain relief gels are not suitable for children."), _a2c_r["tldr"])
+
 t("no response in this run ever carried a study both cited in the answer and off topic",
   _PAYLOADS and not [p_["pmid"] for p_ in _PAYLOADS if p_["cited_in_verdict"] and p_["off_topic"]],
   (len(_PAYLOADS), [p_["pmid"] for p_ in _PAYLOADS if p_["cited_in_verdict"] and p_["off_topic"]][:10]))

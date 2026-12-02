@@ -484,11 +484,14 @@ ENTRIES = [
     {"id": "child-teething-gel", "topic": "Teething gels", "rank": 2,
      "when": [TEETHING, TEETHING_REMEDY],
      "trigger": "teething, with a gel, numbing or pain relief medicine",
-     "line": "For a teething baby, use only a gel made for young children: general oral pain relief "
-             "gels are not suitable for children.",
+     # The quoted fact only. The page also says to use a children's teething
+     # gel "if you do decide to use a gel"; after a short answer that warns
+     # against gels, that half read as permission, so it is left out.
+     "line": "General oral pain relief gels are not suitable for children.",
      "url": "https://www.nhs.uk/baby/babys-development/teething/tips-for-helping-your-teething-baby/",
      "page": "Tips for helping your teething baby",
-     "quote": "General oral pain relief gels are not suitable for children."},
+     "quote": "General oral pain relief gels are not suitable for children.",
+     "checked": "2026-12-02"},
     {"id": "colic-manipulation", "topic": "Spinal manipulation for colic", "rank": 2,
      "when": [COLIC, MANIPULATION],
      "trigger": "colic, and chiropractic, osteopathy, cranial or spinal manipulation",
