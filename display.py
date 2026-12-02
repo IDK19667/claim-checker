@@ -797,10 +797,8 @@ CURATED_CLAIMS = (
     "Garlic and honey fights the flu",
     "Protein powder helps you build muscle",
     "Walking 10,000 steps a day is necessary for health",
-    "Saunas help your body detox",
     "Detox teas cleanse your body",
     "Cranberry juice prevents UTIs",
-    "Ginger helps with nausea",
     "Saltwater gargles help a sore throat",
     "Feed a cold, starve a fever",
     "Onion water cures a cold",
@@ -821,8 +819,6 @@ CURATED_CLAIMS = (
     "Intermittent fasting improves brain function",
     "Detox teas flush toxins out of your body",
     "5G weakens your immune system",
-    "Vaccines cause autism",
-    "Ozempic cures alcoholism",
 )
 
 
@@ -836,6 +832,10 @@ HIDDEN_CLAIMS = (
     "Zinc shortens a cold",
     "Honey soothes a cough",
     "Mouth taping improves sleep",
+    "Saunas help your body detox",
+    "Ginger helps with nausea",
+    "Vaccines cause autism",
+    "Ozempic cures alcoholism",
 )
 
 

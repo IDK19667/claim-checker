@@ -48,10 +48,8 @@ const EXAMPLES = [
   "Garlic and honey fights the flu",
   "Protein powder helps you build muscle",
   "Walking 10,000 steps a day is necessary for health",
-  "Saunas help your body detox",
   "Detox teas cleanse your body",
   "Cranberry juice prevents UTIs",
-  "Ginger helps with nausea",
   "Saltwater gargles help a sore throat",
   "Feed a cold, starve a fever",
   "Onion water cures a cold",
@@ -71,8 +69,6 @@ const EXAMPLES = [
   "Intermittent fasting improves brain function",
   "Detox teas flush toxins out of your body",
   "5G weakens your immune system",
-  "Vaccines cause autism",
-  "Ozempic cures alcoholism",
 ];
 
 // ---- Evidence types: what they mean, how much they weigh ------------------
