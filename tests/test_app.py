@@ -4552,6 +4552,18 @@ db.put_cached_verdict(appmod.EXAMPLE_CLAIM, "apple cider vinegar AND diabetes me
                       "Studies 1 and 2 show lower blood sugar; none shows a cure.", ["EX1", "EX2"], _EXS,
                       tldr="It can lower blood sugar, but nothing shows it cures diabetes.",
                       still_open="Long trials of a cure are missing.")
+_orig_join = appmod.safety_lines.join_short
+def _bad_join(*_a, **_k):
+    raise TypeError("a broken line")
+appmod.safety_lines.join_short = _bad_join
+try:
+    _ex_bad = appmod._trust_example()
+    _home_bad = c.get("/")
+finally:
+    appmod.safety_lines.join_short = _orig_join
+t("Q18 A10: a line that fails to join drops the trust example instead of breaking the home page",
+  _ex_bad is None and _home_bad.status_code == 200 and "Can I see a real one?" not in _home_bad.get_data(as_text=True)
+  and appmod._trust_example() is not None)
 _checks_r = c.get("/checks")
 t("  /checks is gone: it sends the reader to the home page, which points at no footage that is gone",
   _checks_r.status_code == 301 and _checks_r.headers["Location"].endswith("/")

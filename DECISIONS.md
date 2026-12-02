@@ -4928,3 +4928,8 @@ What was deliberately rejected:
 
 - The A4 reading of "give" took "Vaccines give you fewer infections", "The flu vaccine gives you less flu" and "The HPV vaccine gives women lower cancer rates" as against vaccination, because a disease word followed.
 - `evidence._GIVES_HARM` now also stops at the words of less of it that the module already reads as a change in a result (fewer, less, lower, reduced, decreased, smaller, shorter, milder, prevents), as it already stopped at protection and immunity. No disease was added. "Vaccines give babies autism" and "Vaccines give children autism" still lean against.
+
+## 2026-12-02: the trust example joins its line inside its guard, and N5c reads the line itself (q18 A10)
+
+- `app._trust_example` joined the safety line after its `try`, so a failure there would have broken the home page instead of dropping the example. The join is inside the `try` now, and a test breaks the join on purpose.
+- ui_desk N5c asked only that some "advice:" text was on the card. It now asks that the card ends with the claim's own shown line, word for word, with the answer before it, and a check proves the test fails on a card without the line, with another claim's line, or with a cut line.

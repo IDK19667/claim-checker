@@ -747,6 +747,18 @@ for (const [w, h] of [[320, 568], [360, 640], [375, 667], [375, 812], [390, 844]
 // that fits keeps the paper card.
 const JOINED = { honey: "Honey can ease a cough in children", model203: "Standing desks improve focus at work",
   longest: "An occasional drink of alcohol while breastfeeding does not harm the baby" };
+// The shown line each claim's answer must end with, word for word (safety_lines.shown_line); model203 has none.
+const JOINED_LINE = { honey: "NHS advice: Do not give honey to babies under 1 year old.",
+  longest: "NHS advice: If you are breastfeeding, the safest approach is to avoid alcohol; an occasional drink is unlikely to harm your baby if you wait at least 2 hours before feeding." };
+const endsWithLine = (text, line) => { const t = text.replace(/\s+/g, " ").trim(); return t.endsWith(" " + line) && t.length > line.length + 1; };
+await test("N5c: the joined line check fails when the line is absent: the model's own sentence, another claim's line, a cut line", async () => {
+  const model = "Honey can ease a cough in children over 1.";
+  must(endsWithLine(`${model} ${JOINED_LINE.honey}`, JOINED_LINE.honey), "the check misses a joined line");
+  must(!endsWithLine(model, JOINED_LINE.honey), "the check passes a card without the line");
+  must(!endsWithLine(`${model} ${JOINED_LINE.longest}`, JOINED_LINE.honey), "the check passes another claim's line");
+  must(!endsWithLine(`${model} NHS advice: Do not give honey to babies`, JOINED_LINE.honey), "the check passes a cut line");
+  must(!endsWithLine(JOINED_LINE.honey, JOINED_LINE.honey), "the check passes a line with no answer before it");
+});
 for (const [k, claim] of Object.entries(JOINED)) for (const [w, h] of [[320, 568], [360, 640], [375, 667], [375, 812], [390, 844], [412, 915], [1280, 800], [1440, 900]])
   for (const mode of ["3d", "text"]) for (const scheme of ["light", "dark"]) {
     await test(`N5c: a joined short answer is shown whole on the Answer, ${k} ${w}x${h} ${mode} ${scheme}`, async (page) => {
@@ -757,7 +769,8 @@ for (const [k, claim] of Object.entries(JOINED)) for (const [w, h] of [[320, 568
       const t = await page.evaluate(() => { const e = document.querySelector("#vcard .t"), cs = getComputedStyle(e);
         return { size: parseFloat(cs.fontSize), clamp: parseInt(cs.webkitLineClamp, 10) > 0, grown: document.documentElement.classList.contains("card-grown"), text: e.textContent }; });
       must(!t.clamp && t.size >= 13, `the short answer is clamped or under 13px (${t.size}px)`);
-      if (k !== "model203") must(/advice: |World Health Organization|FDA/.test(t.text), `no joined line in "${t.text}"`);
+      if (k !== "model203") must(endsWithLine(t.text, JOINED_LINE[k]), `the card does not end with the whole joined line: "${t.text}"`);
+      else must(!/ advice: /.test(t.text), `a line was joined where none should be: "${t.text}"`);
       if (k === "honey") must(!t.grown, "honey's short answer fits the paper card but the card grew");
       if (mode === "text" || w > 760) must(!t.grown, "the card grew where it never should");
       await mustReach(page, r);

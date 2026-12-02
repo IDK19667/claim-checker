@@ -672,11 +672,11 @@ def _trust_example():
                             "verdict": row["verdict"], "tldr": row["tldr"], "still_open": row["still_open"],
                             "created_at": row["cached_at"], "studies": row["studies"],
                             "cited": row["cited_studies"]}])[0]
-    except (sqlite3.Error, ValueError, KeyError, TypeError, AttributeError) as e:
+        lines = safety_lines.safety(v["claim_text"])
+        short = safety_lines.join_short(v["tldr"], lines[0]["line"], CODE_RISKS) if lines else v["tldr"]
+    except (sqlite3.Error, ValueError, KeyError, TypeError, AttributeError, IndexError) as e:
         app.logger.warning("Could not build the trust example: %s", e)
         return None
-    lines = safety_lines.safety(v["claim_text"])
-    short = safety_lines.join_short(v["tldr"], lines[0]["line"], CODE_RISKS) if lines else v["tldr"]
     return {"claim": v["claim_text"], "verdict": v["verdict"], "tldr": short,
             "checked": display.home_day(d), "checked_iso": d.isoformat(), "read": v["evidence"]["read"],
             "href": "/?q=" + quote(v["claim_text"])}
