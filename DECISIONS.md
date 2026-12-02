@@ -5014,3 +5014,7 @@ What was deliberately rejected:
 - "Mouth taping helps sleep apnea" was answered "Mouth taping helps mild sleep apnea in some people" under "It's complicated". The owner: the answer must not suggest it helps sleep apnea.
 - For a claim the mouth taping row matches that itself names sleep apnoea, under a complicated or insufficient label, a short answer that attaches an unnegated benefit to it gets the row's own words for that case ("Small studies do not agree that mouth taping helps sleep apnea, and they warn it could cut off your breathing if your nose is blocked."). Sourced to the same review: two of ten studies improved apnoea markers, the others showed no difference.
 - A negated answer ("does not help sleep apnea"), a true or false label, or an answer with no benefit to it is left exactly as written. Under a true label a reader would see the engine's own words with the sleep apnoea safety line joined after them.
+
+## 2026-12-02: the named-condition words hedge under a mixed label (q18 C6)
+
+- "Small studies do not agree that mouth taping helps sleep apnea" reads as "studies say no", surer than "It's complicated" and than the review (two of ten studies improved apnoea markers). Now "Small studies disagree on whether mouth taping helps sleep apnea, and they warn it could cut off your breathing if your nose is blocked."

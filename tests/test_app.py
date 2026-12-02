@@ -18337,7 +18337,7 @@ _c3_live = ("Mouth taping helps mild sleep apnea in some people, but it can also
             "blocked nose.")
 _c3 = {v_: _c_resp("Mouth taping helps sleep apnea", _c3_live, v_=v_) for v_ in ("complicated", "insufficient")}
 t("Q18 C3: the live answer to \"Mouth taping helps sleep apnea\" goes out without saying it helps, NHS line after",
-  _c3["complicated"]["tldr"] == "Small studies do not agree that mouth taping helps sleep apnea, and they warn it "
+  _c3["complicated"]["tldr"] == "Small studies disagree on whether mouth taping helps sleep apnea, and they warn it "
                                 "could cut off your breathing if your nose is blocked. " + _c_nhs
   and _c3["insufficient"]["tldr"] == "There is not enough good research to say mouth taping helps sleep apnea, and "
                                      "studies warn it could cut off your breathing if your nose is blocked. " + _c_nhs
@@ -18351,6 +18351,11 @@ t("Q18 C3: untouched, byte for byte: a negated answer, a true or false label, an
                       ("Studies do not show that mouth taping helps sleep apnea.", "insufficient"),
                       (_c3_live, "true"), (_c3_live, "false"),
                       ("Small studies of mouth taping are mixed and short.", "complicated"))))
+
+t("Q18 C6: the named-condition words under a mixed label hedge, they do not say the studies say no",
+  _c_row["named_tldr"]["complicated"] == "Small studies disagree on whether mouth taping helps sleep apnea, and they "
+                                         "warn it could cut off your breathing if your nose is blocked."
+  and "do not agree" not in _c_row["named_tldr"]["complicated"])
 
 t("no test opened a network connection or looked a host up", not NET_TRIES, NET_TRIES[:5])
 print(f"\n{sum(results)}/{len(results)} passed")

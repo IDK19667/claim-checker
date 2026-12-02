@@ -1152,7 +1152,7 @@ FIXED_ANSWERS = [
      # label: the owner's rule is that the answer must not suggest it helps.
      "named": _w(r"(?:obstructive )?(?:sleep )?apn(?:o)?eas?"),
      "named_tldr": {
-         "complicated": "Small studies do not agree that mouth taping helps sleep apnea, and " + _TAPE_RISK,
+         "complicated": "Small studies disagree on whether mouth taping helps sleep apnea, and " + _TAPE_RISK,
          "insufficient": "There is not enough good research to say mouth taping helps sleep apnea, and "
                          "studies warn it could cut off your breathing if your nose is blocked.",
      },
