@@ -13212,7 +13212,8 @@ t("Q18 A6: a clean cut ends after a whole word, with the ellipsis inside the wid
   [l_ for _m, l_ in _a6_cuts])
 if _shutil.which("node"):
     _a6_fn = lambda n_: _hjs[_hjs.index(f"function {n_}("):_hjs.index("\n}\n", _hjs.index(f"function {n_}(")) + 3]
-    _a6_prog = _a6_fn("wrapLines") + _a6_fn("shortLines") + """
+    _a6_risks = _hjs[_hjs.index("const ENGINE_RISKS = ["):_hjs.index("];", _hjs.index("const ENGINE_RISKS = [")) + 3]
+    _a6_prog = _a6_risks + _a6_fn("wrapLines") + _a6_fn("shortLines") + """
 const cases = JSON.parse(require('fs').readFileSync(0, 'utf8')), out = {};
 for (const c of cases) {
   const ctx = { measureText: (t) => ({ width: [...t].reduce((a, ch) => a + (c.adv[ch] || 16), 0) }) };
@@ -13232,6 +13233,25 @@ console.log(JSON.stringify(out));"""
       {k_: _a6_img.get(k_, {}).get("image") for k_ in ("honey", "vaccines", "safety 6")})
     t("Q18 A6 (a): on the shared image g3-15 shows main's answer with the engine's sentence back",
       _a6_img and _a6_img["g3-15"]["image"] == _a6_img["g3-15"]["main"], _a6_img.get("g3-15"))
+    t("Q18 A6 (a over b): on the shared image safety 15 keeps the engine's sentence whole, exactly as main",
+      _a6_img and _a6_img["safety 15"]["image"] == _a6_img["safety 15"]["main"]
+      and _a6_doc in " ".join(_a6_img["safety 15"]["image"]), _a6_img.get("safety 15"))
+t("Q18 A6: the image's engine sentences are evidence._PRACTICES' own, word for word",
+  re.findall(r'^  "([^"]+)",$', _hjs.split("const ENGINE_RISKS = [")[1].split("];")[0], re.M)
+  == [r_ for *_x, r_ in appmod.evidence._PRACTICES] and list(og.ENGINE_RISKS) == [r_ for *_x, r_ in appmod.evidence._PRACTICES])
+t("Q18 A6 (a over b): a cut never removes an engine risk sentence: on the card safety 15 reads exactly as main",
+  _a6_by["safety 15"]["card"] == og._wrap(_a6_d, _a6_by["safety 15"]["main"], og._body(27), og.W - 128, 2)
+  and _a6_doc in " ".join(_a6_by["safety 15"]["card"]))
+t("Q18 A6: the engine's sentence ending the model's words is kept apart; one anywhere else means no cut",
+  og.split_risk("Short. " + _a6_doc) == ("Short.", _a6_doc) and og.split_risk("Short.") == ("Short.", "")
+  and og.split_risk(_a6_doc + " Short.") is None)
+_a6_risky = ("Statins help a great deal with the heart in people of every age, at every dose and in every trial so "
+             "far. " + _a6_doc)
+_a6_rl = og._short_lines(_a6_d, _a6_risky + " NHS advice: Do not stop.", _a6_risky, "NHS advice: Do not stop.",
+                         og._body(27), 700, 3)
+t("Q18 A6: where the engine's sentence and the line fit whole after a cut, both stay whole and only the model's "
+  "words are cut", _a6_rl[0].endswith("\u2026") and " ".join(_a6_rl[1:]) == _a6_doc + " NHS advice: Do not stop.",
+  _a6_rl)
 _a6_r = appmod._check_response("People who have had a heart attack can safely stop taking statins", "statins", "false",
                                "Major health guidelines say: people who have had a heart attack should keep taking "
                                "statins to prevent future heart problems. " + _a6_doc, "Because.", [], [], "http://x")
@@ -13240,6 +13260,15 @@ _a6_h = appmod._check_response("Honey can ease a cough in children", "honey", "c
 t("Q18 A6: a line that replaced the engine's sentence carries it as `replaces`; any other line has no such key",
   _a6_r["safety"][0].get("replaces") == _a6_doc and "replaces" not in _a6_h["safety"][0]
   and not _a6_r["tldr"].count(_a6_doc), (_a6_r["safety"][0], _a6_r["tldr"]))
+t("Q18 A6: the payload's safety item has exactly the five keys, plus `replaces` only when a sentence was replaced",
+  set(_a6_r["safety"][0]) == {"line", "shown", "org", "page", "url", "replaces"}
+  and set(_a6_h["safety"][0]) == {"line", "shown", "org", "page", "url"}
+  and all(set(i_) <= {"line", "shown", "org", "page", "url", "replaces"} for i_ in _a6_r["safety"]))
+_a6_tpl = "".join(p_.read_text() for p_ in (ROOT / "templates").glob("*.html"))
+t("Q18 A6: `replaces` is read only by the shared image's fallback; the page, server or script, never prints it",
+  "replaces" not in _a6_tpl and _hjs.count(".replaces") >= 1
+  and _hjs.count(".replaces") == _hjs.split("function shortLines(")[1].split("\n}\n")[0].count(".replaces")
+  and "replaces" not in _hjs.split("function renderResult(")[1].split("\nfunction ")[0])
 
 # ---- Q18 A8: the page's description keeps the line by the same rule ---------------
 _a8 = {a_["k"]: appmod.display.result_meta(c_, "Likely false", a_["tldr"], line=a_["shown"], before=a_["before"])
@@ -13249,6 +13278,8 @@ _a8_main = {a_["k"]: appmod.display.result_meta(c_, "Likely false", a_["main"])[
 t("Q18 A8: honey, vaccines and statins keep their whole line in the description, after a clean cut where needed",
   all(_a8[k_].endswith(" " + _a6_by[k_]["shown"]) and len(_a8[k_]) <= appmod.display.DESCRIPTION_MAX
       for k_ in ("honey", "vaccines", "safety 6")) and "the\u2026 NHS advice: Do not give honey" in _a8["honey"], _a8)
+t("Q18 A8 (a over b): safety 15's description keeps the engine's sentence, exactly as main",
+  _a8["safety 15"] == _a8_main["safety 15"] and _a6_doc in _a8["safety 15"], _a8["safety 15"])
 t("Q18 A8: where the line cannot fit whole, the description is exactly main's, never a cut line",
   all(_a8[k_] == _a8_main[k_] and " ".join(_a6_by[k_]["shown"].split()[:4]) not in _a8[k_]
       for k_ in ("g3-15", "safety 15", "longest")), {k_: _a8[k_] for k_ in ("g3-15", "safety 15", "longest")})

@@ -1443,6 +1443,15 @@ function wrapLines(ctx, text, maxWidth, maxLines) {
   return lines;
 }
 
+// The engine's own risk sentences (evidence._PRACTICES, pinned by a test): a
+// warning the page shows, which the shared image never cuts away.
+const ENGINE_RISKS = [
+  "Sun exposure without protection is a documented cause of skin cancer.",
+  "Going without vaccination leaves people open to the diseases vaccines prevent.",
+  "Raw milk can carry bacteria that pasteurization kills.",
+  "Stopping a prescribed medicine without a doctor's advice can be risky.",
+];
+
 // The short answer's lines on the shared image, as on the link card
 // (og._short_lines): the joined answer whole when it fits; else the safety
 // line whole after the model's sentence cut cleanly, when the line leaves at
@@ -1455,8 +1464,14 @@ function shortLines(ctx, r, maxWidth, n) {
   const whole = (lines, t) => lines.join(" ") === t.split(/\s+/).join(" ");
   const all = wrapLines(ctx, tldr, maxWidth, n);
   if (!safe || !tldr.endsWith(" " + safe) || whole(all, tldr)) return all;
-  const model = tldr.slice(0, -safe.length - 1).trim(), own = wrapLines(ctx, safe, maxWidth, n);
-  if (model && own.length <= n - 1 && whole(own, safe)) return wrapLines(ctx, model, maxWidth, n - own.length).concat(own);
+  const model = tldr.slice(0, -safe.length - 1).trim();
+  // A cut only ever removes the model's own words: an engine risk sentence
+  // ending them stays whole before the line; one anywhere else means no cut.
+  const risk = ENGINE_RISKS.find((x) => model.endsWith(x)) || "", rest = model.slice(0, model.length - risk.length).trim();
+  const keep = risk ? `${risk} ${safe}` : safe, own = wrapLines(ctx, keep, maxWidth, n);
+  if (rest && !ENGINE_RISKS.some((x) => rest.includes(x)) && own.length <= n - 1 && whole(own, keep)) {
+    return wrapLines(ctx, rest, maxWidth, n - own.length).concat(own);
+  }
   return wrapLines(ctx, top.replaces ? `${model} ${top.replaces}` : model, maxWidth, n);
 }
 

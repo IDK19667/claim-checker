@@ -530,9 +530,11 @@ def result_meta(claim: str, label: str, short_answer: str, line: str = "", befor
     `line` is a safety line the short answer ends with, as shown, and `before`
     the answer as it read before the line was joined. When the whole answer
     does not fit, the line is kept whole after the model's sentence cut at a
-    word, if that leaves the sentence a quarter of the room; else the
-    description is what it was before lines were joined. A cut safety line is
-    never shown, and there is never less warning than before (q18 A8).
+    word, if that leaves the sentence a quarter of the room, with the engine's
+    risk sentence kept whole before the line when the answer still has one;
+    else the description is what it was before lines were joined. A cut only
+    ever removes the model's words: never a safety line, never an engine risk
+    sentence, and there is never less warning than before (q18 A8).
     """
     room = TITLE_MAX - len(label) - 4  # ": " and the two quotation marks
     title = f"{label}: “{clip(claim.rstrip(' .?!'), max(room, 12))}”"
@@ -544,9 +546,13 @@ def result_meta(claim: str, label: str, short_answer: str, line: str = "", befor
         body = _whole_sentences(answer, budget)
     else:
         model = answer[:-len(shown) - 1].rstrip()
-        left = budget - len(shown) - 1
-        if model and left >= budget * LINE_ROOM:
-            body = f"{clip(model, left)} {shown}"
+        risks = tuple(_plain(r) for *_x, r in evidence._PRACTICES)
+        split = next(((model[:-len(r)].rstrip(), r) for r in risks if model.endswith(r)), (model, ""))
+        rest, risk = split
+        keep = f"{risk} {shown}" if risk else shown
+        left = budget - len(keep) - 1
+        if rest and left >= budget * LINE_ROOM and not any(r in rest for r in risks):
+            body = f"{clip(rest, left)} {keep}"
         else:
             body = _whole_sentences(_plain(before) or model, budget)
     return {"title": title, "description": (lead + body).strip()}

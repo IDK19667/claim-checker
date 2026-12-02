@@ -4944,3 +4944,8 @@ What was deliberately rejected:
 ## 2026-12-02: the page's description keeps the safety line by the card's rule (q18 A8)
 
 - `display.result_meta` clipped the description at 155 characters and usually lost the joined line, or could end inside it. It now follows the card: the whole answer when it fits; else the whole line after the model's sentence cut at a word, when that leaves the sentence at least a quarter of the room; else exactly the description main gave (the answer as it was before the line was joined). A cut line is never shown. Honey, vaccines and statins keep their line; g3-15, safety 15 and the longest answer read as on main.
+
+## 2026-12-02: a cut never removes the engine's risk sentence (q18 A6, A8 follow up)
+
+- Ruling: rule (a) outranks rule (b). The cut that makes room for a joined line may only remove the model's own words. When the answer still has an engine risk sentence that the line did not replace (safety 15: "Stopping a prescribed medicine without a doctor's advice can be risky."), the line must fit whole with that sentence whole before it and at least one line of the model's words above; else the card, the image and the description show exactly what main did.
+- `og.split_risk` (the card), `ENGINE_RISKS` in app.js (the image, pinned word for word to `evidence._PRACTICES` by a test) and `display.result_meta` read the sentence at the end of the model's words; one anywhere else means no cut. `safety[0].replaces` was accepted as the one additive field, read only by the image's fallback.

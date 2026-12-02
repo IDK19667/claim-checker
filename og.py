@@ -14,6 +14,8 @@ from functools import lru_cache
 
 from PIL import Image, ImageDraw, ImageFont
 
+import evidence
+
 FONTS = os.path.join(os.path.dirname(__file__), "static", "fonts")
 DISPLAY = os.path.join(FONTS, "BricolageGrotesque.ttf")
 BODY = os.path.join(FONTS, "InstrumentSans.ttf")
@@ -177,24 +179,46 @@ def _cut_clean(draw, text: str, font, max_width: int, max_lines: int) -> list[st
     return lines[:max_lines - 1] + [" ".join(words).rstrip(" ,;:") + "\u2026"]
 
 
+# The engine's own risk sentences (evidence._PRACTICES): a warning main shows,
+# which a cut never removes.
+ENGINE_RISKS = tuple(risk for *_x, risk in evidence._PRACTICES)
+
+
+def split_risk(model: str, risks=ENGINE_RISKS) -> tuple[str, str] | None:
+    """(the model's own words, the engine's risk sentence ending them), with
+    "" when none ends them; None when a risk sentence sits anywhere else,
+    where no cut could keep it whole."""
+    for risk in risks:
+        if risk and model.endswith(risk):
+            rest = model[:-len(risk)].rstrip()
+            return None if any(r and r in rest for r in risks) else (rest, risk)
+    return None if any(r and r in model for r in risks) else (model, "")
+
+
 def _short_lines(draw, joined: str, before: str, line: str, font, max_width: int, n: int) -> list[str]:
     """
     The short answer's lines on a card with room for `n`, when a safety line
     (`line`, as shown) may end it. The joined answer whole when it fits.
-    Else the safety line outranks the tail of the model's sentence: when the
-    line fits whole with at least one line of the model's sentence above it,
-    that sentence is cut cleanly to make room and the whole line follows.
-    Else the card shows what it showed before lines were joined (`before`:
-    the model's sentence, with the engine's risk sentence where the line had
-    replaced it), so it never carries less warning. A cut safety line is
-    never shown.
+    Else the safety line outranks the tail of the model's own words: when the
+    line, after the engine's risk sentence if the answer still has one, fits
+    whole with at least one line of the model's words above it, those words
+    are cut cleanly to make room and the risk sentence and the whole line
+    follow. Else the card shows what it showed before lines were joined
+    (`before`: the model's sentence, with the engine's risk sentence where
+    the line had replaced it), so it never carries less warning. A cut only
+    ever removes the model's words: never a safety line, never an engine
+    risk sentence.
     """
     if not line or not joined.endswith(" " + line) or _whole(draw, joined, font, max_width, n):
         return _wrap(draw, joined, font, max_width, n)
     model = joined[:-len(line) - 1].rstrip()
-    own = _wrap(draw, line, font, max_width, n)
-    if model and len(own) <= n - 1 and _whole(draw, line, font, max_width, len(own)):
-        return _cut_clean(draw, model, font, max_width, n - len(own)) + own
+    split = split_risk(model)
+    if split:
+        rest, risk = split
+        keep = f"{risk} {line}" if risk else line
+        own = _wrap(draw, keep, font, max_width, n)
+        if rest and len(own) <= n - 1 and _whole(draw, keep, font, max_width, len(own)):
+            return _cut_clean(draw, rest, font, max_width, n - len(own)) + own
     return _wrap(draw, before or model, font, max_width, n)
 
 
