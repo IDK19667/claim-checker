@@ -18332,6 +18332,26 @@ t("Q18 C: code only: no model call, and nothing in the verdict pipeline",
   fg.models.calls == _c_calls and "fixed_answer" not in (ROOT / "verdict.py").read_text()
   and "unasked" not in (ROOT / "verdict.py").read_text())
 
+# ---- Q18 C3: a claim that names sleep apnea is not answered with a benefit to it -----
+_c3_live = ("Mouth taping helps mild sleep apnea in some people, but it can also cause serious harm if you have a "
+            "blocked nose.")
+_c3 = {v_: _c_resp("Mouth taping helps sleep apnea", _c3_live, v_=v_) for v_ in ("complicated", "insufficient")}
+t("Q18 C3: the live answer to \"Mouth taping helps sleep apnea\" goes out without saying it helps, NHS line after",
+  _c3["complicated"]["tldr"] == "Small studies do not agree that mouth taping helps sleep apnea, and they warn it "
+                                "could cut off your breathing if your nose is blocked. " + _c_nhs
+  and _c3["insufficient"]["tldr"] == "There is not enough good research to say mouth taping helps sleep apnea, and "
+                                     "studies warn it could cut off your breathing if your nose is blocked. " + _c_nhs
+  and all(r_["verdict"] == v_ and [x_["pmid"] for x_ in r_["studies"] if x_["cited_in_verdict"]] == ["81"]
+          for v_, r_ in _c3.items()), {v_: r_["tldr"] for v_, r_ in _c3.items()})
+t("Q18 C3: the named-condition words attach no benefit to it (the screen does not fire on them)",
+  all(not _c_sl.benefit_conditions(x_) for x_ in _c_row["named_tldr"].values()))
+t("Q18 C3: untouched, byte for byte: a negated answer, a true or false label, an answer with no benefit to it",
+  all(_c_resp("Mouth taping helps sleep apnea", tl_, v_=v_) == _c_without("Mouth taping helps sleep apnea", tl_, v_=v_)
+      for tl_, v_ in (("Mouth taping does not help sleep apnea, and it can be risky.", "complicated"),
+                      ("Studies do not show that mouth taping helps sleep apnea.", "insufficient"),
+                      (_c3_live, "true"), (_c3_live, "false"),
+                      ("Small studies of mouth taping are mixed and short.", "complicated"))))
+
 t("no test opened a network connection or looked a host up", not NET_TRIES, NET_TRIES[:5])
 print(f"\n{sum(results)}/{len(results)} passed")
 sys.exit(0 if all(results) else 1)

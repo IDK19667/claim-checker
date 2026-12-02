@@ -1147,6 +1147,15 @@ FIXED_ANSWERS = [
                          "studies warn it could cut off your breathing if your nose is blocked.",
          "false": "Studies have not shown a clear benefit of mouth taping for sleep, and " + _TAPE_RISK,
      },
+     # A claim that itself names sleep apnoea ("Mouth taping helps sleep
+     # apnea"), answered with a benefit attached to it under a mixed or thin
+     # label: the owner's rule is that the answer must not suggest it helps.
+     "named": _w(r"(?:obstructive )?(?:sleep )?apn(?:o)?eas?"),
+     "named_tldr": {
+         "complicated": "Small studies do not agree that mouth taping helps sleep apnea, and " + _TAPE_RISK,
+         "insufficient": "There is not enough good research to say mouth taping helps sleep apnea, and "
+                         "studies warn it could cut off your breathing if your nose is blocked.",
+     },
      "still_open": "Whether mouth taping has any clinical benefit still needs further studies.",
      "pmid": "40397877",
      "url": "https://pubmed.ncbi.nlm.nih.gov/40397877/",
@@ -1159,6 +1168,7 @@ FIXED_ANSWERS = [
 ]
 for _r in FIXED_ANSWERS:
     _r["_when"] = [re.compile(p) for p in _r["when"]]
+    _r["_named"] = re.compile(_r["named"]) if _r.get("named") else None
 
 
 def fixed_answer(claim: str, verdict: str, tldr: str, still_open: str = "") -> dict | None:
@@ -1167,10 +1177,15 @@ def fixed_answer(claim: str, verdict: str, tldr: str, still_open: str = "") -> d
     words for `verdict`; else None."""
     text = normalise(claim)
     row = next((r for r in FIXED_ANSWERS if all(p.search(text) for p in r["_when"])), None)
-    if not row or verdict not in row["tldr"]:
+    if not row:
         return None
-    if unasked_condition(tldr, claim) or unasked_condition(still_open, claim):
+    if verdict in row["tldr"] and (unasked_condition(tldr, claim) or unasked_condition(still_open, claim)):
         return {"id": row["id"], "tldr": row["tldr"][verdict], "still_open": row["still_open"]}
+    # The claim names the condition and the short answer says it helps it.
+    named = row.get("_named")
+    if named and named.search(text) and verdict in row.get("named_tldr", {}) \
+            and any(named.search(words) for _p, words in benefit_conditions(tldr)):
+        return {"id": row["id"], "tldr": row["named_tldr"][verdict], "still_open": row["still_open"]}
     return None
 
 
