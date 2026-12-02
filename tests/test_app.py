@@ -13041,6 +13041,14 @@ t("Q18 A2: the vaccines line names its further sources, the NHS on MMR and the C
   [a_["url"].split("/")[2] for a_ in _sl.BY_ID["vaccines-autism"]["also"]] == ["www.nhs.uk", "www.cochrane.org"]
   and "CD004407" in _sl.BY_ID["vaccines-autism"]["also"][1]["url"]
   and "no link between the MMR vaccine and autism" in _sl.BY_ID["vaccines-autism"]["also"][0]["quote"])
+_q18_vl = _sl.BY_ID["vaccines-autism"]["line"]
+t("Q18 A2: a short answer that already says vaccines do not cause autism is not given the line again; one that "
+  "does not say it is",
+  _sl.join_short("Extensive research shows that vaccines do not cause autism.", _q18_vl)
+  == "Extensive research shows that vaccines do not cause autism."
+  and _sl.join_short("Studies found no link between vaccines and autism.", _q18_vl).count(_q18_vl) == 0
+  and _sl.join_short("Vaccines don't cause autism.", _q18_vl) == "Vaccines don't cause autism."
+  and _sl.join_short("Large studies find no rise in autism after vaccination.", _q18_vl).endswith(_q18_vl))
 t("Q18 A2: the field keeps its four keys for the new lines",
   set(_sl.safety("Vaccines cause autism")[0]) == {"line", "org", "page", "url"})
 

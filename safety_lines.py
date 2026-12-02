@@ -361,6 +361,10 @@ ENTRIES = [
      "quote": "the available high-quality scientific evidence indicates that vaccines, including those with "
               "thiomersal or aluminium or both, do not cause autism.",
      "checked": "2026-12-02",
+     # The line's plain meaning: a short answer that already says one of
+     # these is not given the line again (join_short).
+     "said": ["vaccines do not cause autism", "vaccines don't cause autism", "vaccines do not lead to autism",
+              "no link between vaccines and autism"],
      # Further sources, read on the same day, that say the same for the MMR vaccine.
      "also": [{"url": "https://www.nhs.uk/vaccinations/mmr-vaccine/",
                "page": "MMR (measles, mumps and rubella) vaccine",
@@ -927,6 +931,7 @@ for _e in ENTRIES:
     _e["_when"] = [_compile(p) for p in _e["when"]]
     _e["_unless"] = [_compile(p) for p in _e.get("unless", ())]
 BY_ID = {e["id"]: e for e in ENTRIES}
+BY_LINE = {e["line"]: e for e in ENTRIES}
 LINES = frozenset(e["line"] for e in ENTRIES)
 
 
@@ -988,12 +993,15 @@ def _plain_words(text: str) -> list[str]:
 
 
 def said_already(short: str, line: str) -> bool:
-    """Whether `short` already says `line`: the line's words in order, or
-    every word of it that carries meaning, anywhere in `short`."""
+    """Whether `short` already says `line`: the line's words in order, every
+    word of it that carries meaning anywhere in `short`, or one of the
+    plain-meaning phrases its entry lists under `said`."""
     s, ln = _plain_words(short), _plain_words(line)
     if not ln:
         return True
-    if f" {' '.join(ln)} " in f" {' '.join(s)} ":
+    padded = f" {' '.join(s)} "
+    if any(f" {' '.join(p)} " in padded
+           for p in [ln] + [_plain_words(x) for x in (BY_LINE.get(line) or {}).get("said", ())]):
         return True
     heavy = [w for w in ln if w not in _LIGHT]
     return bool(heavy) and set(heavy) <= set(s)
