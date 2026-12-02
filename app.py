@@ -1478,6 +1478,11 @@ def _statement_two(verdict_value, absolute, breakdown, studies, cited, outcome, 
                                      outcome, cites=breakdown_mod.refs(pick, count))
 
 
+# "Still open" under a settled no on a claim against a protective practice.
+SETTLED_STILL_OPEN = ("No large, well run study has found this to be true; one that did would be needed "
+                      "to change this answer.")
+
+
 def _check_response(claim, search_query, verdict_value, tldr, explanation, cited_studies, studies,
                     base_url, cached_at=None, broadened=False, still_open="", breakdown=None,
                     typed=None, typed_reason=None):
@@ -1665,6 +1670,13 @@ def _check_response(claim, search_query, verdict_value, tldr, explanation, cited
     # above, so a saved answer gets the same lines as a fresh one and the
     # library is never hidden behind saved answers. They travel in their own
     # field and change nothing else; with no line the key is absent.
+    # A settled no does not reopen itself: under a "false" on a claim that
+    # would steer people away from a protective practice (vaccination,
+    # pasteurization, sunscreen, a prescribed medicine), "still open" never
+    # names a way the claim could yet be true. It says what would be needed
+    # instead, so every answer still says what is open (non-negotiable 3).
+    if verdict_value == "false" and (evidence.protective_practice(claim) or {}).get("against"):
+        still_open = SETTLED_STILL_OPEN
     safety = safety_lines.safety(claim)
     # The most serious line also ends the short answer, after every rule
     # above that reads the short answer, so it can move no stamp, cap or

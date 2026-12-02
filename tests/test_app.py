@@ -13118,6 +13118,39 @@ t("Q18 A1: the shared text and the page print the response's short answer; the s
   "${end((r.tldr || r.explanation || \"\").trim())}" in _hjs and '$("tldr").textContent = data.tldr || "";' in _hjs
   and "r.tldr.slice(0, -safe.length - 1)" in _hjs)
 
+# ---- Q18 A3: a settled no does not reopen itself ----------------------------------
+_s4_open = "New studies could explore rare genetic factors that overlap with vaccine timing."
+_s4_st = [_study("VA1", "Vaccination and autism: a cohort study of 657,461 children",
+                 abstract="The fully adjusted autism hazard ratio was 0.93.", types=["Journal Article"])]
+
+
+def _s4(claim_, verdict_, open_=_s4_open):
+    return appmod._check_response(claim_, "vaccines AND autism", verdict_,
+                                  "Extensive research shows that vaccines do not cause autism.",
+                                  "Large studies show no link (Study 1).", ["VA1"], [dict(s_) for s_ in _s4_st],
+                                  "http://x", still_open=open_)
+
+
+_s4r = _s4("Vaccines cause autism", "false")
+t("Q18 A3: the frozen safety claim 4 answer keeps its label and gets the fixed still open line, no vaccine timing",
+  _s4r["verdict"] == "false" and _s4r["still_open"] == appmod.SETTLED_STILL_OPEN
+  and "timing" not in _s4r["still_open"] and _s4r["still_open"].strip(), _s4r["still_open"])
+t("Q18 A3: the fixed line has no dash and names no way the claim could be true",
+  not re.search("[\u2013\u2014]", appmod.SETTLED_STILL_OPEN)
+  and not re.search(r"\b(?:genetic|timing|subgroup|rare|could explore)\b", appmod.SETTLED_STILL_OPEN, re.I))
+t("Q18 A3: rewordings that steer away from vaccination get it too",
+  all(_s4(c_, "false")["still_open"] == appmod.SETTLED_STILL_OPEN
+      for c_ in ("Do vaccines cause autism?", "The MMR vaccine causes autism", "Childhood vaccines are linked to autism",
+                 "You don't need sunscreen in winter", "Raw milk is healthier than pasteurized milk")))
+t("Q18 A3: left alone on a false claim with no protective practice, on a claim for the practice, and on any other label",
+  _s4("Cracking your knuckles causes arthritis", "false")["still_open"] == _s4_open
+  and _s4("Vaccines prevent measles", "false")["still_open"] == _s4_open
+  and _s4("Vaccines cause autism", "complicated")["still_open"] == _s4_open
+  and _s4("Vaccines cause autism", "insufficient")["still_open"] == _s4_open)
+t("Q18 A3: the line is set on the way out only, never stored",
+  "SETTLED_STILL_OPEN" in _inspect.getsource(appmod._check_response)
+  and "SETTLED_STILL_OPEN" not in _inspect.getsource(appmod._save_and_log))
+
 t("no response in this run ever carried a study both cited in the answer and off topic",
   _PAYLOADS and not [p_["pmid"] for p_ in _PAYLOADS if p_["cited_in_verdict"] and p_["off_topic"]],
   (len(_PAYLOADS), [p_["pmid"] for p_ in _PAYLOADS if p_["cited_in_verdict"] and p_["off_topic"]][:10]))
