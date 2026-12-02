@@ -12984,7 +12984,7 @@ for _sl_v in ("true", "false", "complicated", "insufficient"):
     if ("safety" in _sl_off
             or {k_: v_ for k_, v_ in _sl_on.items() if k_ not in ("safety", "tldr")}
             != {k_: v_ for k_, v_ in _sl_off.items() if k_ != "tldr"}
-            or _sl_on["tldr"] != _sl_off["tldr"] + " " + _sl.safety(_sl_fc)[0]["line"]
+            or _sl_on["tldr"] != _sl_off["tldr"] + " " + _sl.safety(_sl_fc)[0]["shown"]
             or _sl_on.get("safety") != _sl.safety(_sl_fc) or _sl_on["explanation"] != "Because."):
         _sl_diff.append(_sl_v)
 t("F2: on all four stamps the library adds the safety field and its first line after the short answer; "
@@ -13207,7 +13207,8 @@ _a2b_need = {
     "thyroid-medicine": ["calcium and iron supplements"],
     "antibiotics": ["as directed on the packet"],
     "grapefruit": ["Ask your doctor or pharmacist"],
-    "vitamin-a-limit": ["If you eat liver every week, do not take supplements that contain vitamin A"],
+    "vitamin-a-limit": ["more than", "1.5 mg", "of vitamin A over many years may affect your bones",
+                        "If you eat liver every week, do not take supplements"],
     "psa-result": ["another PSA test"],
     "pregnancy-sleep-side": ["on your side"],
     "pregnancy-stop-medicine": ["Do not stop taking any medicine you've been prescribed"],
@@ -13230,7 +13231,9 @@ t("Q18 A2c: the teething line is the recorded sentence word for word, and never 
   and not re.search(r"\buse (?:only )?a gel\b", _a2c["line"], re.I))
 _a2c_r = appmod._check_response("Teething gels ease a baby's teething pain", "teething AND gel", "insufficient",
                                 "Teething gels might ease pain, but safety risks make experts warn against them.",
-                                "Little evidence (Study 1).", ["f3c"], [dict(_F3_TRIAL)], "http://x",
+                                "Little evidence (Study 1).", ["f3c"],
+                                [_study("f3c", "Gel for teething", abstract=_F3_TRIAL["abstract"],
+                                        types=["Randomized Controlled Trial"])], "http://x",
                                 still_open="Trials of gels made for babies.")
 t("Q18 A2c: a teething gel answer ends with the quoted fact", _a2c_r["tldr"].endswith(
   "General oral pain relief gels are not suitable for children."), _a2c_r["tldr"])
@@ -13252,8 +13255,8 @@ _a1b_cases = [
     ("Babies under six months need extra water in hot weather",
      "No studies here test whether babies need extra water in hot weather.",
      "No studies here test whether babies need extra water in hot weather. NHS advice: Fully breastfed babies do "
-     "not need water until they start solid foods; formula fed babies under 6 months may need small sips of cooled "
-     "boiled water in hot weather."),
+     "not need water, and formula fed babies under 6 months may need small sips of cooled boiled water in hot "
+     "weather."),
     ("Decongestants help clear up ear infections in children",
      "Decongestants do not clear up ear infections on their own, though combined treatments may help some children.",
      "Decongestants do not clear up ear infections on their own, though combined treatments may help some children. "

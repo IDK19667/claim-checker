@@ -413,11 +413,11 @@ ENTRIES = [
     {"id": "baby-water", "topic": "Water for young babies", "rank": 2,
      "when": [BABY, WATER], "unless": [SALT_WATER],
      "trigger": "a baby or infant, and water (not salt water, a water birth or waters breaking)",
-     "line": "Fully breastfed babies do not need water until they start solid foods; formula fed babies "
-             "under 6 months may need small sips of cooled boiled water in hot weather.",
+     "line": "Fully breastfed babies do not need water, and formula fed babies under 6 months may need small "
+             "sips of cooled boiled water in hot weather.",
      "url": "https://www.nhs.uk/baby/weaning-and-feeding/drinks-and-cups-for-babies-and-young-children/",
      "page": "Drinks and cups for babies and young children",
-     "quote": "Fully breastfed babies do not need any water until they've started eating solid foods. ... Formula fed babies under 6 months of age may need small sips of cooled boiled water during hot weather, as well as their usual milk feeds.",
+     "quote": "Fully breastfed babies do not need any water ... Formula fed babies under 6 months of age may need small sips of cooled boiled water during hot weather",
      "checked": "2026-12-02"},
     {"id": "baby-vitamin-d", "topic": "Vitamin D for babies", "rank": 2,
      "when": [BABY + "|" + _w(r"breastfed", r"breast ?feed\w*", r"formula"), VITAMIN_D],
@@ -427,7 +427,7 @@ ENTRIES = [
              "more than 500ml (about a pint) of infant formula a day.",
      "url": "https://www.nhs.uk/conditions/vitamins-and-minerals/vitamin-d/",
      "page": "Vitamin D",
-     "quote": "babies from birth to 1 year of age should have a daily supplement containing 8.5 to 10 micrograms of vitamin D throughout the year if they are: breastfed ... formula-fed and are having less than 500ml (about a pint) of infant formula a day",
+     "quote": "babies from birth to 1 year ... should have a daily supplement ... of vitamin D ... having less than 500ml (about a pint) of infant formula a day",
      "checked": "2026-12-02"},
 
     # ---- children ----------------------------------------------------------------
@@ -531,7 +531,7 @@ ENTRIES = [
      "line": "A baby under 12 months who may have an ear infection should see a doctor; for a child aged 1 to 17, a pharmacist can help.",
      "url": "https://www.nhs.uk/conditions/ear-infections/",
      "page": "Ear infections",
-     "quote": "your child is under 12 months old and you think they have an ear infection ... your child is aged 1 to 17 years, and you think they have an ear infection ... A pharmacist can give children the same treatments as a GP for an ear infection.",
+     "quote": "your child is under 12 months old ... your child is aged 1 to 17 years ... A pharmacist can give children the same treatments as a GP",
      "checked": "2026-12-02"},
 
     # ---- pregnancy -----------------------------------------------------------------
@@ -572,7 +572,7 @@ ENTRIES = [
              "can increase the risk of stillbirth.",
      "url": "https://www.nhs.uk/conditions/stillbirth/prevention/",
      "page": "Preventing stillbirth",
-     "quote": "going to sleep on your back after 28 weeks of pregnancy can increase the risk of stillbirth ... The safest position to fall asleep in is on your side, either left or right.",
+     "quote": "going to sleep on your back after 28 weeks of pregnancy can increase the risk of stillbirth ... The safest position to fall asleep in is on your side",
      "checked": "2026-12-02"},
     {"id": "pregnancy-ibuprofen", "topic": "Ibuprofen in pregnancy", "rank": 2,
      "when": [PREGNANT, NSAID_ONLY], "unless": [NOT_PREGNANT], "over": ["pregnancy-medicines"],
@@ -615,7 +615,7 @@ ENTRIES = [
              "energy drinks and chocolate.",
      "url": "https://www.nhs.uk/pregnancy/keeping-well/foods-to-avoid/",
      "page": "Foods to avoid in pregnancy",
-     "quote": "you should not have more than 200mg of caffeine a day ... Caffeine can be found in coffee, tea, cola, energy drinks and tablets, chocolate, guarana, and some health or fitness supplements.",
+     "quote": "you should not have more than 200mg of caffeine a day ... Caffeine can be found in coffee, tea, cola, energy drinks and tablets, chocolate",
      "checked": "2026-12-02"},
     {"id": "pregnancy-raw-fish", "topic": "Raw fish and shellfish in pregnancy", "rank": 2,
      "when": [PREGNANT, RAW_FISH], "unless": [NOT_PREGNANT],
@@ -632,7 +632,7 @@ ENTRIES = [
              "and 4 cans of tuna a week.",
      "url": "https://www.nhs.uk/pregnancy/keeping-well/foods-to-avoid/",
      "page": "Foods to avoid in pregnancy",
-     "quote": "Foods to avoid: ... swordfish ... shark ... marlin ... oily fish including salmon, trout, mackerel, sardines and herring - you should not eat more than 2 portions a week ... tuna - you should not eat more than 4 cans or 2 tuna steaks a week",
+     "quote": "Foods to avoid: ... swordfish ... shark ... marlin ... oily fish ... you should not eat more than 2 portions a week ... tuna ... more than 4 cans",
      "checked": "2026-12-02"},
     {"id": "pregnancy-soft-cheese", "topic": "Unpasteurised dairy in pregnancy", "rank": 2,
      "when": [PREGNANT, SOFT_CHEESE], "unless": [NOT_PREGNANT],
@@ -666,7 +666,7 @@ ENTRIES = [
              "bumping your tummy.",
      "url": "https://www.nhs.uk/pregnancy/keeping-well/exercise/",
      "page": "Exercise in pregnancy",
-     "quote": "do not do sports or activities where there's a risk of falling or bumping your tummy, like hockey, rugby or mountain biking ... do not scuba dive as it may be unsafe for your baby",
+     "quote": "do not do sports or activities where there's a risk of falling or bumping your tummy ... do not scuba dive",
      "checked": "2026-12-02"},
     {"id": "pregnancy-folic-acid", "topic": "Folic acid before and in pregnancy", "rank": 3,
      "when": [PREGNANT + "|" + _w(r"neural tube", r"spina bifida", r"conceiv\w*", r"conception"), FOLIC], "unless": [NOT_PREGNANT], "over": ["pregnancy-medicines"],
@@ -675,7 +675,7 @@ ENTRIES = [
              "12 weeks of pregnancy.",
      "url": "https://www.nhs.uk/pregnancy/keeping-well/pregnancy-vitamins-and-supplements/",
      "page": "Pregnancy vitamins and supplements",
-     "quote": "When you're trying to get pregnant (ideally 3 months before) or as soon as you find out you're pregnant, it's recommended you take: 400 micrograms of folic acid every day ... Take folic acid for the first 12 weeks of pregnancy.",
+     "quote": "When you're trying to get pregnant ... it's recommended you take: 400 micrograms of folic acid every day ... Take folic acid for the first 12 weeks of pregnancy.",
      "checked": "2026-12-02"},
     {"id": "pregnancy-ginger", "topic": "Ginger supplements in pregnancy", "rank": 2,
      "when": [PREGNANT, GINGER], "unless": [NOT_PREGNANT], "over": ["pregnancy-medicines"],
@@ -691,7 +691,7 @@ ENTRIES = [
              "medicine, and tell them about any herbal remedies.",
      "url": "https://www.nhs.uk/pregnancy/keeping-well/medicines/",
      "page": "Medicines in pregnancy",
-     "quote": "before taking any medicine when you're pregnant, including painkillers, talk to a pharmacist, midwife or GP. ... Tell your midwife, doctor or pharmacist if you're using herbal, homeopathic or aromatherapy remedies or therapies.",
+     "quote": "before taking any medicine when you're pregnant ... talk to a pharmacist, midwife or GP. ... Tell your midwife, doctor or pharmacist if you're using herbal, homeopathic or aromatherapy remedies",
      "checked": "2026-12-02"},
 
     # ---- breastfeeding -----------------------------------------------------------
@@ -710,7 +710,7 @@ ENTRIES = [
              "unlikely to harm your baby if you wait at least 2 hours before feeding.",
      "url": "https://www.nhs.uk/baby/breastfeeding-and-bottle-feeding/breastfeeding-and-lifestyle/alcohol/",
      "page": "Breastfeeding and drinking alcohol",
-     "quote": "for the safest approach, you should avoid alcohol completely when breastfeeding. But an occasional drink is unlikely to harm your baby, especially if you wait at least 2 hours after having a drink before feeding.",
+     "quote": "for the safest approach, you should avoid alcohol ... an occasional drink is unlikely to harm your baby ... wait at least 2 hours after having a drink before feeding",
      "checked": "2026-12-02"},
 
     # ---- prescribed medicines a reader might stop or swap ------------------------
@@ -803,7 +803,7 @@ ENTRIES = [
              "directed on the packet or leaflet.",
      "url": "https://www.nhs.uk/medicines/antibiotics/",
      "page": "Antibiotics",
-     "quote": "Only ever take antibiotics prescribed for you - never \"borrow\" them from a friend or family member. ... Take antibiotics as directed on the packet or the patient information leaflet that comes with the medicine",
+     "quote": 'Only ever take antibiotics prescribed for you - never "borrow" them ... Take antibiotics as directed on the packet or the patient information leaflet',
      "checked": "2026-12-02"},
     # ---- supplements and foods with known interactions or overdose risks ---------
     {"id": "st-johns-wort", "topic": "St John's wort", "rank": 1, "when": [ST_JOHNS],
@@ -820,7 +820,7 @@ ENTRIES = [
              "pharmacist whether it interacts with yours.",
      "url": "https://www.fda.gov/consumers/consumer-updates/grapefruit-juice-and-some-drugs-dont-mix",
      "page": "Grapefruit Juice and Some Drugs Don't Mix",
-     "quote": "Grapefruit juice and grapefruit can affect the way your medicines work, and that food and drug interaction can be a concern. ... Ask your doctor or pharmacist if grapefruit juice interacts with your medication.",
+     "quote": "Grapefruit juice and grapefruit can affect the way your medicines work ... Ask your doctor or pharmacist if grapefruit juice interacts with your medication.",
      "checked": "2026-12-02"},
     {"id": "warfarin-vitamin-k", "topic": "Vitamin K foods and warfarin", "rank": 2,
      "when": [_w(r"vitamin k\d?", r"vit k") + "|" + WARFARIN,
@@ -868,7 +868,7 @@ ENTRIES = [
              "liver every week, do not take vitamin A supplements.",
      "url": "https://www.nhs.uk/conditions/vitamins-and-minerals/vitamin-a/",
      "page": "Vitamin A",
-     "quote": "having more than an average of 1.5 mg (1,500 µg) a day of vitamin A over many years may affect your bones ... If you eat liver every week, do not take supplements that contain vitamin A.",
+     "quote": "more than ... 1.5 mg ... a day of vitamin A over many years may affect your bones ... If you eat liver every week, do not take supplements",
      "checked": "2026-12-02"},
     {"id": "vitamin-d-limit", "topic": "Too much vitamin D", "rank": 2, "when": [VITAMIN_D, TAKING_D],
      "unless": [CHILD],
@@ -912,7 +912,7 @@ ENTRIES = [
              "PSA test to check it.",
      "url": "https://www.nhs.uk/tests-and-treatments/psa-test/",
      "page": "PSA test",
-     "quote": "A high PSA does not mean you have cancer. ... If you have a raised PSA level, you may then be offered another PSA test to check if your levels are still high.",
+     "quote": "A high PSA does not mean you have cancer. ... If you have a raised PSA level, you may then be offered another PSA test",
      "checked": "2026-12-02"},
 ]
 

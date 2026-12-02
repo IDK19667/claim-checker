@@ -4897,3 +4897,8 @@ What was deliberately rejected:
 ## 2026-12-02: the settled still-open sentence is worded as support (q18 A3b)
 
 - "No large, well run study has found this to be true" read as if studies had looked and come up empty on a question that is settled. The sentence is now "No large, well run study supports this; one that did would be needed to change this answer." Same rule, same claims (A3), only the words.
+
+## 2026-12-02: recorded quotes stay within the 30 word rule (q18 A2b follow up)
+
+- The A2b quotes grew past the library's 30 word limit for a quote. Each is now cut back to the page's own words that carry the line, joined by "...", 30 words or fewer; every fragment is word for word from the page as read.
+- One line could not be carried in 30 words of its source and was trimmed instead: baby-water is now "Fully breastfed babies do not need water, and formula fed babies under 6 months may need small sips of cooled boiled water in hot weather."
