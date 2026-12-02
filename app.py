@@ -676,7 +676,7 @@ def _trust_example():
         app.logger.warning("Could not build the trust example: %s", e)
         return None
     lines = safety_lines.safety(v["claim_text"])
-    short = safety_lines.join_short(v["tldr"], lines[0]["line"]) if lines else v["tldr"]
+    short = safety_lines.join_short(v["tldr"], lines[0]["line"], CODE_RISKS) if lines else v["tldr"]
     return {"claim": v["claim_text"], "verdict": v["verdict"], "tldr": short,
             "checked": display.home_day(d), "checked_iso": d.isoformat(), "read": v["evidence"]["read"],
             "href": "/?q=" + quote(v["claim_text"])}
@@ -1478,6 +1478,11 @@ def _statement_two(verdict_value, absolute, breakdown, studies, cited, outcome, 
                                      outcome, cites=breakdown_mod.refs(pick, count))
 
 
+# The risk sentence the engine itself writes for each protective practice
+# (evidence._PRACTICES, added when the harm guard acts). A joined safety line
+# on the same hazard takes its place (safety_lines.join_short).
+CODE_RISKS = {name: risk for name, _p, _o, risk in evidence._PRACTICES}
+
 # "Still open" under a settled no on a claim against a protective practice.
 SETTLED_STILL_OPEN = ("No large, well run study has found this to be true; one that did would be needed "
                       "to change this answer.")
@@ -1682,7 +1687,7 @@ def _check_response(claim, search_query, verdict_value, tldr, explanation, cited
     # above that reads the short answer, so it can move no stamp, cap or
     # line. Every surface prints this field, so they all show it.
     if safety:
-        tldr = safety_lines.join_short(tldr, safety[0]["line"])
+        tldr = safety_lines.join_short(tldr, safety[0]["line"], CODE_RISKS)
     response = {
         "claim": claim,
         # What the reader typed, present only when the answer is to other

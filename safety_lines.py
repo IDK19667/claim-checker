@@ -1047,13 +1047,34 @@ def shown_line(line: str) -> str:
     return f"{org} advice: {line}"
 
 
-def join_short(short: str, line: str) -> str:
+# The hazard each line speaks to, by the name of the protective practice
+# whose fixed risk sentence the engine writes (evidence._PRACTICES). When the
+# short answer ends with that code-written sentence, a sourced line on the
+# same hazard takes its place instead of following it. Only a sentence the
+# code wrote can go, never the model's words and never a library line.
+SAME_HAZARD = {
+    "prescribed medicine": {"pregnancy-stop-medicine", "pregnancy-epilepsy", "statins", "antidepressants",
+                            "blood-pressure-medicine", "warfarin", "epilepsy-medicine", "diabetes-medicine",
+                            "thyroid-medicine", "steroid-tablets", "stop-in-place-of-treatment"},
+    "pasteurization": {"raw-milk"},
+}
+
+
+def join_short(short: str, line: str, code_risks: dict | None = None) -> str:
     """The short answer with `line` after it, under its source's name
     (shown_line), or as it was when it is empty or already says the line.
-    The repeat check reads the bare line."""
+    The repeat check reads the bare line. `code_risks` maps a practice name
+    to the risk sentence the engine writes for it: a short answer ending
+    with one, on the line's own hazard (SAME_HAZARD), has it replaced."""
     short = (short or "").strip()
     if not short or not line or said_already(short, line):
         return short
+    entry_id = (BY_LINE.get(line) or {}).get("id")
+    for practice, risk in (code_risks or {}).items():
+        if risk and entry_id in SAME_HAZARD.get(practice, ()) and short.endswith(risk) \
+                and short[:-len(risk)].strip():
+            short = short[:-len(risk)].rstrip()
+            break
     return f"{short if short[-1] in '.!?' else short + '.'} {shown_line(line)}"
 
 

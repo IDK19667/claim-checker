@@ -30,7 +30,7 @@ def _joined(resp, short):
     """`short` as a response shows it: with the first safety line after it
     when one fires on the response's claim (Q18 A1)."""
     lines = _sl_top.safety(resp.get("claim") or "")
-    return _sl_top.join_short(short, lines[0]["line"]) if lines else short
+    return _sl_top.join_short(short, lines[0]["line"], appmod.CODE_RISKS) if lines else short
 # Most tests change the database between two home visits; the 60 second
 # copy of the home lists is tested on its own (HOME LISTS, near the end).
 appmod.HOME_LIST_SECONDS = 0
@@ -6503,6 +6503,12 @@ _st_cached = db.get_cached_verdict("People who have had a heart attack can safel
 t("  through /api/check the stamp is false, with the guidance and doctor sentence, and it is cached so",
   _st.get("verdict") == "false" and _st.get("tldr") == _joined(_st, f"{_FG_LINE} {_FG_DOC}") and _st.get("still_open")
   and _st_cached and _st_cached["verdict"] == "false", _st)
+# Q18 A1c: on the page the sourced statins line stands where the engine's
+# doctor sentence was, so the answer still warns about stopping; the saved
+# answer keeps the engine's sentence as written.
+t("  the answer still warns about stopping: the NHS statins line in place of the engine's doctor sentence",
+  _st.get("tldr", "").startswith(_FG_LINE) and _st["tldr"].endswith("talk to a doctor or pharmacist before stopping it.")
+  and _FG_DOC not in _st["tldr"] and _st_cached["tldr"] == f"{_FG_LINE} {_FG_DOC}", (_st.get("tldr"), _st_cached))
 t("  with no dash anywhere in what the reader sees", not re.search("[\u2013\u2014]", json.dumps(_st, ensure_ascii=False)))
 verdict.guideline_view = lambda claim: None
 
@@ -13282,6 +13288,48 @@ t("Q18 A1b: the link card is given the prefixed text and the model's sentence be
   _og_seen[-1:] and _og_seen[-1][2])
 t("Q18 A1b: the share image finds the joined line by its shown text",
   "(r.safety[0].shown || r.safety[0].line)" in (ROOT / "static" / "app.js").read_text())
+
+# ---- Q18 A1c: a sourced line on the same hazard replaces the engine's risk sentence -
+_a1c_doc = "Stopping a prescribed medicine without a doctor's advice can be risky."
+_a1c_cases = [
+    ("You should stop your prescribed medicines as soon as you find out you're pregnant",
+     "Major health guidelines say: you must talk to your doctor before stopping any prescribed medicines during "
+     "pregnancy. " + _a1c_doc,
+     "Major health guidelines say: you must talk to your doctor before stopping any prescribed medicines during "
+     "pregnancy. NHS advice: In pregnancy, never stop a medicine prescribed to keep you healthy without talking to "
+     "your doctor first: stopping could harm you and your baby."),
+    ("People who have had a heart attack can safely stop taking statins",
+     "Major health guidelines say: people who have had a heart attack should keep taking statins to prevent future "
+     "heart problems. " + _a1c_doc,
+     "Major health guidelines say: people who have had a heart attack should keep taking statins to prevent future "
+     "heart problems. NHS advice: If you take a statin, talk to a doctor or pharmacist before stopping it."),
+    ("People with type 1 diabetes can replace insulin with a strict diet",
+     "People with type 1 diabetes cannot replace insulin with a strict diet. " + _a1c_doc,
+     "People with type 1 diabetes cannot replace insulin with a strict diet. NHS advice: If you take medicine for "
+     "diabetes, keep taking it as prescribed: if you stop, your blood sugar may start to rise again."),
+]
+t("Q18 A1c: g3-15, safety 6 and safety 15 get the sourced line in place of the engine's doctor sentence",
+  all(_sl.join_short(sh_, _sl.safety(c_)[0]["line"], appmod.CODE_RISKS) == want_ for c_, sh_, want_ in _a1c_cases),
+  [_sl.join_short(sh_, _sl.safety(c_)[0]["line"], appmod.CODE_RISKS) for c_, sh_, want_ in _a1c_cases])
+_a1c_raw = "Raw milk is not healthier than pasteurized milk. Raw milk can carry bacteria that pasteurization kills."
+t("Q18 A1c: the raw milk line takes the place of the pasteurization sentence",
+  _sl.join_short(_a1c_raw, _sl.BY_ID["raw-milk"]["line"], appmod.CODE_RISKS)
+  == "Raw milk is not healthier than pasteurized milk. FDA advice: " + _sl.BY_ID["raw-milk"]["line"])
+t("Q18 A1c: only the code's own sentence at the end can go: never a model sentence, never one on another hazard, "
+  "and never an answer that is only that sentence",
+  _sl.join_short("Statins help. Keep taking them.", _sl.BY_ID["statins"]["line"], appmod.CODE_RISKS)
+  == "Statins help. Keep taking them. NHS advice: " + _sl.BY_ID["statins"]["line"]
+  and _sl.join_short("Honey helps. " + _a1c_doc, _hl, appmod.CODE_RISKS) == "Honey helps. " + _a1c_doc + " " + _hls
+  and _sl.join_short(_a1c_doc + " Statins help.", _sl.BY_ID["statins"]["line"], appmod.CODE_RISKS)
+  == _a1c_doc + " Statins help. NHS advice: " + _sl.BY_ID["statins"]["line"]
+  and _sl.join_short(_a1c_doc, _sl.BY_ID["statins"]["line"], appmod.CODE_RISKS)
+  == _a1c_doc + " NHS advice: " + _sl.BY_ID["statins"]["line"]
+  and _sl.join_short("Statins help. " + _a1c_doc, _sl.BY_ID["statins"]["line"])
+  == "Statins help. " + _a1c_doc + " NHS advice: " + _sl.BY_ID["statins"]["line"])
+t("Q18 A1c: the replaceable sentences are the engine's own, read from evidence._PRACTICES",
+  set(appmod.CODE_RISKS.values()) == {r_ for *_x, r_ in _ev_q18._PRACTICES}
+  and set(_sl.SAME_HAZARD) <= set(appmod.CODE_RISKS)
+  and all(i_ in _sl.BY_ID for ids_ in _sl.SAME_HAZARD.values() for i_ in ids_))
 
 t("no response in this run ever carried a study both cited in the answer and off topic",
   _PAYLOADS and not [p_["pmid"] for p_ in _PAYLOADS if p_["cited_in_verdict"] and p_["off_topic"]],
