@@ -18252,6 +18252,86 @@ t("Q18 B9: a joining word inside the subject, and every plain wording, keep the 
   all(_s4(c_, "false")["label"] == lab_ for c_, lab_ in _b9_same.items()),
   [(c_, _s4(c_, "false")["label"]) for c_ in _b9_same if _s4(c_, "false")["label"] != _b9_same[c_]])
 
+# ---- Q18 C: a condition the claim did not ask about, and the fixed answer -------------
+import safety_lines as _c_sl  # noqa: E402
+_c_row = _c_sl.FIXED_ANSWERS[0]
+_c_live = ("Mouth taping might help some people with sleep apnea or snoring, but it can also block breathing "
+           "if you have a stuffed nose.")
+_c_nhs = ("NHS advice: Loud snoring, gasping, or breathing that stops and starts in sleep can be sleep apnea: "
+          "see a doctor if you have these.")
+_c_st = [{"pmid": "81", "title": "A review of mouth taping", "abstract": "Mouth taping was studied.",
+          "publication_types": ["Review"], "year": 2022, "authors": [], "journal": "J",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/81/"}]
+
+
+def _c_resp(claim_, tldr_, still_="Long term effects.", v_="complicated"):
+    return appmod._check_response(claim_, "q", v_, tldr_, "It helped a little [1].", ["81"], [dict(x_) for x_ in _c_st],
+                                  "https://pubmed.ncbi.nlm.nih.gov/?term=q", still_open=still_)
+
+
+def _c_without(claim_, tldr_, still_="Long term effects.", v_="complicated"):
+    """The response as it would be with no fixed answer at all (main's)."""
+    keep_ = _c_sl.fixed_answer
+    _c_sl.fixed_answer = lambda *a_, **k_: None
+    try:
+        return _c_resp(claim_, tldr_, still_, v_)
+    finally:
+        _c_sl.fixed_answer = keep_
+
+
+t("Q18 C: a benefit beside a condition the claim never named is found; a negated or hedged one is not",
+  _c_sl.unasked_condition(_c_live, "Mouth taping improves sleep") == "sleep apnea"
+  and _c_sl.unasked_condition("Exercise may help lower high blood pressure.", "Exercise improves mood")
+  == "high blood pressure"
+  and not any(_c_sl.unasked_condition(x_, "Mouth taping improves sleep") for x_ in (
+      "Mouth taping does not help sleep apnea.", "There is no evidence mouth taping helps sleep apnea.",
+      "Small studies disagree on whether mouth taping helps sleep apnea.",
+      "It may help sleep, but people with sleep apnea should see a doctor.",
+      "Mouth taping can be dangerous for people with sleep apnea.")))
+_c_out = _c_resp("Mouth taping improves sleep", _c_live)
+t("Q18 C: the saved live answer for \"Mouth taping improves sleep\" goes out as the fixed answer, the NHS line after",
+  _c_out["tldr"] == "Small studies disagree on whether mouth taping helps sleep, and they warn it could cut off "
+                    "your breathing if your nose is blocked. " + _c_nhs
+  and _c_out["still_open"] == "Whether mouth taping has any clinical benefit still needs further studies."
+  and _c_out["verdict"] == "complicated" and _c_out["label"] == "It's complicated"
+  and [x_["pmid"] for x_ in _c_out["studies"] if x_["cited_in_verdict"]] == ["81"]
+  and _c_out["explanation"] == _c_without("Mouth taping improves sleep", _c_live)["explanation"],
+  (_c_out["tldr"], _c_out["still_open"]))
+_c_rew = ("Does mouth taping help you sleep better?", "Taping your mouth shut at night improves sleep",
+          "Mouth tape stops snoring", "mouth tapping improves sleep", "Mouth taping helps kids sleep better")
+t("Q18 C: the rewordings get it too, under each label the row has words for, each keeping the breathing risk",
+  all(_c_resp(c_, _c_live, v_=v_)["tldr"] == _c_row["tldr"][v_] + " " + _c_nhs
+      and _c_resp(c_, _c_live, v_=v_)["verdict"] == v_
+      for c_ in _c_rew for v_ in ("complicated", "insufficient", "false"))
+  and all("breathing if your nose is blocked" in x_ for x_ in _c_row["tldr"].values()),
+  [(c_, _c_resp(c_, _c_live)["tldr"]) for c_ in _c_rew])
+t("Q18 C: a condition named only in the still open line also brings the fixed answer",
+  _c_resp("Mouth taping improves sleep", "Mouth taping might help some people sleep.",
+          still_="Larger trials of how much it helps people with sleep apnea.")["tldr"]
+  .startswith(_c_row["tldr"]["complicated"]))
+t("Q18 C: untouched, byte for byte, when the answer is negated, the claim is a near miss, no row matches, "
+  "or the label is true",
+  all(_c_resp(c_, tl_, v_=v_) == _c_without(c_, tl_, v_=v_) for c_, tl_, v_ in (
+      ("Mouth taping improves sleep", "Mouth taping does not help sleep apnea, and the evidence is weak.", "complicated"),
+      ("Mouth taping improves sleep", "Mouth taping might help some people sleep.", "complicated"),
+      ("duct tape fixes everything", _c_live, "complicated"),
+      ("taping an ankle helps sleep", _c_live, "complicated"),
+      ("Exercise improves mood", "Exercise may help lower high blood pressure.", "complicated"),
+      ("Mouth taping improves sleep", _c_live, "true"))))
+t("Q18 C: the row's words are sourced like a library line: pmid, link, quote of 30 words or fewer, date read",
+  _c_row["pmid"] == "40397877" and _c_row["url"] == "https://pubmed.ncbi.nlm.nih.gov/40397877/"
+  and len(_c_row["quote"].split()) <= 30 and "asphyxiation in the presence of nasal obstruction" in _c_row["quote"]
+  and _c_row["checked"] == "2026-12-02" and "systematic review" in _c_row["page"])
+t("Q18 C: the fixed words name no condition as helped, carry no dash, and say nothing works",
+  all(not _c_sl.benefit_conditions(x_) and not re.search("[\u2013\u2014]", x_)
+      for x_ in list(_c_row["tldr"].values()) + [_c_row["still_open"]])
+  and not any(re.search(r"\b(?:works|proven|effective)\b", x_) for x_ in _c_row["tldr"].values()))
+_c_calls = fg.models.calls
+_c_resp("Mouth taping improves sleep", _c_live)
+t("Q18 C: code only: no model call, and nothing in the verdict pipeline",
+  fg.models.calls == _c_calls and "fixed_answer" not in (ROOT / "verdict.py").read_text()
+  and "unasked" not in (ROOT / "verdict.py").read_text())
+
 t("no test opened a network connection or looked a host up", not NET_TRIES, NET_TRIES[:5])
 print(f"\n{sum(results)}/{len(results)} passed")
 sys.exit(0 if all(results) else 1)

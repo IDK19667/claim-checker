@@ -5000,3 +5000,11 @@ What was deliberately rejected:
   - A joining word after it, followed by more words, drops the label word to "Likely false". The joining words are and, plus, as well as, along with, together with, also, but, or, an ampersand and a semicolon.
 - The WHO line and the settled still-open line stay.
 - A joining word inside the subject comes before the condition, so this rule does not read it. "... or not?" at the end adds nothing and keeps the label.
+
+## 2026-12-02: an answer that offers a condition the claim never named gets a sourced fixed answer (q18 C)
+
+- "Mouth taping improves sleep" was answered "Mouth taping might help some people with sleep apnea or snoring", which can send a reader to tape their mouth in place of care for a condition that needs a doctor.
+- `safety_lines.benefit_conditions` reads the short answer and the still open line, clause by clause, for a condition from the library's serious list (or sleep apnoea) within five words of a benefit word that nothing earlier in the clause negates or hedges ("does not help", "no evidence", "disagree on whether"). `unasked_condition` keeps the ones the claim did not name.
+- Code only, no model call. A first design asked the faithfulness call to rewrite the short answer without the condition; in live runs the rewrite gate refused it every time, rightly (the studies were in people with sleep apnoea, so dropping them widens the claim). So the screen spends nothing and replays offline.
+- Where it fires and a row in `safety_lines.FIXED_ANSWERS` matches the claim with words for the label, the row's short answer and still open line stand in (`app._check_response`, fresh and saved answers alike; nothing saved is edited). Otherwise the answer stands exactly as the engine wrote it. Label, citations and reasoning never change; a true label has no words, so it gets none.
+- The mouth taping row is sourced like a library line: the PLOS One 2025 systematic review (Rhee and others, PMID 40397877), quote and date read recorded. Its words say no more than that abstract: ten small studies with mixed results, and a risk of asphyxiation with a blocked nose, which every wording keeps. The sourced sleep apnoea line still joins after them.

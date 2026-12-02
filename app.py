@@ -1717,6 +1717,14 @@ def _check_response(claim, search_query, verdict_value, tldr, explanation, cited
     # pasteurization, sunscreen, a prescribed medicine), "still open" never
     # names a way the claim could yet be true. It says what would be needed
     # instead, so every answer still says what is open (non-negotiable 3).
+    # An answer that says the claim's subject helps a condition the claim did
+    # not ask about gets the code's fixed answer where a row matches the claim
+    # (safety_lines.fixed_answer): the short answer and still open only, for a
+    # fresh answer and a saved one alike. The label, the citations and the
+    # reasoning stay as the engine wrote them.
+    fixed = safety_lines.fixed_answer(claim, verdict_value, tldr, still_open)
+    if fixed:
+        tldr, still_open = fixed["tldr"], fixed["still_open"]
     # Never on a claim that itself denies the harm (evidence.denies_harm):
     # "Vaccines do not cause autism" is a true statement, whatever verdict.
     if verdict_value == "false" and (evidence.protective_practice(claim) or {}).get("against") \

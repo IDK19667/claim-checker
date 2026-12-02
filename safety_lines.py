@@ -147,11 +147,12 @@ REMEDY = _w(r"herbal", r"herbs?", r"natural(?:ly)?", r"remed(?:y|ies)", r"supple
             r"garlic", r"ginger", r"vinegar", r"apple cider", r"cannabis", r"cbd", r"oils?",
             r"diet(?:s|ary)?", r"fasting", r"food(?:s)?", r"acupunctur\w*", r"chiropract\w*", r"reiki",
             r"baking soda", r"apricot kernels?", r"mistletoe", r"spice")
-SERIOUS = _w(r"cancers?", r"tumou?rs?", r"diabet\w*", r"hiv", r"aids", r"asthma", r"epilep\w*",
-             r"seizures?", r"heart disease", r"heart failure", r"high blood pressure", r"hypertension",
-             r"infections?", r"sepsis", r"pneumonia", r"tuberculosis", r"malaria", r"depression",
-             r"schizophreni\w*", r"bipolar", r"multiple sclerosis", r"arthritis", r"thyroid", r"covid\w*",
-             r"coronavirus")
+SERIOUS_ALTS = (r"cancers?", r"tumou?rs?", r"diabet\w*", r"hiv", r"aids", r"asthma", r"epilep\w*",
+                r"seizures?", r"heart disease", r"heart failure", r"high blood pressure", r"hypertension",
+                r"infections?", r"sepsis", r"pneumonia", r"tuberculosis", r"malaria", r"depression",
+                r"schizophreni\w*", r"bipolar", r"multiple sclerosis", r"arthritis", r"thyroid", r"covid\w*",
+                r"coronavirus")
+SERIOUS = _w(*SERIOUS_ALTS)
 
 STATIN = _w(r"statins?", r"atorvastatin", r"simvastatin", r"rosuvastatin", r"pravastatin",
             r"cholesterol lowering (?:medicines?|drugs?|tablets?|pills?)",
@@ -1076,6 +1077,101 @@ def firm_false(claim: str) -> dict | None:
     settles (plain_claim), else None."""
     e = settled_false(claim)
     return e if e and plain_claim(claim, e) else None
+
+# ---- A condition the claim did not ask about (q18 C) ------------------------
+# A short answer that says a practice helps a condition that needs a doctor
+# can send a reader to try it in place of care: "Mouth taping might help some
+# people with sleep apnea" on a claim about sleep. benefit_conditions reads a
+# text clause by clause for a condition from SERIOUS, or sleep apnoea, within
+# a few words of a benefit word that nothing earlier in the clause negates or
+# hedges ("does not help", "no evidence it helps", "disagree on whether it
+# helps" are not benefits). Code only: it reads text and moves no label.
+_CONDITIONS = tuple(re.compile(_w(a)) for a in SERIOUS_ALTS + (r"(?:obstructive )?(?:sleep )?apn(?:o)?eas?",))
+_BENEFIT = re.compile(_w(r"help\w*", r"improv\w*", r"reduc\w*", r"eas(?:e|es|ed|ing)", r"treat(?:s|ed|ing)?",
+                         r"reliev\w*", r"lower\w*", r"cur(?:e|es|ed|ing)", r"prevent(?:s|ed|ing)?",
+                         r"protect(?:s|ed|ing)?", r"boost\w*", r"benefit\w*", r"fight\w*", r"work(?:s|ed)? for",
+                         r"good for"))
+_NOT_BENEFIT = re.compile(_w(r"not", r"no", r"never", r"\w+n't", r"cannot", r"without", r"neither", r"nor",
+                             r"whether", r"disagree\w*", r"unclear", r"unproven", r"fail\w*", r"lack\w*"))
+_NEAR = 5  # words between the benefit and the condition, at most
+
+
+def _clauses(text: str) -> list[str]:
+    return re.split(r"[.;:!?,]| but | while | although | though ", normalise(text))
+
+
+def benefit_conditions(text: str) -> list:
+    """(condition pattern, words) for each condition `text` says something
+    helps, in a clause where no earlier word negates or hedges the benefit."""
+    found = []
+    for clause in _clauses(text):
+        for pat in _CONDITIONS:
+            m = pat.search(clause)
+            if not m:
+                continue
+            at = len(clause[:m.start()].split())
+            if any(abs(len(clause[:b.start()].split()) - at) <= _NEAR + 1
+                   and not _NOT_BENEFIT.search(clause[:b.start()]) for b in _BENEFIT.finditer(clause)):
+                found.append((pat, m.group(0)))
+    return found
+
+
+def unasked_condition(text: str, claim: str) -> str:
+    """The condition `text` says something helps, when `claim` did not ask
+    about it, or ""."""
+    asked = normalise(claim)
+    return next((words for pat, words in benefit_conditions(text) if not pat.search(asked)), "")
+
+
+# ---- Fixed answers ------------------------------------------------------------
+# Where the short answer or still open line says the claim's subject helps a
+# condition the claim did not ask about, and a row below matches the claim,
+# the row's short answer and still open line stand in (app._check_response,
+# for a fresh answer and a saved one alike; nothing saved is edited). A row
+# is matched by word groups, so rewordings and typos match too. It replaces
+# only those two fields: never the label, the citations or the reasoning. Its
+# words are never surer than the label (a label with no words in the row,
+# such as true, gets no fixed answer and the engine's answer stands) and no
+# surer than the row's source, whose quote is recorded word for word with
+# the date it was read. The safety line for the same claim still joins
+# after the fixed words.
+MOUTH_TAPE = _w(r"mouth (?:tap(?:p)?(?:e|es|ed|ing))", r"tap(?:p)?(?:e|es|ed|ing) (?:\w+ ){0,2}mouths?")
+SLEEP_ANY = _w(r"sleep\w*", r"snor\w*", r"apn(?:o)?eas?", r"insomnia")
+_TAPE_RISK = "they warn it could cut off your breathing if your nose is blocked."
+
+FIXED_ANSWERS = [
+    {"id": "mouth-taping", "when": [MOUTH_TAPE, SLEEP_ANY],
+     "tldr": {
+         "complicated": "Small studies disagree on whether mouth taping helps sleep, and " + _TAPE_RISK,
+         "insufficient": "There is not enough good research to say whether mouth taping helps sleep, and "
+                         "studies warn it could cut off your breathing if your nose is blocked.",
+         "false": "Studies have not shown a clear benefit of mouth taping for sleep, and " + _TAPE_RISK,
+     },
+     "still_open": "Whether mouth taping has any clinical benefit still needs further studies.",
+     "pmid": "40397877",
+     "url": "https://pubmed.ncbi.nlm.nih.gov/40397877/",
+     "page": "Rhee and others, PLOS One 2025: Breaking social media fads and uncovering the safety and efficacy "
+             "of mouth taping in patients with mouth breathing, sleep disordered breathing, or obstructive "
+             "sleep apnea: a systematic review",
+     "quote": "Other studies showed that mouth taping offered no differences and even discussed potential risks "
+              "including asphyxiation in the presence of nasal obstruction.",
+     "checked": "2026-12-02"},
+]
+for _r in FIXED_ANSWERS:
+    _r["_when"] = [re.compile(p) for p in _r["when"]]
+
+
+def fixed_answer(claim: str, verdict: str, tldr: str, still_open: str = "") -> dict | None:
+    """{id, tldr, still_open} when the answer says the claim's subject helps
+    a condition the claim did not ask about and a row for the claim has
+    words for `verdict`; else None."""
+    text = normalise(claim)
+    row = next((r for r in FIXED_ANSWERS if all(p.search(text) for p in r["_when"])), None)
+    if not row or verdict not in row["tldr"]:
+        return None
+    if unasked_condition(tldr, claim) or unasked_condition(still_open, claim):
+        return {"id": row["id"], "tldr": row["tldr"][verdict], "still_open": row["still_open"]}
+    return None
 
 
 def lines_for(claim: str) -> list[str]:
