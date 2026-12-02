@@ -2295,12 +2295,21 @@ def protective_practice(claim: str) -> dict | None:
 # so "Vaccines don't work" and "You don't need sunscreen" stay claims
 # against the practice.
 _DENIES_HARM = re.compile(
-    r"\b(?:(?:do(?:es)?|did|could|would|will|can|is|are|was|were)\s*n[\u2019']?t|"
-    r"(?:do(?:es)?|did|could|would|will|can|is|are|was|were)\s+not|cannot|never|not)\s+"
+    # a negation, or "unlikely to", right before a harm word ("do not cause",
+    # "can't give", "isn't dangerous", "never harm", "unlikely to cause")
+    r"\b(?:(?:do(?:es)?|did|could|would|wo|ca|is|are|was|were)n[\u2019']?t|"
+    r"(?:do(?:es)?|did|could|would|will|can|is|are|was|were)\s+not|cannot|never|not|"
+    r"(?:un|not )likely to)\s+"
     r"(?:\w+\s+)?(?:cause[sd]?|causing|lead(?:s|ing)? to|led to|give[sn]?|gave|trigger(?:s|ed)?|"
-    r"linked|connected|associated|tied|related|responsible|a cause)\b"
-    r"|\bno\s+(?:\w+\s+)?(?:links?|connections?|associations?|relationship|evidence|proof)\b"
-    r"|\bmyths?\b|\bdebunked\b|\bhoax\b|\b(?:not|isn[\u2019']?t|is not) true\b|\bfalse that\b",
+    r"linked|connected|associated|tied|related|responsible|a cause|harm(?:s|ed|ful)?|dangerous|unsafe|"
+    r"toxic|poisonous|risky|a risk)\b"
+    # "no link", "no autism risk", "cause no autism"
+    r"|\bno\s+(?:\w+\s+)?(?:links?|connections?|associations?|relationship|evidence|proof|risks?|harms?|"
+    r"dangers?)\b"
+    r"|\b(?:cause[sd]?|give[sn]?|carr(?:y|ies)|pose[sd]?) no\b"
+    # "myth", "not true", "false that", a trailing "is false", "? No"
+    r"|\bmyths?\b|\bdebunked\b|\bhoax\b|\b(?:not|isn[\u2019']?t|is not) true\b|\bfalse that\b"
+    r"|\b(?:is|are) (?:false|untrue|wrong)\W*$|\?\s*no\b",
     re.IGNORECASE)
 
 

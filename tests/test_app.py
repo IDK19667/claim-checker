@@ -18120,6 +18120,27 @@ t("Q18 B2: a misspelled claim is corrected before the answer is built: the firm 
   and _b2_who in (_b2.get("tldr") or "") and _b2.get("still_open") == appmod.SETTLED_STILL_OPEN,
   {k_: _b2.get(k_) for k_ in ("claim", "typed", "label", "tldr", "still_open")})
 
+# ---- Q18 B3: the common ways of denying a harm ---------------------------------------
+_b3_deny = ("Vaccines are not harmful", "Vaccines don't harm children", "The vaccine isn't dangerous",
+            "Vaccines never harm", "Sunscreen is not toxic", "There is no autism risk from vaccines",
+            "Vaccines cause no autism", "The flu shot can't give you flu", "The flu shot can\u2019t give you flu",
+            "Vaccines cause autism is false", "Vaccines cause autism is not true",
+            "Vaccines are unlikely to cause autism", "Vaccines are not likely to cause autism",
+            "Can vaccines cause autism? No")
+t("Q18 B3: each of these denials is read as one",
+  all(evidence.denies_harm(c_) for c_ in _b3_deny), [c_ for c_ in _b3_deny if not evidence.denies_harm(c_)])
+t("Q18 B3: and none of them gets the firm label or the settled line under false (protective_practice unchanged)",
+  all((evidence.protective_practice(c_) or {}).get("against") for c_ in _b3_deny)
+  and all(appmod.shown_label(c_, "false") != "False" for c_ in _b3_deny)
+  and all(_s4(c_, "false")["still_open"] == _s4_open for c_ in _b3_deny),
+  [c_ for c_ in _b3_deny if appmod.shown_label(c_, "false") == "False" or _s4(c_, "false")["still_open"] != _s4_open])
+t("Q18 B3: the claims against the practice are still not denials",
+  not any(evidence.denies_harm(c_) for c_ in _b1_against + _b1_other + (
+      "Vaccines rarely cause autism", "No vaccine is safe", "Vaccines never prevent disease",
+      "Sunscreen causes cancer", "Vaccines cause autism, no doubt")))
+t("Q18 B3: known over-reading, the safe direction: a negation inside a clause about another thing reads as a denial",
+  evidence.denies_harm("Vaccines that are not tested cause autism"))
+
 t("no test opened a network connection or looked a host up", not NET_TRIES, NET_TRIES[:5])
 print(f"\n{sum(results)}/{len(results)} passed")
 sys.exit(0 if all(results) else 1)

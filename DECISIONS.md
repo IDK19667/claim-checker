@@ -4967,3 +4967,8 @@ What was deliberately rejected:
 
 - `app.shown_label` asks `evidence.denies_harm` too (q18 B1), so "Vaccines do not cause autism" or "There is no link between vaccines and autism" can never be stamped "False", even under a wrong false verdict.
 - A misspelled claim ("Vacines cause autism") needs no fuzzy match: the search step returns the claim as meant, and from there the check runs on it (app.py, the "Misspelled" branch), so the library line, the firm label and the settled still open line all read the corrected claim. When the model does not correct a typo, the claim gets the ordinary label: a known limit.
+
+## 2026-12-02: denies_harm reads the common denials (q18 B3)
+
+- Code review found true, reassuring claims read as against the practice and not as denials: "Vaccines are not harmful", "Vaccines don't harm children", "The vaccine isn't dangerous", "Sunscreen is not toxic", "There is no autism risk from vaccines", "Vaccines cause no autism", "The flu shot can't give you flu" (the old pattern needed "cann't"), "Vaccines cause autism is false", "Vaccines are unlikely to cause autism". Under a wrong false verdict each would have got the firm "False".
+- `evidence.denies_harm` now reads a negation or "unlikely to" before harm, harmful, dangerous, unsafe, toxic and risk words, "no risk", "cause no", a trailing "is false", and "? No". An over-wide denial only loses the firm label and the settled line (the safe direction); "Vaccines that are not tested cause autism" is one, left as it is because narrowing the gap would miss real denials ("do not themselves cause").
