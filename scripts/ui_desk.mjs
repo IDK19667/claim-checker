@@ -72,9 +72,9 @@ const browser = await chromium.launch({ args: ARGS });
 const results = [];
 const must = (c, m) => { if (!c) throw new Error(m); };
 
-async function test(name, fn, { w = 390, h = 844, reduce = false, touch = false, sw = false } = {}) {
+async function test(name, fn, { w = 390, h = 844, reduce = false, touch = false, sw = false, scheme = "light" } = {}) {
   if (process.env.UI_ONLY && !name.startsWith(process.env.UI_ONLY)) return;  // UI_ONLY=18: run only the checks whose name starts so
-  const ctx = await browser.newContext({ viewport: { width: w, height: h }, reducedMotion: reduce ? "reduce" : "no-preference", serviceWorkers: sw ? "allow" : "block", hasTouch: touch });
+  const ctx = await browser.newContext({ viewport: { width: w, height: h }, reducedMotion: reduce ? "reduce" : "no-preference", serviceWorkers: sw ? "allow" : "block", hasTouch: touch, colorScheme: scheme });
   const page = await ctx.newPage();
   const errors = [];
   page.on("pageerror", (e) => errors.push(String(e)));
@@ -667,6 +667,10 @@ const answerAtRest = () => {
   const R = (e) => e.getBoundingClientRect(), bar = document.getElementById("bar");
   const foot = getComputedStyle(bar).display !== "none" && R(bar).height ? R(bar).top : innerHeight;
   const stripB = R(document.getElementById("strip")).bottom, panel = R(document.querySelector("#cap-answer .inner")), card = document.getElementById("vcard"), cb = R(card);
+  // a card in the page that grows with its words (text mode, or the grown card on a phone in 3D, q18 A5) may run past
+  // the foot: then cardReach must prove every line of it is read whole by scrolling; the 3D paper card never may
+  const grows = getComputedStyle(card).position !== "fixed";
+  let past = 0;
   const lines = (n) => { const o = [], w = document.createTreeWalker(n, NodeFilter.SHOW_TEXT), rg = document.createRange(); let t, cur = null;
     while ((t = w.nextNode())) { const re = /\S+/g; let m; while ((m = re.exec(t.data))) { rg.setStart(t, m.index); rg.setEnd(t, m.index + m[0].length); const q = rg.getClientRects()[0]; if (!q || !q.width) continue;
       if (!cur || Math.abs(q.top - cur.top) > 2) { cur = { top: q.top, bottom: q.bottom, left: q.left, right: q.right, el: t.parentElement }; o.push(cur); } else { cur.right = Math.max(cur.right, q.right); cur.bottom = Math.max(cur.bottom, q.bottom); } } }
@@ -677,7 +681,8 @@ const answerAtRest = () => {
     for (const L of lines(el)) {
       if (clamped && L.top >= eb.bottom - 1) continue;   // past a clamp's ellipsis: not drawn
       const why = [];
-      if (L.top < stripB - 0.5) why.push("under the strip"); if (L.bottom > foot + 0.5) why.push("past the foot");
+      if (L.top < stripB - 0.5) why.push("under the strip");
+      if (L.bottom > foot + 0.5) { if (grows) past++; else why.push("past the foot"); }
       if (L.top < cb.top - 0.5 || L.bottom > cb.bottom + 0.5 || L.left < cb.left - 0.5 || L.right > cb.right + 0.5) why.push("outside the card");
       if (clamped && L.bottom > eb.bottom + 0.5) why.push("cut by its clamp"); if (hit(L, panel)) why.push("under how sure");
       if (why.length) bad.push(`${sel} line at ${Math.round(L.top)}: ${why.join(", ")}`);
@@ -685,13 +690,43 @@ const answerAtRest = () => {
   }
   if (document.documentElement.classList.contains("has-gl") && +getComputedStyle(card).opacity < 0.99) bad.push("the card's words are not shown");
   const crossed = [];
+  if (grows) for (const sel of [".q", ".v", ".t"]) for (const L of lines(card.querySelector(sel))) if (L.top < foot - 1 && L.bottom > foot + 1) crossed.push(`card ${sel}`);
   for (const el of document.querySelectorAll("#s2 button, #s2 a, #s2 p, #s2 h1, #s2 h2")) {
     if (!el.checkVisibility() || card.contains(el)) continue;
     if (el.matches("button, a")) { const b = R(el); if (b.top < foot - 1 && b.bottom > foot + 1) crossed.push(el.textContent.trim().slice(0, 24)); continue; }
     for (const L of lines(el)) if (L.el === el && L.top < foot - 1 && L.bottom > foot + 1) crossed.push(el.textContent.trim().slice(0, 24));
   }
   const st = R(document.getElementById("e-read")), ve = R(document.getElementById("how-answer"));
-  return { bad, crossed, studies: st.height > 0 && st.top >= stripB - 0.5 && st.bottom <= foot + 0.5, view: ve.height > 0 && ve.top >= stripB - 0.5 && ve.bottom <= foot + 0.5, foot: Math.round(foot) };
+  return { bad, crossed, grows, past, studies: st.height > 0 && st.top >= stripB - 0.5 && st.bottom <= foot + 0.5, view: ve.height > 0 && ve.top >= stripB - 0.5 && ve.bottom <= foot + 0.5, foot: Math.round(foot) };
+};
+// q18 A5: a growing card that runs past the foot is read by ordinary scrolling. From the Answer at rest down to the
+// card's end, every word of the claim, the verdict and the short answer is at some place wholly on screen, inside the
+// card, below the strip and above the foot; the short answer's last sentence (a joined safety line) among them.
+// The page is put back where it was.
+const cardReach = (page) => page.evaluate(async () => {
+  const R = (e) => e.getBoundingClientRect(), bar = document.getElementById("bar"), card = document.getElementById("vcard"), y0 = scrollY;
+  const words = [];
+  for (const sel of [".q", ".v", ".t"]) { const w = document.createTreeWalker(card.querySelector(sel), NodeFilter.SHOW_TEXT); let t;
+    while ((t = w.nextNode())) { const re = /\S+/g; let m; while ((m = re.exec(t.data))) words.push({ sel, t, i: m.index, n: m[0].length, w: m[0], seen: false }); } }
+  const tWords = words.filter((x) => x.sel === ".t"), text = tWords.map((x) => x.w).join(" ");
+  // the last sentence: the words after the last full stop, question or exclamation mark that ends a word before the end
+  let cut = 0; tWords.forEach((x, k) => { if (k < tWords.length - 1 && /[.!?]$/.test(x.w)) cut = k + 1; });
+  const last = tWords.slice(cut), rg = document.createRange(), frame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+  for (let step = 0; step < 40; step++) {
+    const foot = getComputedStyle(bar).display !== "none" && R(bar).height ? R(bar).top : innerHeight, stripB = R(document.getElementById("strip")).bottom, cb = R(card);
+    for (const x of words) { if (x.seen) continue; rg.setStart(x.t, x.i); rg.setEnd(x.t, x.i + x.n); const q = rg.getClientRects()[0]; if (!q || !q.width) continue;
+      if (q.top >= stripB - 0.5 && q.bottom <= foot + 0.5 && q.top >= cb.top - 0.5 && q.bottom <= cb.bottom + 0.5 && q.left >= cb.left - 0.5 && q.right <= cb.right + 0.5) x.seen = true; }
+    if (cb.bottom <= foot || scrollY + innerHeight >= document.documentElement.scrollHeight - 1) break;
+    window.scrollTo({ top: scrollY + Math.max(40, Math.floor((foot - stripB) * 0.5)), behavior: "instant" }); await frame();
+  }
+  window.scrollTo({ top: y0, behavior: "instant" }); await frame();
+  return { unseen: words.filter((x) => !x.seen).map((x) => `${x.sel} ${x.w}`).slice(0, 8), last: last.map((x) => x.w).join(" "), lastSeen: last.length > 0 && last.every((x) => x.seen), text };
+});
+const mustReach = async (page, a) => {
+  if (!a.grows || !a.past) return;
+  const c = await cardReach(page);
+  must(!c.unseen.length, `card words never wholly on screen by scrolling: ${c.unseen.join(", ")}`);
+  must(c.lastSeen, `the short answer's last sentence was not read whole by scrolling: "${c.last}"`);
 };
 for (const [w, h] of [[320, 568], [360, 640], [375, 667], [375, 812], [390, 844], [412, 915], [1280, 800], [1440, 900]]) for (const mode of ["3d", "text"]) for (const long of [false, true]) {
   await test(`N5a: at rest on the Answer the card's words are whole, the screen goes on, View evidence where it fits, ${w}x${h} ${mode}${long ? " long claim" : ""}`, async (page) => {
@@ -699,10 +734,36 @@ for (const [w, h] of [[320, 568], [360, 640], [375, 667], [375, 812], [390, 844]
     const r = await page.evaluate(answerAtRest);
     must(!r.bad.length, r.bad.join("; "));
     must(r.studies || r.crossed.length, `the screen looks finished: the Studies heading is not whole above ${r.foot} and the foot crosses no line or control`);
+    await mustReach(page, r);
     // View evidence: always in 3D and on the taller screens; on short phones in text mode the card itself is taller, so (a) and (b) win
     if (mode === "3d" || (h >= 800 && !(w === 375 && long))) must(r.view, "View evidence is not wholly on the first screen");
   }, { w, h });
 }
+// N5c (q18 A5): the Answer holds a joined short answer whole. Honey (the line joins and fits the paper card), the
+// 203 character model answer with no joined line that spilled out of the paper card on main at 320x568, and the
+// longest joined answer the library makes (376 characters). Every size, both modes, both schemes: no word clamped, cut,
+// covered or outside its card; a card that cannot hold its words on a phone in 3D grows in the page instead
+// (the 3D paper card keeps the strict rule) and is read whole by scrolling, safety line included; a short answer
+// that fits keeps the paper card.
+const JOINED = { honey: "Honey can ease a cough in children", model203: "Standing desks improve focus at work",
+  longest: "An occasional drink of alcohol while breastfeeding does not harm the baby" };
+for (const [k, claim] of Object.entries(JOINED)) for (const [w, h] of [[320, 568], [360, 640], [375, 667], [375, 812], [390, 844], [412, 915], [1280, 800], [1440, 900]])
+  for (const mode of ["3d", "text"]) for (const scheme of ["light", "dark"]) {
+    await test(`N5c: a joined short answer is shown whole on the Answer, ${k} ${w}x${h} ${mode} ${scheme}`, async (page) => {
+      await openSaved(page, w, mode, claim); await page.waitForTimeout(mode === "3d" ? 2500 : 600);
+      const r = await page.evaluate(answerAtRest);
+      must(!r.bad.length, r.bad.join("; "));
+      must(r.studies || r.crossed.length, `the screen looks finished: the Studies heading is not whole above ${r.foot} and the foot crosses no line or control`);
+      const t = await page.evaluate(() => { const e = document.querySelector("#vcard .t"), cs = getComputedStyle(e);
+        return { size: parseFloat(cs.fontSize), clamp: parseInt(cs.webkitLineClamp, 10) > 0, grown: document.documentElement.classList.contains("card-grown"), text: e.textContent }; });
+      must(!t.clamp && t.size >= 13, `the short answer is clamped or under 13px (${t.size}px)`);
+      if (k !== "model203") must(/advice: |World Health Organization|FDA/.test(t.text), `no joined line in "${t.text}"`);
+      if (k === "honey") must(!t.grown, "honey's short answer fits the paper card but the card grew");
+      if (mode === "text" || w > 760) must(!t.grown, "the card grew where it never should");
+      await mustReach(page, r);
+      if (!r.grows) must(!r.past, "the paper card runs past the foot");
+    }, { w, h, scheme, touch: w <= 760 });
+  }
 for (const [w, h] of [[1280, 800], [1440, 900]]) for (const mode of ["3d", "text"]) {
   await test(`N5b: no rail label crosses a text panel, and how sure starts level with the card, ${w}x${h} ${mode}`, async (page) => {
     await openSaved(page, w, mode);
@@ -953,7 +1014,7 @@ await test("20: a browser holding the live worker and its cache moves to this bu
   await page.reload({ waitUntil: "load" });
   must(await painted(page), "the new build did not paint under the old worker");
   await page.evaluate(() => navigator.serviceWorker.getRegistration().then((r) => r && r.update())).catch(() => {});
-  await until(page, async () => { const r = await navigator.serviceWorker.getRegistration(); return (await caches.keys()).join() === "evident-v138" && r && r.active && r.active.state === "activated"; });
+  await until(page, async () => { const r = await navigator.serviceWorker.getRegistration(); return (await caches.keys()).join() === "evident-v139" && r && r.active && r.active.state === "activated"; });
   const st = await page.evaluate(async () => {
     const keys = await caches.keys();
     const src = await (await fetch("/sw.js", { cache: "no-store" })).text();
@@ -965,7 +1026,7 @@ await test("20: a browser holding the live worker and its cache moves to this bu
     const reg = await navigator.serviceWorker.getRegistration();
     return { keys, missing, stamped, n: shell.length, active: reg && reg.active ? reg.active.state : null, waiting: !!(reg && reg.waiting) };
   });
-  must(st.keys.join() === "evident-v138", `caches: ${st.keys.join()}`);
+  must(st.keys.join() === "evident-v139", `caches: ${st.keys.join()}`);
   must(!st.missing.length && st.stamped && st.n === 8, `shell missing ${st.missing.join(" ")}, stamped ${st.stamped}, ${st.n} entries`);
   must(st.active === "activated" && !st.waiting, `worker ${st.active}, waiting ${st.waiting}`);
   must(!bad.length, `requests: ${bad.join(" | ")}`);
@@ -1272,6 +1333,7 @@ for (const [w, h] of J_SIZES) for (const mode of ["3d", "text"]) {
     must(Math.abs(at.y - at.top) <= 8 && at.named === "Answer", `landed at ${at.y} (the Answer starts at ${at.top}), the picker says ${at.named}`);
     must(!a.bad.length, a.bad.join("; "));
     must(a.studies || a.crossed.length, `the Answer looks finished: no Studies heading above ${a.foot} and nothing crossed`);
+    await mustReach(page, a);
   }, { w, h, touch: w <= 760 });
 }
 for (const [w, h] of J_SIZES) for (const mode of ["3d", "text"]) {

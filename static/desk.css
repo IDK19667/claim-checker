@@ -307,6 +307,15 @@ html.kbd .bar { visibility: hidden; }
 .has-gl .vcard.compact .v { line-height: 1.02; margin: 5px 0 5px; letter-spacing: -0.01em; }
 .has-gl .vcard.compact .t { font-size: 17px; line-height: 1.24; }
 .has-gl #short-label { display: block; position: fixed; z-index: 1; margin: 0; opacity: 0; pointer-events: none; left: 0; top: 0; }
+/* a phone whose short answer the paper card cannot hold, even at its smallest sizes: the text mode's card, in the page
+   and as tall as its words, laid over the paper (desk3d.js fitGrown sets the class and the card's place) */
+.has-gl.card-grown #short-label { position: relative; opacity: 1; left: auto; top: auto; margin: 0 0 10px; }
+.has-gl.card-grown .vcard { position: relative; left: auto; top: auto; width: min(680px, 100%); height: auto; opacity: 1; overflow: visible; pointer-events: auto; background: var(--card); color: var(--ink); border-radius: 3px; padding: 22px 22px 24px; margin: 0 0 18px; }
+.has-gl.card-grown .vcard p, .has-gl.card-grown .vcard h1, .has-gl.card-grown .vcard h2 { position: static; margin: 0; white-space: normal; }
+.has-gl.card-grown .vcard .lbl { font-size: 13px; margin: 0 0 8px; }
+.has-gl.card-grown .vcard .q { font-size: 17px; color: var(--ink-2); }
+.has-gl.card-grown .vcard .v { font-weight: 600; font-size: clamp(34px, 8vw, 64px); letter-spacing: -0.03em; line-height: 1; margin: 10px 0 12px; color: inherit; }
+.has-gl.card-grown .vcard .t { font-size: 17px; max-width: 31em; color: inherit; }
 /* the rest of the answer sits on a calm, solid dark ground */
 .has-gl #cap-answer .inner, .has-gl #s3 .inner, .has-gl #s6 .inner { background: var(--deep); border-radius: 3px; padding: 24px 26px 26px; }
 .has-gl #cap-answer .inner::before, .has-gl #s3 .inner::before, .has-gl #s6 .inner::before { display: none; }

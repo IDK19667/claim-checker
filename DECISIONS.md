@@ -4913,3 +4913,8 @@ What was deliberately rejected:
 
 - child-ear-infection: the quote never said to see anyone. It now records the page's own "See a pharmacist if: your child is aged 1 to 17 years ... See a GP if: your child is under 12 months old".
 - child-salt-gargle: "can help soothe a sore throat" is shown under "NHS advice:", so the quote now starts at the page's lead-in, "To help soothe a sore throat and shorten how long it lasts, you can:". The page carries both lines' words, so no shown text changed.
+
+## 2026-12-02: a short answer too long for the 3D paper card shows the text-mode card (q18 A5)
+
+- On a phone in 3D, when the short answer's words do not fit the paper card at its smallest size (measured, not counted), the Answer shows the text-mode card stock that grows with its words; answers that fit keep the paper card as before. main already spilled a 203 character model answer out of the card at 320x568 in 3D; a joined safety line makes answers up to 376 characters.
+- A card that grows may run past the first screen only when the page plainly goes on and every word is read whole by scrolling (ui_desk `cardReach`); the paper card keeps the strict rule. The foot rule now works on wide screens with no bar, and the Studies heading may come up under a tall text-mode Answer. CACHE evident-v138 to evident-v139.

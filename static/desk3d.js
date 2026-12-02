@@ -133,6 +133,8 @@ window.__evidentDesk3d = function (O) {
       x.fillStyle = "#12100f"; x.font = '700 200px "Bricolage Grotesque"';
       var vw = x.measureText(words.verdict).width, vs = vw > VERDICT_W ? Math.floor(200 * VERDICT_W / vw) : 200;
       x.font = '700 ' + vs + 'px "Bricolage Grotesque"'; x.fillText(words.verdict, m - 10, 490);
+      // a short answer the card cannot hold is read on the grown card in the page (fitGrown): the paper carries no cut copy of it
+      if (grown) return;
       var tf = fitTldr(function (size) { x.font = '400 ' + size + 'px "Instrument Sans"'; return wrap(x, words.tldr, CW - 2 * m).length; });
       x.fillStyle = "#262522"; x.font = '400 ' + tf.size + 'px "Instrument Sans"';
       var ls = clampLines(x, wrap(x, words.tldr, CW - 2 * m), tf.lines, CW - 2 * m), yy = 618;
@@ -772,6 +774,7 @@ window.__evidentDesk3d = function (O) {
     function setCardA(a) { cardA = a; vcard.style.opacity = shortLabel.style.opacity = a ? a.toFixed(3) : ""; }
     function placeCard(stand, moving, ft) {
       if (!handed) { setStandFace(); return false; }
+      if (grown) { if (cardA) setCardA(0); cardRectNow = null; vcard.classList.remove("on"); shortLabel.classList.remove("on"); setStandFace(); return false; }
       // words appear only on a settled card, and stay until the card has clearly left (no flicker between frames)
       var settled = cardRectNow ? (O.curStop === 1 && Math.abs(Ps - 1) < 0.02 && stand > 0.98) : (!moving && O.curStop === 1 && Math.abs(Ps - 1) < 0.003 && stand > 0.995);
       if (!settled && cardA === 0) { if (cardRectNow) cardRectNow = null; vcard.classList.remove("on"); shortLabel.classList.remove("on"); setStandFace(); return false; }
@@ -839,7 +842,7 @@ window.__evidentDesk3d = function (O) {
     }
     // lay the HTML card out for the Answer stop's card and paint the printed face from it
     function prepareStandFace() {
-      if (!handed || !O.checked || !cardPainted) return;
+      if (!handed || !O.checked || !cardPainted || grown) return;
       var r = cardRectAt(1);
       r = { x: Math.ceil(r.x), y: Math.ceil(r.y), w: Math.floor(r.x + r.w) - Math.ceil(r.x), h: Math.floor(r.y + r.h) - Math.ceil(r.y) };
       vcard.style.left = r.x + "px"; vcard.style.top = r.y + "px"; vcard.style.width = r.w + "px"; vcard.style.height = r.h + "px";
@@ -887,6 +890,7 @@ window.__evidentDesk3d = function (O) {
       if (K[1].fx0 === undefined) K[1].fx0 = K[1].fx;
       K[1].fx = K[1].fx0;
       if (camera.aspect >= 0.85) {
+        setGrown(false);
         // the card comes up to just under the strip and its label, so the answer is read before the scenery
         if (K[1].fy0 === undefined) K[1].fy0 = K[1].fy;
         K[1].fy = K[1].fy0;
@@ -913,10 +917,44 @@ window.__evidentDesk3d = function (O) {
       for (var j = 0; j < 3; j++) { var q = cardRectAt(1), th = Math.tan(T.MathUtils.degToRad(K[1].fov / 2)) * q.w / wantW; K[1].fov = T.MathUtils.radToDeg(2 * Math.atan(th)); }
       for (var i = 0; i < 3; i++) { var r = cardRectAt(1); K[1].fy += (want - r.y) / H; }
       r = cardRectAt(1);
+      if (fitGrown(r)) { cardKey = ""; return; }
       var capTop = capAnswer.getBoundingClientRect().top - O.byId("s2").getBoundingClientRect().top;
       capAnswer.style.paddingTop = Math.max(0, Math.ceil(r.y + r.h + 14 - capTop)) + "px";
       cardKey = ""; prepareStandFace();
     };
+    // A phone whose short answer the paper card cannot hold, even at its smallest sizes (layoutCard's last step): the
+    // Answer shows the text mode's card instead, in the page and as tall as its words, laid over the paper so none of
+    // the paper shows round it. Decided by measuring the words on the card, never by counting them; one card at a time.
+    var grown = false;
+    function setGrown(on) {
+      if (on === grown) return;
+      grown = on; O.root.classList.toggle("card-grown", on);
+      vcard.style.cssText = ""; shortLabel.style.cssText = ""; vcard.classList.remove("compact", "on"); shortLabel.classList.remove("on");
+      [].forEach.call(vcard.children, function (n) { n.style.cssText = ""; });
+      cardA = 0; cardRectNow = null;
+      if (csvMap) { var old = csvMap; csvMap = null; csvKey = ""; if (vMat.map === old) { vMat.map = vMat.emissiveMap = cvMap; } old.dispose(); }
+      if (cardPainted) paintVerdictFace();
+    }
+    function fitGrown(r) {
+      if (!handed || !O.checked) { setGrown(false); return false; }
+      var R = { x: Math.ceil(r.x), y: Math.ceil(r.y), w: Math.floor(r.x + r.w) - Math.ceil(r.x), h: Math.floor(r.y + r.h) - Math.ceil(r.y) };
+      // measured as the paper card, without the change of card being seen or repainted when the answer stays the same
+      var was = grown; if (was) { grown = false; O.root.classList.remove("card-grown"); }
+      vcard.style.left = R.x + "px"; vcard.style.top = R.y + "px"; vcard.style.width = R.w + "px"; vcard.style.height = R.h + "px";
+      layoutCard(R.w, R.h);
+      // the words, not the card's padding: layoutCard may leave the last line in the bottom padding, as it always has
+      var need = vcard.querySelector(".t").getBoundingClientRect().bottom > vcard.getBoundingClientRect().top + R.h + 0.5;
+      if (was) { grown = true; O.root.classList.add("card-grown"); }
+      if (!need) { setGrown(false); return false; }
+      setGrown(true);
+      vcard.style.cssText = ""; shortLabel.style.cssText = ""; vcard.classList.remove("compact"); [].forEach.call(vcard.children, function (n) { n.style.cssText = ""; });
+      // over the paper: a pixel past it on every side, its top where the paper's is when the Answer is at rest
+      var s2 = O.byId("s2"), sb = s2.getBoundingClientRect(), vb = vcard.getBoundingClientRect();
+      vcard.style.marginLeft = shortLabel.style.marginLeft = (R.x - 1 - (vb.left - sb.left)) + "px";
+      vcard.style.width = (R.w + 2) + "px";
+      shortLabel.style.marginTop = (R.y - 1 - (vb.top - sb.top)) + "px";
+      return true;
+    }
     // where a line's baseline falls inside its box, measured with a zero-size marker
     function baseOff(node) {
       var m = document.createElement("span"); m.style.cssText = "display:inline-block;width:0;height:0;vertical-align:baseline";

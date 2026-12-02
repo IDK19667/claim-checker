@@ -279,26 +279,58 @@
   var capAns = document.getElementById("cap-answer");
   function answerFoot() {
     var bar = document.getElementById("bar"), s2 = document.getElementById("s2"), st = document.getElementById("e-read"), ve = document.getElementById("how-answer");
-    if (!checked || !capAns || !st || getComputedStyle(bar).display === "none" || getComputedStyle(s2).display === "none") return;
-    var top = s2.getBoundingClientRect().top, foot = bar.getBoundingClientRect().top, rel = function (r) { return { t: r.top - top, b: r.bottom - top }; };
-    // a control by its box, a paragraph by its words alone (not its padding or rule)
-    var rg = document.createRange(), items = [].filter.call(capAns.querySelectorAll(".inner p, .inner button, .inner a"), function (e) { return e.getBoundingClientRect().height > 0 && !e.querySelector("p, button, a"); })
-      .map(function (e) { if (/^(BUTTON|A)$/.test(e.tagName)) return rel(e.getBoundingClientRect()); rg.selectNodeContents(e); return rel(rg.getBoundingClientRect()); })
-      .filter(function (r) { return r.b > r.t; });
+    if (!checked || !capAns || !st || getComputedStyle(s2).display === "none") return;
+    // a wide screen has no bar: its foot is the screen's own
+    var noBar = getComputedStyle(bar).display === "none" || !bar.getBoundingClientRect().height;
+    var top = s2.getBoundingClientRect().top, foot = noBar ? innerHeight : bar.getBoundingClientRect().top, rel = function (r) { return { t: r.top - top, b: r.bottom - top }; };
+    // a control by its box, a paragraph by its words (not its padding or rule); beside a card in the page (text mode, a
+    // grown card) by each line of them, so a foot in the gap between two lines does not count as crossing (q18 A5)
+    var fixed = getComputedStyle(document.getElementById("vcard")).position === "fixed", rg = document.createRange(), items = [];
+    [].forEach.call(capAns.querySelectorAll(".inner p, .inner button, .inner a"), function (e) {
+      if (!(e.getBoundingClientRect().height > 0) || e.querySelector("p, button, a")) return;
+      if (/^(BUTTON|A)$/.test(e.tagName)) { items.push(rel(e.getBoundingClientRect())); return; }
+      rg.selectNodeContents(e);
+      if (fixed) { items.push(rel(rg.getBoundingClientRect())); return; }
+      [].forEach.call(rg.getClientRects(), function (q) { if (q.height > 8 && q.width > 0) items.push(rel(q)); });
+    });
+    items = items.filter(function (r) { return r.b > r.t; });
     if (!items.length) return;
     var sr = rel(st.getBoundingClientRect()), vr = rel(ve.getBoundingClientRect()), card = document.getElementById("vcard").getBoundingClientRect();
     // how sure may also rise into the space under the card, never closer to it than 12 px in 3D (that card is
     // fixed where it rests) or 4 px in text mode
-    var fixed = getComputedStyle(document.getElementById("vcard")).position === "fixed", cardB = fixed ? card.bottom : card.bottom - top;
+    var cardB = fixed ? card.bottom : card.bottom - top;
     var up = card.height ? Math.max(0, Math.floor(rel(capAns.querySelector(".inner").getBoundingClientRect()).t - cardB - (fixed ? 12 : 4))) : 0;
-    function goesOn(n) { return sr.b + n <= foot || items.some(function (r) { return r.t + n < foot - 4 && r.b + n > foot + 4; }); }
+    // a card in the page that runs past the foot (text mode, or a grown card) already shows the screen goes on when the
+    // foot crosses one of its lines; the card does not move with how sure
+    var cardCrossed = !fixed && [].some.call(document.querySelectorAll("#vcard .q, #vcard .v, #vcard .t"), function (e) {
+      rg.selectNodeContents(e);
+      return [].some.call(rg.getClientRects(), function (q) { var r = rel(q); return q.height > 8 && r.t < foot - 4 && r.b > foot + 4; });
+    });
+    // beside a card in the page the Studies heading keeps 4 px clear of the foot, as a crossed line does, so a landing a
+    // pixel or two short of the Answer's top still shows it whole (q18 A5)
+    var clear = fixed ? 0 : 4;
+    function goesOn(n) { return cardCrossed || sr.b + n <= foot - clear || items.some(function (r) { return r.t + n < foot - 4 && r.b + n > foot + 4; }); }
     var order = []; for (var d = 0; d <= 64; d++) { order.push(d); if (d && d <= up) order.push(-d); }
     var pick = null;
     order.some(function (n) { if (goesOn(n) && vr.b + n <= foot) { pick = n; return true; } });
     if (pick === null) order.some(function (n) { if (goesOn(n)) { pick = n; return true; } });
-    if (pick) capAns.style.marginTop = pick + "px";
+    if (pick) { capAns.style.marginTop = pick + "px"; return; }
+    if (pick === 0) return;
+    // a grown card on a phone in 3D (q18 A5): how sure keeps its padded panel, so the Answer as a whole may also lift
+    // into the space under the strip, never past it, until a line of how sure crosses the foot
+    var lab = document.getElementById("short-label");
+    if (document.documentElement.classList.contains("card-grown") && lab && up >= 0) {
+      var lift = Math.floor(lab.getBoundingClientRect().top - document.getElementById("strip").getBoundingClientRect().bottom - 2);
+      for (var k = 1; k <= lift; k++) if (goesOn(-up - k)) {
+        lab.style.marginTop = ((parseFloat(lab.style.marginTop) || 0) - k) + "px"; capAns.style.marginTop = -up + "px"; return;
+      }
+    }
+    // nothing on the Answer can be moved under the foot (a tall card in the page): the Studies heading comes up into the
+    // space under the Answer instead, keeping at least 32 px below its last line, so it shows whole above the foot
+    var lastB = Math.max.apply(null, items.map(function (r) { return r.b; })), pull = Math.ceil(sr.b - foot + 4);
+    if (pull > 0 && sr.t - pull - lastB >= 32) capAns.style.marginBottom = -pull + "px";
   }
-  function layout() { if (capAns) capAns.style.marginTop = ""; layoutHook(); fitQuery(); fold(); answerFoot(); measure(); }
+  function layout() { if (capAns) capAns.style.marginTop = capAns.style.marginBottom = ""; layoutHook(); fitQuery(); fold(); answerFoot(); measure(); }
   function layoutChanged() { measure(); wake(); }
   function rawProgress() {
     var y = window.scrollY;

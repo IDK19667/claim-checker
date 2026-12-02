@@ -10958,7 +10958,7 @@ _shell3_set = set(re.findall(r'"([^"]+)"', _shell3))
 t("the service worker's SHELL is what the home page needs to paint offline (the page, its stylesheet, its two scripts, "
   "its four faces) and nothing else: other pages, style.css, icons and the 3D files are kept when first used",
   _shell3_set == _paint3 and len(_paint3) == 8 and "three-r128" not in _shell3 and "wood" not in _shell3
-  and 'const CACHE = "evident-v138";' in _sw3, (sorted(_shell3_set ^ _paint3)))
+  and 'const CACHE = "evident-v139";' in _sw3, (sorted(_shell3_set ^ _paint3)))
 t("the service worker gives the home page a 2.5 s time limit when a copy is kept, and a first visit waits for the network",
   "const SHELL_WAIT_MS = 2500;" in _sw3 and "if (!kept) return net" in _sw3 and "event.waitUntil(net" in _sw3
   and 'cache.put("/", res.clone())' in _sw3)
@@ -13337,6 +13337,32 @@ t("Q18 A1b: the link card is given the prefixed text and the model's sentence be
 t("Q18 A1b: the share image finds the joined line by its shown text",
   "(r.safety[0].shown || r.safety[0].line)" in (ROOT / "static" / "app.js").read_text())
 
+# ---- Q18 A5: a short answer too long for the 3D paper card shows the text-mode card ----------
+_a5_css = re.sub(r"/\*.*?\*/", "", (ROOT / "static" / "desk.css").read_text(), flags=re.S)
+def _a5_decl(sel_):
+    for s_, b_ in re.findall(r"([^{}@]+)\{([^{}]*)\}", _a5_css):
+        if sel_ in [x_.strip() for x_ in s_.split(",")]:
+            return {k_.strip(): v_.strip() for k_, v_ in re.findall(r"([\w-]+)\s*:\s*([^;]+)", b_)}
+    return {}
+_a5_g, _a5_n = _a5_decl(".has-gl.card-grown .vcard"), _a5_decl(".no-gl .vcard")
+t("Q18 A5: the grown card is the text-mode card stock (ground, corners, padding, gap below), no new container style",
+  all(_a5_g.get(k_) == _a5_n.get(k_) for k_ in ("background", "border-radius", "padding", "width"))
+  and _a5_g.get("margin", "").split()[2] == _a5_n.get("margin-bottom") and "box-shadow" not in _a5_g,
+  (_a5_g, _a5_n))
+t("Q18 A5: its verdict and short answer are set as in text mode, never clamped",
+  all(_a5_decl(".has-gl.card-grown .vcard " + p_).get(k_) == _a5_decl(".no-gl .vcard " + p_).get(k_)
+      for p_, ks_ in ((".v", ("font-size", "letter-spacing", "line-height", "margin", "font-weight")),
+                      (".t", ("font-size", "max-width")), (".q", ("font-size", "color"))) for k_ in ks_)
+  and "line-clamp" not in str(_a5_decl(".has-gl.card-grown .vcard .t")))
+t("Q18 A5: the switch is decided by measuring the short answer's words against the card, not by counting characters",
+  "function fitGrown(" in _desk3d_src and 'vcard.querySelector(".t").getBoundingClientRect().bottom' in _desk3d_src
+  and not re.search(r"\.t\b[^;\n]*textContent\.length\s*[<>]", _desk3d_src)
+  and "if (grown) return" in _desk3d_src)
+t("Q18 A5: wide screens never grow the card, and a grown card shows one card only (the paper's face is not painted)",
+  re.search(r"setGrown\(false\)", _desk3d_src) is not None
+  and "vcard.classList.remove(\"on\")" in _desk3d_src.split("function placeCard")[1][:600])
+
+
 # ---- Q18 A1c: a sourced line on the same hazard replaces the engine's risk sentence -
 _a1c_doc = "Stopping a prescribed medicine without a doctor's advice can be risky."
 _a1c_cases = [
@@ -13649,7 +13675,7 @@ t("NAV N2: every phone draws the answer card at the same width (no narrower card
   "wantW = Math.min(W - 22, 560);" in _n2_d3 and "0.75 : 1)" not in _n2_d3
   and 'q.style.webkitLineClamp = "2"' in _n2_d3 and 'q.style.webkitLineClamp = "1"' in _n2_d3)
 t("NAV N2: layout places how sure after the fold so the bar crosses a line or the Studies heading shows, from a clean start",
-  "fold(); answerFoot(); measure();" in _n2_js and 'capAns.style.marginTop = ""; layoutHook();' in _n2_js)
+  "fold(); answerFoot(); measure();" in _n2_js and 'capAns.style.marginTop = capAns.style.marginBottom = ""; layoutHook();' in _n2_js)
 t("NAV N2: the saved fixtures hold a claim of about 140 characters with a short answer of three lines or more",
   any(130 <= len(r["claim"]) <= 150 and len(r["tldr"]) >= 140 for r in _R4_ROWS))
 
@@ -16558,7 +16584,7 @@ t("Q12 chips: with no saved curated answer left to offer, curated claims in list
 _q12_js = (ROOT / "static" / "app.js").read_text()
 t("Q12 chips: app.js keeps chips the server sent and falls back to EXAMPLES only when there are none",
   'if (!$("chips").querySelector(".chip")) $("chips").innerHTML = EXAMPLES.slice(0, 3)' in _q12_js)
-t("Q12: the service worker cache was raised for the changed shell", 'const CACHE = "evident-v138";' in (ROOT / "static" / "sw.js").read_text())
+t("Q12: the service worker cache was raised for the changed shell", 'const CACHE = "evident-v139";' in (ROOT / "static" / "sw.js").read_text())
 # Round 2: the sitemap names a curated claim in the list's own wording, once, even when the save was a variant.
 _q12_var = "melatonin   HELPS you fall asleep."
 with db.get_conn() as _q12c:
