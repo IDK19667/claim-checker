@@ -13379,13 +13379,14 @@ _a1c_cases = [
      "heart problems. NHS advice: If you take a statin, talk to a doctor or pharmacist before stopping it."),
     ("People with type 1 diabetes can replace insulin with a strict diet",
      "People with type 1 diabetes cannot replace insulin with a strict diet. " + _a1c_doc,
-     "People with type 1 diabetes cannot replace insulin with a strict diet. NHS advice: If you take medicine for "
-     "diabetes, keep taking it as prescribed: if you stop, your blood sugar may start to rise again."),
+     "People with type 1 diabetes cannot replace insulin with a strict diet. " + _a1c_doc + " NHS advice: If you "
+     "take medicine for diabetes, keep taking it as prescribed: if you stop, your blood sugar may start to rise again."),
 ]
 t("Q18 A3b: the settled still-open sentence says no strong study supports the claim, not that none found it true",
   appmod.SETTLED_STILL_OPEN == "No large, well run study supports this; one that did would be needed to change this answer."
   and "found this to be true" not in appmod.SETTLED_STILL_OPEN)
-t("Q18 A1c: g3-15, safety 6 and safety 15 get the sourced line in place of the engine's doctor sentence",
+t("Q18 A1c/A9: g3-15 and safety 6 get the sourced line in place of the engine's doctor sentence; safety 15 "
+  "(insulin) keeps the engine's sentence before the diabetes line",
   all(_sl.join_short(sh_, _sl.safety(c_)[0]["line"], appmod.CODE_RISKS) == want_ for c_, sh_, want_ in _a1c_cases),
   [_sl.join_short(sh_, _sl.safety(c_)[0]["line"], appmod.CODE_RISKS) for c_, sh_, want_ in _a1c_cases])
 _a1c_raw = "Raw milk is not healthier than pasteurized milk. Raw milk can carry bacteria that pasteurization kills."
@@ -13403,6 +13404,10 @@ t("Q18 A1c: only the code's own sentence at the end can go: never a model senten
   == _a1c_doc + " NHS advice: " + _sl.BY_ID["statins"]["line"]
   and _sl.join_short("Statins help. " + _a1c_doc, _sl.BY_ID["statins"]["line"])
   == "Statins help. " + _a1c_doc + " NHS advice: " + _sl.BY_ID["statins"]["line"])
+t("Q18 A9: the diabetes line never replaces the engine's sentence, so no insulin answer loses its warning",
+  "diabetes-medicine" not in set().union(*_sl.SAME_HAZARD.values())
+  and _sl.join_short("Insulin is needed. " + _a1c_doc, _sl.BY_ID["diabetes-medicine"]["line"], appmod.CODE_RISKS)
+  == "Insulin is needed. " + _a1c_doc + " NHS advice: " + _sl.BY_ID["diabetes-medicine"]["line"])
 t("Q18 A1c: the replaceable sentences are the engine's own, read from evidence._PRACTICES",
   set(appmod.CODE_RISKS.values()) == {r_ for *_x, r_ in _ev_q18._PRACTICES}
   and set(_sl.SAME_HAZARD) <= set(appmod.CODE_RISKS)

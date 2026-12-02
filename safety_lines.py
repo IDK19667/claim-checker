@@ -1064,9 +1064,13 @@ def shown_line(line: str) -> str:
 # short answer ends with that code-written sentence, a sourced line on the
 # same hazard takes its place instead of following it. Only a sentence the
 # code wrote can go, never the model's words and never a library line.
+# diabetes-medicine is not here: its line is the metformin page's "your
+# blood sugar may start to rise again", which is milder than stopping
+# insulin in type 1 diabetes, so the engine's own sentence stays beside it
+# (q18 A9).
 SAME_HAZARD = {
     "prescribed medicine": {"pregnancy-stop-medicine", "pregnancy-epilepsy", "statins", "antidepressants",
-                            "blood-pressure-medicine", "warfarin", "epilepsy-medicine", "diabetes-medicine",
+                            "blood-pressure-medicine", "warfarin", "epilepsy-medicine",
                             "thyroid-medicine", "steroid-tablets", "stop-in-place-of-treatment"},
     "pasteurization": {"raw-milk"},
 }
