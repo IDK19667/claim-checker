@@ -13177,6 +13177,13 @@ t("Q18 A4: giving protection or immunity is no harm",
   _q18_pp("Vaccines give babies immunity") is False and _q18_pp("Vaccines give babies protection from measles") is False
   and _q18_pp("Vaccines give you lifelong immunity against measles") is False
   and _q18_pp("Vaccines are given to babies at 2 months") is False and _q18_pp("Sunscreen gives you a tan") is False)
+_a7_against = ("Vaccines give babies autism", "Vaccines give children autism")
+_a7_for = ("Vaccines give you fewer infections", "The flu vaccine gives you less flu",
+           "The HPV vaccine gives women lower cancer rates", "Vaccines give lasting protection",
+           "The MMR vaccine gives children immunity to measles")
+t("Q18 A7: 'give' leans against only when what is given is the harm, never less of it",
+  all(_q18_pp(c_) is True for c_ in _a7_against) and all(_q18_pp(c_) is False for c_ in _a7_for),
+  {c_: _q18_pp(c_) for c_ in _a7_against + _a7_for})
 t("Q18 A4: a claim against raw milk that gives an illness is still a claim for pasteurization",
   _q18_pp("Raw milk gives you infections") is False)
 t("Q18 A4: the 'give' wording now gets the settled still open line too",

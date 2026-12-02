@@ -2230,12 +2230,15 @@ _PRACTICE_HARM = re.compile(
     r"ineffective|no need|not needed|(?:do(?:es)?n[\u2019']?t|do(?:es)? not|never|won[\u2019']?t) "
     r"(?:work|help|need|protect|prevent))\b", re.IGNORECASE)
 # "Vaccines give babies autism", "Flu shots give you the flu": giving names
-# a harm only when a disease follows within a few words, and none of them is
-# a word of protection ("give babies protection from measles", "give you
-# immunity" are no harm).
+# a harm only when what is given is the disease itself: a disease follows
+# within a few words, and none of the words before it is a word of
+# protection ("give babies protection from measles", "give you immunity")
+# or of less of it, the change words _FINDING and _PERCENT_CHANGE read as a
+# result ("give you fewer infections", "less flu", "lower cancer rates").
 _GIVES_HARM = re.compile(
     r"\b(?:giv(?:e|es|ing|en)|gave)\s+(?:(?!(?:protection|protect\w*|immunity|immune|resistance|defen[cs]es?|"
-    r"against|from|shields?)\b)[\w']+\s+){0,3}?"
+    r"against|from|shields?|fewer|less|lower\w*|reduc\w*|decreas\w*|smaller|shorter|milder|"
+    r"prevent\w*)\b)[\w']+\s+){0,3}?"
     r"(?:autism|autistic|cancers?|diabetes|dementia|alzheimer[\w']*|infertility|illness(?:es)?|diseases?|"
     r"infections?|flu|influenza|covid\w*|polio|measles|seizures?|sids|allerg(?:y|ies)|asthma|adhd|"
     r"brain damage|paralysis|sickness|melanoma|poisoning)\b", re.IGNORECASE)

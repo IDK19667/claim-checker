@@ -4923,3 +4923,8 @@ What was deliberately rejected:
 
 - Safety 15 ("People with type 1 diabetes can replace insulin with a strict diet") lost the engine's "Stopping a prescribed medicine without a doctor's advice can be risky." to the NHS metformin line, "your blood sugar may start to rise again", which says less than the risk of stopping insulin.
 - Route taken: `diabetes-medicine` is out of `safety_lines.SAME_HAZARD`, so the engine's sentence stays and the line follows it. No insulin entry was added: the NHS type 1 diabetes page and its treatment page were read once each (the insulin page was not found) and neither plainly says insulin must not be stopped.
+
+## 2026-12-02: "give" leans against a practice only when what is given is the harm (q18 A7)
+
+- The A4 reading of "give" took "Vaccines give you fewer infections", "The flu vaccine gives you less flu" and "The HPV vaccine gives women lower cancer rates" as against vaccination, because a disease word followed.
+- `evidence._GIVES_HARM` now also stops at the words of less of it that the module already reads as a change in a result (fewer, less, lower, reduced, decreased, smaller, shorter, milder, prevents), as it already stopped at protection and immunity. No disease was added. "Vaccines give babies autism" and "Vaccines give children autism" still lean against.
