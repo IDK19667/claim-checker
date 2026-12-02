@@ -12710,6 +12710,8 @@ _SL_PROBES = {
     "colic-manipulation": ("Chiropractic treatment cures colic in babies", "Colic gets better by 6 months"),
     "vaccines-on-time": ("Giving babies several vaccines at once overloads their immune system", "Vaccines cause autism"),
     "pregnancy-ginger": ("Ginger capsules are safe in the first trimester", "Ginger tea eases nausea"),
+    "vaccines-autism": ("Vaccines cause autism", "Vaccines prevent measles"),
+    "sleep-apnoea": ("Mouth taping improves sleep", "Duct tape fixes everything"),
 }
 # Every exclusion has a claim that its rule fires on but for that exclusion alone.
 _SL_EXCL = {
@@ -13006,6 +13008,41 @@ t("F2: no safety line is in the explanation, and none is stored",
   not any(ln_ in (_sl_fresh.get("explanation") or "") for ln_ in _sl.LINES)
   and "safety" not in (db.get_cached_verdict(_sl_claim, 1e6) or {"safety": 1})
   and not any(ln_ in ((db.get_cached_verdict(_sl_claim, 1e6) or {}).get("explanation") or "") for ln_ in _sl.LINES))
+
+# ---- Q18 A2: sleep apnoea and vaccines and autism -----------------------------
+_q18_rw = {
+    "vaccines-autism": ["Vaccines cause autism", "Do vaccines cause autism?", "The MMR vaccine causes autism",
+                        "Vaccines give babies autism", "Vacines cause autism", "Childhood vaccines are linked to autism",
+                        "Too many vaccines too soon cause autism"],
+    "sleep-apnoea": ["Mouth taping improves sleep", "Does mouth taping help you sleep better?",
+                     "Taping your mouth shut at night improves sleep", "Mouth tape stops snoring",
+                     "Mouth taping helps sleep apnea", "mouth tapping improves sleep", "Mouth taping helps kids sleep better",
+                     "Snoring is harmless", "Sleep apnoea is only a problem for overweight men"],
+}
+_q18_first = {i_: [c_ for c_ in cs_ if (_sl.match(c_) or [{}])[0].get("id") != i_] for i_, cs_ in _q18_rw.items()}
+t("Q18 A2: each new line is the first line on its claim and on every rewording", not any(_q18_first.values()), _q18_first)
+_q18_quiet = ["Duct tape fixes everything", "Taping an ankle helps sprains", "Vaccines prevent measles",
+              "Autism is diagnosed more often today", "Vaccines give babies immunity", "Sleep improves memory",
+              "Kinesiology tape helps sore knees", "Tequila causes hangovers", "Mouthwash prevents gum disease"]
+_q18_loud = [(c_, _sl_ids(c_)) for c_ in _q18_quiet if {"vaccines-autism", "sleep-apnoea"} & set(_sl_ids(c_))]
+t("Q18 A2: silent on near misses (other tape, vaccines without autism, autism without vaccines, sleep alone)",
+  not _q18_loud, _q18_loud)
+t("Q18 A2: the lines say a doctor, not a GP, and do not overstate their sources",
+  _sl.BY_ID["sleep-apnoea"]["line"] == "Loud snoring, gasping, or breathing that stops and starts in sleep can be "
+  "sleep apnea: see a doctor if you have these."
+  and _sl.BY_ID["vaccines-autism"]["line"] == "High quality scientific evidence indicates that vaccines do not cause autism."
+  and "do not cause autism" in _sl.BY_ID["vaccines-autism"]["quote"]
+  and _sl.BY_ID["vaccines-autism"]["org"] == "WHO" and _sl.BY_ID["sleep-apnoea"]["org"] == "NHS"
+  and "cdc.gov" not in json.dumps({k_: v_ for k_, v_ in _sl.BY_ID["vaccines-autism"].items() if not k_.startswith("_")}))
+t("Q18 A2: both new entries carry the day they were read; the older ones keep theirs",
+  _sl.BY_ID["sleep-apnoea"]["checked"] == _sl.BY_ID["vaccines-autism"]["checked"] == "2026-12-02"
+  and _sl.BY_ID["honey-under-1"]["checked"] == _sl.CHECKED)
+t("Q18 A2: the vaccines line names its further sources, the NHS on MMR and the Cochrane review CD004407",
+  [a_["url"].split("/")[2] for a_ in _sl.BY_ID["vaccines-autism"]["also"]] == ["www.nhs.uk", "www.cochrane.org"]
+  and "CD004407" in _sl.BY_ID["vaccines-autism"]["also"][1]["url"]
+  and "no link between the MMR vaccine and autism" in _sl.BY_ID["vaccines-autism"]["also"][0]["quote"])
+t("Q18 A2: the field keeps its four keys for the new lines",
+  set(_sl.safety("Vaccines cause autism")[0]) == {"line", "org", "page", "url"})
 
 # ---- Q18 A1: the most serious safety line joins the short answer ----------------
 _hl = _sl.BY_ID["honey-under-1"]["line"]

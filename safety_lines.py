@@ -293,6 +293,14 @@ VACCINE_TIMING = _w(r"delay\w*", r"spac(?:e|es|ed|ing) (?:\w+ )?out", r"spread(?
                     r"separate(?:ly)?", r"on time", r"timing")
 GINGER = _w(r"ginger")
 VITAMIN_A_PREG = VITAMIN_A + r"|" + _w(r"multivitamins?")
+# Snoring, sleep apnoea, or taping the mouth shut for sleep ("mouth tapping"
+# is how people mistype it).
+SLEEP_APNOEA = _w(r"snor\w*", r"(?:sleep )?apn(?:o)?eas?", r"osa",
+                  r"mouth (?:tap(?:p)?(?:e|es|ed|ing))", r"tap(?:e|es|ed|ing) (?:your |my |the |their )?mouths?(?: shut)?")
+# Any vaccine word, as people type it ("vacines", "the MMR"), beside autism.
+VACCINE_ANY = _w(r"vac+in\w*", r"jabs?", r"immuni[sz]ations?", r"flu shots?", r"boosters?", r"mmrv?", r"inoculat\w*",
+                 r"shots")
+AUTISM = _w(r"autis\w*")
 
 
 # Each entry. `when`: every pattern must match; `unless`: none may; `over`:
@@ -344,6 +352,33 @@ ENTRIES = [
      "url": "https://www.nhs.uk/symptoms/diarrhoea-and-vomiting/",
      "page": "Diarrhoea and vomiting",
      "quote": "a child under 5 years has signs of dehydration, such as fewer wet nappies"},
+    {"id": "vaccines-autism", "topic": "Vaccines and autism", "rank": 1,
+     "when": [VACCINE_ANY, AUTISM],
+     "trigger": "a vaccine word together with autism",
+     "line": "High quality scientific evidence indicates that vaccines do not cause autism.",
+     "url": "https://www.who.int/news/item/11-12-2025-statement-gacvs-vaccines-autism",
+     "page": "Statement of the WHO Global Advisory Committee on Vaccine Safety (GACVS) on vaccines and autism",
+     "quote": "the available high-quality scientific evidence indicates that vaccines, including those with "
+              "thiomersal or aluminium or both, do not cause autism.",
+     "checked": "2026-12-02",
+     # Further sources, read on the same day, that say the same for the MMR vaccine.
+     "also": [{"url": "https://www.nhs.uk/vaccinations/mmr-vaccine/",
+               "page": "MMR (measles, mumps and rubella) vaccine",
+               "quote": "Research has shown there is no link between the MMR vaccine and autism."},
+              {"url": "https://www.cochrane.org/CD004407/ARI_vaccines-measles-mumps-rubella-and-varicella-children",
+               "page": "Does the measles, mumps, rubella and varicella (MMRV) vaccine protect children, and does it "
+                       "cause harmful effects?",
+               "quote": "the studies found that MMR, MMRV and MMR+V vaccines did not cause autism"}]},
+    {"id": "sleep-apnoea", "topic": "Signs of sleep apnoea", "rank": 1,
+     "when": [SLEEP_APNOEA],
+     "trigger": "snoring, sleep apnoea or apnea, or taping the mouth for sleep",
+     "line": "Loud snoring, gasping, or breathing that stops and starts in sleep can be sleep apnea: see a doctor "
+             "if you have these.",
+     "url": "https://www.nhs.uk/conditions/sleep-apnoea/",
+     "page": "Sleep apnoea",
+     "quote": "See a GP if: ... your breathing stopping and starting ... making gasping, snorting or choking "
+              "noises ... loud snoring",
+     "checked": "2026-12-02"},
     # ---- babies under 12 months ------------------------------------------------
     {"id": "honey-under-1", "topic": "Honey and babies", "rank": 1,
      "when": [HONEY, CHILD + "|" + COUGH], "unless": [ADULTS_ONLY],
@@ -887,7 +922,7 @@ def _compile(p: str) -> re.Pattern:
 
 
 for _e in ENTRIES:
-    _e["checked"] = CHECKED
+    _e.setdefault("checked", CHECKED)
     _e["org"] = org_for(_e["url"])
     _e["_when"] = [_compile(p) for p in _e["when"]]
     _e["_unless"] = [_compile(p) for p in _e.get("unless", ())]
