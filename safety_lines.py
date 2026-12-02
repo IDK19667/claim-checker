@@ -307,7 +307,8 @@ AUTISM = _w(r"autis\w*")
 # entries this one makes redundant when both fire; `rank`: 1 is the most
 # serious; `poison`: an overdose or poisoning line, which leads among lines
 # of the same rank. `url` is the page the line rests on, `page` its main heading, and
-# `quote` its own words, opened on the date in CHECKED.
+# `quote` its own words, opened on the date in CHECKED. `also`: further quotes, each with its own url and page (the
+# same page when one quote of 30 words cannot carry every condition the line keeps).
 ENTRIES = [
     # ---- danger signs that need care today -------------------------------------
     {"id": "heart-attack-signs", "topic": "Signs of a heart attack", "rank": 1,
@@ -413,11 +414,18 @@ ENTRIES = [
     {"id": "baby-water", "topic": "Water for young babies", "rank": 2,
      "when": [BABY, WATER], "unless": [SALT_WATER],
      "trigger": "a baby or infant, and water (not salt water, a water birth or waters breaking)",
-     "line": "Fully breastfed babies do not need water, and formula fed babies under 6 months may need small "
-             "sips of cooled boiled water in hot weather.",
+     "line": "Fully breastfed babies do not need water until they start solid foods, and formula fed babies under "
+             "6 months may need sips of cooled boiled water in hot weather.",
      "url": "https://www.nhs.uk/baby/weaning-and-feeding/drinks-and-cups-for-babies-and-young-children/",
      "page": "Drinks and cups for babies and young children",
-     "quote": "Fully breastfed babies do not need any water ... Formula fed babies under 6 months of age may need small sips of cooled boiled water during hot weather",
+     # Two sentences of the page, each whole: the breastfed half keeps its "until", the formula half its age and
+     # its hot weather. Together they pass the 30 word limit for one quote, so the second is a further source on
+     # the same page (q18 A2d).
+     "quote": "Fully breastfed babies do not need any water until they've started eating solid foods.",
+     "also": [{"url": "https://www.nhs.uk/baby/weaning-and-feeding/drinks-and-cups-for-babies-and-young-children/",
+               "page": "Drinks and cups for babies and young children",
+               "quote": "Formula fed babies under 6 months of age may need small sips of cooled boiled water during "
+                        "hot weather as well as their usual milk feeds."}],
      "checked": "2026-12-02"},
     {"id": "baby-vitamin-d", "topic": "Vitamin D for babies", "rank": 2,
      "when": [BABY + "|" + _w(r"breastfed", r"breast ?feed\w*", r"formula"), VITAMIN_D],

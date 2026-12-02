@@ -12909,6 +12909,7 @@ _sl_hosts = ("nhs.uk", "cdc.gov", "who.int", "medlineplus.gov", "fda.gov", "nice
 from urllib.parse import urlparse as _sl_up, quote as _sl_q  # noqa: E402
 _sl_shape = [e_["id"] for e_ in _sl.ENTRIES
              if len(e_["line"].split()) > 30 or len(e_["quote"].split()) > 30
+             or any(len(a_["quote"].split()) > 30 for a_ in e_.get("also", []))
              or "\u2014" in e_["line"] or "\u2013" in e_["line"] or " - " in e_["line"]
              or not e_["line"].endswith(".") or e_["line"].count(". ") or not e_.get("topic")
              or not e_.get("trigger") or not e_.get("checked") or not e_.get("page")
@@ -13213,9 +13214,43 @@ _a2b_need = {
     "pregnancy-sleep-side": ["on your side"],
     "pregnancy-stop-medicine": ["Do not stop taking any medicine you've been prescribed"],
 }
+# An entry's recorded words: its quote and any further quote from the same page (q18 A2d).
+def _sl_quoted(e_):
+    return " ".join([e_["quote"]] + [a_["quote"] for a_ in e_.get("also", []) if a_["url"] == e_["url"]])
 t("Q18 A2b: what each reviewed line says is in its recorded quote",
-  all(all(w_.lower() in _a2b_by[k_]["quote"].lower() for w_ in ws_) for k_, ws_ in _a2b_need.items()),
-  [(k_, w_) for k_, ws_ in _a2b_need.items() for w_ in ws_ if w_.lower() not in _a2b_by[k_]["quote"].lower()])
+  all(all(w_.lower() in _sl_quoted(_a2b_by[k_]).lower() for w_ in ws_) for k_, ws_ in _a2b_need.items()),
+  [(k_, w_) for k_, ws_ in _a2b_need.items() for w_ in ws_ if w_.lower() not in _sl_quoted(_a2b_by[k_]).lower()])
+
+# ---- Q18 A2d: a trim never drops a line's limiting condition -----------------------
+_a2d_w = re.compile(r"\b(?:\d+(?:\.\d+)?|until|unless|under|over|before|after)\b", re.I)
+# Where the line says the same limit in other words than its page, or adds a number the page cannot carry. Each is
+# listed, with why; nothing else may differ.
+_a2d_exempt = {
+    ("heart-attack-signs", "911"): "the US emergency number beside the page's UK one, for readers outside the UK",
+    ("anaphylaxis", "911"): "the US emergency number beside the page's UK one, for readers outside the UK",
+    ("baby-fever", "100"): "100.4F is the page's 38C in Fahrenheit",
+    ("honey-under-1", "under"): "the page's 'until they're over 1 year old', said the other way",
+    ("baby-cows-milk", "until"): "the page's 'from 12 months', said the other way",
+    ("baby-vitamin-d", "unless"): "the page's 'having less than 500ml', said the other way",
+    ("child-cough-cold-medicine", "over"): "'over the counter' names the medicines (the quote's 'OTC'), not a limit",
+    ("breastfeeding-medicines", "before"): "the page's 'Always check with a GP', which is a check made first",
+}
+def _a2d_in(w_, q_):
+    pat_ = r"(?<![\d.])" + re.escape(w_) + r"(?![\d])" if w_[0].isdigit() else r"\b" + re.escape(w_) + r"\b"
+    return re.search(pat_, q_, re.I) is not None
+_a2d_miss = [(e_["id"], w_) for e_ in _sl.ENTRIES for w_ in _a2d_w.findall(e_["line"])
+             if not _a2d_in(w_, _sl_quoted(e_)) and (e_["id"], w_.lower()) not in _a2d_exempt]
+t("Q18 A2d: every number and every until, unless, under, over, before or after in a line is in its recorded quote",
+  not _a2d_miss, _a2d_miss)
+t("Q18 A2d: each listed exception still holds, so the list cannot go stale",
+  all(any(w_.lower() == k_[1] for w_ in _a2d_w.findall(_sl.BY_ID[k_[0]]["line"]))
+      and not _a2d_in(k_[1], _sl_quoted(_sl.BY_ID[k_[0]])) for k_ in _a2d_exempt), _a2d_exempt)
+t("Q18 A2d: the baby water line keeps 'until they start solid foods', and both halves rest on a whole sentence of the page",
+  "until they start solid foods" in _a2b_by["baby-water"]["line"]
+  and _a2b_by["baby-water"]["quote"] == "Fully breastfed babies do not need any water until they've started eating solid foods."
+  and "..." not in _sl_quoted(_a2b_by["baby-water"])
+  and "Formula fed babies under 6 months of age" in _sl_quoted(_a2b_by["baby-water"])
+  and "during hot weather" in _sl_quoted(_a2b_by["baby-water"]))
 t("Q18 A2b: the two lines the page did not support are trimmed to it",
   _a2b_by["child-decongestant"]["line"]
   == "Not all decongestants are suitable for children: check the leaflet before giving one to a child."
@@ -13255,8 +13290,8 @@ _a1b_cases = [
     ("Babies under six months need extra water in hot weather",
      "No studies here test whether babies need extra water in hot weather.",
      "No studies here test whether babies need extra water in hot weather. NHS advice: Fully breastfed babies do "
-     "not need water, and formula fed babies under 6 months may need small sips of cooled boiled water in hot "
-     "weather."),
+     "not need water until they start solid foods, and formula fed babies under 6 months may need sips of cooled "
+     "boiled water in hot weather."),
     ("Decongestants help clear up ear infections in children",
      "Decongestants do not clear up ear infections on their own, though combined treatments may help some children.",
      "Decongestants do not clear up ear infections on their own, though combined treatments may help some children. "

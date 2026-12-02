@@ -4902,3 +4902,9 @@ What was deliberately rejected:
 
 - The A2b quotes grew past the library's 30 word limit for a quote. Each is now cut back to the page's own words that carry the line, joined by "...", 30 words or fewer; every fragment is word for word from the page as read.
 - One line could not be carried in 30 words of its source and was trimmed instead: baby-water is now "Fully breastfed babies do not need water, and formula fed babies under 6 months may need small sips of cooled boiled water in hot weather."
+
+## 2026-12-02: a quote trim never drops a line's limiting condition (q18 A2d)
+
+- The 30 word trim had cut "until they've started eating solid foods" from baby-water, and the line then told every breastfed baby's parent no water. The line keeps the condition again: "Fully breastfed babies do not need water until they start solid foods, and formula fed babies under 6 months may need sips of cooled boiled water in hot weather."
+- Its two halves rest on two whole sentences of the page, with no "..." cut: the first in `quote`, the second as an `also` quote with the same url (the library's existing field for further quotes), so each stays within 30 words.
+- A test now asks that every number and every until, unless, under, over, before or after in a line is in its recorded words. Eight places say the same limit another way (or add the US 911 beside the UK 999, or a Fahrenheit figure) and are listed in the test with the reason; a stale exception fails.
