@@ -675,7 +675,9 @@ def _trust_example():
     except (sqlite3.Error, ValueError, KeyError, TypeError, AttributeError) as e:
         app.logger.warning("Could not build the trust example: %s", e)
         return None
-    return {"claim": v["claim_text"], "verdict": v["verdict"], "tldr": v["tldr"],
+    lines = safety_lines.safety(v["claim_text"])
+    short = safety_lines.join_short(v["tldr"], lines[0]["line"]) if lines else v["tldr"]
+    return {"claim": v["claim_text"], "verdict": v["verdict"], "tldr": short,
             "checked": display.home_day(d), "checked_iso": d.isoformat(), "read": v["evidence"]["read"],
             "href": "/?q=" + quote(v["claim_text"])}
 
@@ -1086,13 +1088,17 @@ def og_image(key):
                 _base_url(), cached_at=cached["cached_at"], still_open=cached.get("still_open", ""),
                 breakdown=cached.get("breakdown"))
             short, stamp, still = page["tldr"], page["verdict"], page.get("still_open") or ""
+            # A short answer the safety line joined keeps the model's own
+            # sentence beside it, for a card too small to hold both whole.
+            plain = safety_lines.model_short(short, page["safety"][0]["line"]) if page.get("safety") else short
         except Exception as e:  # noqa: BLE001
             app.logger.warning("Card for %s fell back to the stored short answer: %s", key, type(e).__name__)
-            short = cached.get("tldr") or ""
+            short = plain = cached.get("tldr") or ""
             # The stored stamp, but never "true" without the cap having run.
             stamp = "complicated" if cached["verdict"] == "true" else cached["verdict"]
             still = cached.get("still_open") or ""
-        png = og.render_card(cached["claim_text"], stamp, short, len(cached["studies"]), receipt, still)
+        png = og.render_card(cached["claim_text"], stamp, short, len(cached["studies"]), receipt, still,
+                             plain=plain)
     else:
         # No claim (the home page, an info page, or a key with nothing saved):
         # the brand card, never a made-up claim with a verdict on it.
@@ -1660,6 +1666,11 @@ def _check_response(claim, search_query, verdict_value, tldr, explanation, cited
     # library is never hidden behind saved answers. They travel in their own
     # field and change nothing else; with no line the key is absent.
     safety = safety_lines.safety(claim)
+    # The most serious line also ends the short answer, after every rule
+    # above that reads the short answer, so it can move no stamp, cap or
+    # line. Every surface prints this field, so they all show it.
+    if safety:
+        tldr = safety_lines.join_short(tldr, safety[0]["line"])
     response = {
         "claim": claim,
         # What the reader typed, present only when the answer is to other

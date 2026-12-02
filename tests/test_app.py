@@ -23,6 +23,14 @@ import dotenv  # noqa: E402
 dotenv.load_dotenv = lambda *a, **k: None  # keep the developer's .env out of the tests
 
 import app as appmod  # noqa: E402
+import safety_lines as _sl_top  # noqa: E402
+
+
+def _joined(resp, short):
+    """`short` as a response shows it: with the first safety line after it
+    when one fires on the response's claim (Q18 A1)."""
+    lines = _sl_top.safety(resp.get("claim") or "")
+    return _sl_top.join_short(short, lines[0]["line"]) if lines else short
 # Most tests change the database between two home visits; the 60 second
 # copy of the home lists is tested on its own (HOME LISTS, near the end).
 appmod.HOME_LIST_SECONDS = 0
@@ -284,14 +292,14 @@ r = P("Apple cider vinegar cures diabetes"); d = r.get_json()
 t("happy path 200", r.status_code == 200, d)
 t("  cited mapping", [s["pmid"] for s in d["studies"] if s["cited_in_verdict"]] == ["P1", "P3"])
 t("  tldr, share_url, pubmed_url, study detail fields",
-  d["tldr"] == "Short take." and d["share_url"].endswith("/?q=Apple%20cider%20vinegar%20cures%20diabetes")
+  d["tldr"] == _joined(d, "Short take.") and d["tldr"] != "Short take." and d["share_url"].endswith("/?q=Apple%20cider%20vinegar%20cures%20diabetes")
   and "pubmed.ncbi" in d["pubmed_url"] and d["studies"][0]["authors"] == ["A B"] and d["studies"][0]["abstract"] == "a"
   and d["search_broadened"] is False, d)
 t("  not cached, 2 calls", d["cached"] is False and fg.models.calls == 2)
 
 # ---- cache hit from another IP, no calls, no limiter use ---------------------
 r = P("  apple CIDER vinegar cures diabetes.  ", ip="2.2.2.2"); d = r.get_json()
-t("cache hit from other ip", r.status_code == 200 and d["cached"] is True and d["tldr"] == "Short take." and fg.models.calls == 2)
+t("cache hit from other ip", r.status_code == 200 and d["cached"] is True and d["tldr"] == _joined(d, "Short take.") and fg.models.calls == 2)
 logs = db.recent_checks()
 t("both checks logged, cached flag set", len(logs) == 2 and logs[0]["cached"] == 1 and logs[1]["cached"] == 0)
 with db.get_conn() as conn:
@@ -1957,7 +1965,7 @@ _vd = P("Vitamin D supplements in winter cut colds", ip="9.9.9.9").get_json()
 t("the breakdown rides on the verdict call: one search, one verdict, one faithfulness read",
   fg.models.calls - _before == 3, fg.models.calls - _before)
 t("  the takeaway is held to the same rule as the breakdown",
-  _vd["tldr"] == "Vitamin D slightly lowers the risk of colds.", _vd["tldr"])
+  _vd["tldr"] == _joined(_vd, "Vitamin D slightly lowers the risk of colds."), _vd["tldr"])
 t("  the breakdown is in the API payload, gated",
   _vd["breakdown"]["rests_on"] == 2 and len(_vd["breakdown"]["evidence"]) == 3
   and "47%" not in json.dumps(_vd["breakdown"]), _vd["breakdown"])
@@ -4472,7 +4480,7 @@ t("  the real check is the saved one, linked as a result page",
 _ex_row = db.get_cached_by_key(db.normalize_claim(appmod.EXAMPLE_CLAIM))
 t("  its claim, verdict, short answer, date and count are the saved row's, not a frozen file's",
   _ex and _ex["claim"] == _ex_row["claim_text"] and _ex["verdict"] == "complicated"
-  and _ex["tldr"] == _ex_row["tldr"] and _ex["read"] == 3
+  and _ex["tldr"] == _joined(_ex, _ex_row["tldr"]) and _ex["read"] == 3
   and _ex["checked"] == (lambda d: f"{d.day} {d.strftime('%B %Y')}")(
       appmod.datetime.fromisoformat(_ex_row["cached_at"]).astimezone(__import__("zoneinfo").ZoneInfo("America/Los_Angeles")))
   and "check.json" not in _inspect.getsource(appmod._trust_example), _ex)
@@ -4521,7 +4529,7 @@ t("  the proof and the Latest list show the same verdict, through the same listi
   _ex2 and _ex2["verdict"] == "insufficient" and _ex2_proof and _ex2_latest
   and _ex2_proof.group(1) == appmod.VERDICT_LABELS["insufficient"]
   and f'<span class="entry-verdict">{appmod.VERDICT_LABELS["insufficient"]}</span>' in _ex2_latest[0]
-  and _ex2["tldr"] == verdict.UNTESTED_TLDR, (_ex2, _ex2_proof and _ex2_proof.group(1), _ex2_latest))
+  and _ex2["tldr"] == _joined(_ex2, verdict.UNTESTED_TLDR), (_ex2, _ex2_proof and _ex2_proof.group(1), _ex2_latest))
 # Missing or incomplete, the section renders without it.
 db.put_cached_verdict(appmod.EXAMPLE_CLAIM, "apple cider vinegar AND diabetes mellitus", "complicated",
                       "x", [], [], tldr="A short answer.", still_open="Open.")
@@ -6493,7 +6501,7 @@ fg.models.script = [Resp("statins AND heart attack"),
 _st = P("People who have had a heart attack can safely stop taking statins", ip="7.7.7.41").get_json()
 _st_cached = db.get_cached_verdict("People who have had a heart attack can safely stop taking statins", 24)
 t("  through /api/check the stamp is false, with the guidance and doctor sentence, and it is cached so",
-  _st.get("verdict") == "false" and _st.get("tldr") == f"{_FG_LINE} {_FG_DOC}" and _st.get("still_open")
+  _st.get("verdict") == "false" and _st.get("tldr") == _joined(_st, f"{_FG_LINE} {_FG_DOC}") and _st.get("still_open")
   and _st_cached and _st_cached["verdict"] == "false", _st)
 t("  with no dash anywhere in what the reader sees", not re.search("[\u2013\u2014]", json.dumps(_st, ensure_ascii=False)))
 verdict.guideline_view = lambda claim: None
@@ -6620,7 +6628,7 @@ fg.models.script = [Resp("alcohol AND pregnancy"),
                                         "some risk (Study 2)."))]
 _alc = P(_ALC, ip="7.7.7.51").get_json()
 t("  through a real check the alcohol claim is false, with the doctor line and a still_open",
-  _alc.get("verdict") == "false" and _alc.get("tldr") == f"{_ALC_LINE} {_PD}" and _alc.get("still_open")
+  _alc.get("verdict") == "false" and _alc.get("tldr") == _joined(_alc, f"{_ALC_LINE} {_PD}") and _alc.get("still_open")
   and not re.search("[–—]", json.dumps(_alc, ensure_ascii=False)), _alc)
 verdict.guideline_view = lambda claim: None
 
@@ -9118,7 +9126,7 @@ _or_put(_cl, "Mixed.", "Doses vary.")
 fg.models.calls = 0; fg.models.script = []
 _d = P(_cl, ip="9.9.9.1").get_json()
 t("old rows: a row with both lines is still a cache hit, with no model call",
-  _d.get("cached") is True and fg.models.calls == 0 and _d["tldr"] == "Mixed." and _d["still_open"] == "Doses vary.", _d)
+  _d.get("cached") is True and fg.models.calls == 0 and _d["tldr"] == _joined(_d, "Mixed.") and _d["still_open"] == "Doses vary.", _d)
 _pg = c.get("/?q=" + urllib.parse.quote(_cl)).get_data(as_text=True)
 t("  and its shared link still renders the verdict with both lines",
   'id="server-result"' in _pg and "Mixed." in _pg and "Doses vary." in _pg)
@@ -9135,7 +9143,7 @@ for _i, (_lbl, _tl, _so) in enumerate(_OR_CASES):
     _d = P(_cl, ip=f"9.7.{_i}.1").get_json()
     t(f"old rows: /api/check with {_lbl} runs the check again, never serving the row",
       _d.get("cached") is False and fg.models.calls >= 2
-      and _d.get("tldr") == "Fresh short answer." and _d.get("still_open") == "Fresh open line.", _d)
+      and _d.get("tldr") == _joined(_d, "Fresh short answer.") and _d.get("still_open") == "Fresh open line.", _d)
     t("  and the saved row is replaced by the whole answer",
       _or_row(_cl) == ("Fresh short answer.", "Fresh open line."), _or_row(_cl))
     # The streaming check, the path the page itself uses.
@@ -9146,7 +9154,7 @@ for _i, (_lbl, _tl, _so) in enumerate(_OR_CASES):
     _done = [e for e in _evs if e.get("stage") == "done"]
     t(f"old rows: the streaming check with {_lbl} runs again (it searches) and ends with both lines",
       _done and any(e.get("stage") == "search" for e in _evs) and _done[0]["result"]["cached"] is False
-      and _done[0]["result"]["tldr"] == "Fresh short answer."
+      and _done[0]["result"]["tldr"] == _joined(_done[0]["result"], "Fresh short answer.")
       and _done[0]["result"]["still_open"] == "Fresh open line.", _evs[-1:])
     # The shared link, GET /?q=: no verdict is rendered from the row; the page
     # arrives without one and the browser runs the check (app.js, deep links).
@@ -9392,7 +9400,7 @@ for _i, (_lbl, _so) in enumerate((("no still-open line", ""), ("a still-open lin
     fg.models.script = [Resp("(honey) AND (cough)"), Resp(VJ("complicated", [1], tldr="Fresh short answer."))]
     _fr = P(_cl, ip=f"9.7.{_i}.1")
     t(f"  and a check of the claim runs again and replaces it",
-      _fr.status_code == 200 and _fr.get_json()["cached"] is False and _fr.get_json()["tldr"] == "Fresh short answer."
+      _fr.status_code == 200 and _fr.get_json()["cached"] is False and _fr.get_json()["tldr"] == _joined(_fr.get_json(), "Fresh short answer.")
       and db.get_cached_verdict(_cl, 24)["tldr"] == "Fresh short answer.", _fr.get_json())
 pubmed.search_and_fetch = _fr_search
 
@@ -10617,7 +10625,7 @@ for _g2_c, _g2_label in ((_G2_CASES[1][0], "a pregnancy claim that says safe, se
     _g2_says = [x[2] for x in _G2_CASES if x[0] == _g2_c][0]
     t("G2: " + _g2_label + ": Not enough evidence, the guidance sentence after the untested takeaway, no guidance line",
       _g2_s["verdict"] == "insufficient" and _g2_s["evidence_line"] != verdict.GUIDANCE_LINE
-      and _g2_s["tldr"] == verdict.UNTESTED_TLDR + " " + verdict.GUIDELINE_LEAD + _g2_says
+      and _g2_s["tldr"] == _joined(_g2_s, verdict.UNTESTED_TLDR + " " + verdict.GUIDELINE_LEAD + _g2_says)
       and not verdict.from_guidance(_g2_s["tldr"], _g2_c), (_g2_s["verdict"], _g2_s["tldr"], _g2_s["evidence_line"]))
 t("G2: for each case a fresh check with nothing cited and the saved answer with everything set aside give the same stamp",
   all(_s["verdict"] == _f["verdict"] for _s, _f in _g2.values())
@@ -10646,7 +10654,8 @@ for _g2_c, _g2_v, _g2_says, _g2_doc, _g2_st in _G2_CASES:
         _g2_p = appmod._check_response(_g2_c, _g2_row.get("search_query") or "", _g2_row["verdict"], _g2_row["tldr"],
                                        _g2_row["explanation"], _g2_row["cited_studies"], _g2_row["studies"], "http://x",
                                        still_open=_g2_row.get("still_open") or "")
-    _g2b[_g2_c] = (_g2_l["verdict"], _g2_s["verdict"], _g2_p["verdict"], _g2_l["tldr"] == _g2_p["tldr"])
+    _g2b[_g2_c] = (_g2_l["verdict"], _g2_s["verdict"], _g2_p["verdict"],
+                    _joined({"claim": _g2_c}, _g2_l["tldr"]) == _g2_p["tldr"])
     with db.get_conn() as _conn:
         _conn.execute("DELETE FROM verdict_cache WHERE claim_key = ?", (db.normalize_claim(_g2_c),))
 t("G2b: for each case the stamp in the lists (recent, type-ahead) equals the stamp on the page",
@@ -10943,7 +10952,7 @@ _shell3_set = set(re.findall(r'"([^"]+)"', _shell3))
 t("the service worker's SHELL is what the home page needs to paint offline (the page, its stylesheet, its two scripts, "
   "its four faces) and nothing else: other pages, style.css, icons and the 3D files are kept when first used",
   _shell3_set == _paint3 and len(_paint3) == 8 and "three-r128" not in _shell3 and "wood" not in _shell3
-  and 'const CACHE = "evident-v136";' in _sw3, (sorted(_shell3_set ^ _paint3)))
+  and 'const CACHE = "evident-v137";' in _sw3, (sorted(_shell3_set ^ _paint3)))
 t("the service worker gives the home page a 2.5 s time limit when a copy is kept, and a first visit waits for the network",
   "const SHELL_WAIT_MS = 2500;" in _sw3 and "if (!kept) return net" in _sw3 and "event.waitUntil(net" in _sw3
   and 'cache.put("/", res.clone())' in _sw3)
@@ -12961,11 +12970,14 @@ for _sl_v in ("true", "false", "complicated", "insufficient"):
     finally:
         _sl.safety = _sl_real_safety
     _sl_on = appmod._check_response(*_sl_args, still_open="Open.")
-    if ("safety" in _sl_off or {k_: v_ for k_, v_ in _sl_on.items() if k_ != "safety"} != _sl_off
+    if ("safety" in _sl_off
+            or {k_: v_ for k_, v_ in _sl_on.items() if k_ not in ("safety", "tldr")}
+            != {k_: v_ for k_, v_ in _sl_off.items() if k_ != "tldr"}
+            or _sl_on["tldr"] != _sl_off["tldr"] + " " + _sl.safety(_sl_fc)[0]["line"]
             or _sl_on.get("safety") != _sl.safety(_sl_fc) or _sl_on["explanation"] != "Because."):
         _sl_diff.append(_sl_v)
-t("F2: on all four stamps the library adds only the safety field: explanation, stamp, short answer, citations stay",
-  not _sl_diff, _sl_diff)
+t("F2: on all four stamps the library adds the safety field and its first line after the short answer; "
+  "explanation, stamp, citations stay", not _sl_diff, _sl_diff)
 t("F2: an answer no rule fires on carries no safety key at all",
   "safety" not in appmod._check_response("Exercise lowers the risk of depression", "exercise AND depression",
                                          "true", "S.", "E.", ["SL1"], [dict(s_) for s_ in _sl_st], "http://x"))
@@ -12994,6 +13006,72 @@ t("F2: no safety line is in the explanation, and none is stored",
   not any(ln_ in (_sl_fresh.get("explanation") or "") for ln_ in _sl.LINES)
   and "safety" not in (db.get_cached_verdict(_sl_claim, 1e6) or {"safety": 1})
   and not any(ln_ in ((db.get_cached_verdict(_sl_claim, 1e6) or {}).get("explanation") or "") for ln_ in _sl.LINES))
+
+# ---- Q18 A1: the most serious safety line joins the short answer ----------------
+_hl = _sl.BY_ID["honey-under-1"]["line"]
+_hst = [_study("HN1", "Honey for acute cough in children", abstract="Honey eased cough frequency.",
+               types=["Randomized Controlled Trial"])]
+_hargs = ("Honey soothes a cough", "honey AND cough", "complicated",
+          "Honey helps soothe a cough, but the certainty of that evidence is low.", "Because.", ["HN1"])
+_hr = appmod._check_response(*_hargs, [dict(s_) for s_ in _hst], "http://x", still_open="Open.")
+t("Q18 A1: a honey and cough answer ends its short answer with the under 1 line, and keeps it in the field",
+  _hr["tldr"] == "Honey helps soothe a cough, but the certainty of that evidence is low. " + _hl
+  and _hr["safety"][0]["line"] == _hl and _hr["verdict"] == "complicated" and _hr["still_open"] == "Open.", _hr["tldr"])
+_hn = appmod._check_response("Honey is sweeter than sugar", "honey AND sugar", "true", "Honey tastes sweeter.",
+                             "Because.", ["HN1"], [dict(s_) for s_ in _hst], "http://x")
+t("Q18 A1: a near miss gets no line and its short answer stays word for word",
+  "safety" not in _hn and not _hn["tldr"].endswith(_hl), _hn["tldr"])
+t("Q18 A1: a short answer that already says the line, word for word or in its plain words, is not given it twice",
+  _sl.join_short("Honey helps. Do not give honey to babies under 1 year old.", _hl).count("honey to babies") == 1
+  and _sl.join_short("Honey helps adults; do not give honey to a baby under one year old.", _hl)
+  == "Honey helps adults; do not give honey to a baby under one year old."
+  and _sl.join_short("Honey helps adults", _hl) == "Honey helps adults. " + _hl
+  and _sl.join_short("", _hl) == "" and _sl.join_short("Honey helps adults.", "") == "Honey helps adults.")
+t("Q18 A1: the model's own sentence can be read back from a joined short answer, and from no other",
+  _sl.model_short("Honey helps. " + _hl, _hl) == "Honey helps."
+  and _sl.model_short("Honey helps.", _hl) == "Honey helps.")
+_hst2 = [dict(s_) for s_ in _hst]
+db.put_cached_verdict("Honey soothes a cough", "honey AND cough", "complicated", "Because.", ["HN1"], _hst2,
+                      tldr=_hargs[3], still_open="More trials are needed.")
+_hh = c.get("/?q=" + _sl_q("Honey soothes a cough")).data.decode()
+_hm = re.search(r'<p class="t" id="tldr">(.*?)</p>', _hh, re.S)
+_hj = re.findall(r'<script type="application/ld\+json"[^>]*>(.*?)</script>', _hh, re.S)
+t("Q18 A1: the server-rendered page prints the joined short answer in the same element, and stores none of it",
+  bool(_hm) and _hm.group(1).strip() == _hargs[3] + " " + _hl.replace("'", "&#39;")
+  and (db.get_cached_verdict("Honey soothes a cough", 1e6) or {}).get("tldr") == _hargs[3],
+  _hm.group(1) if _hm else None)
+t("Q18 A1: the ClaimReview markup and the link preview description carry the joined short answer",
+  any(_hl in j_ for j_ in _hj) and re.search(r'<meta name="description" content="[^"]*babies under 1 year old', _hh),
+  [j_[:80] for j_ in _hj])
+_hdash = [ch_ for ch_ in "\u2014\u2013" if ch_ in _hr["tldr"]]
+t("Q18 A1: the joined short answer carries no dash", not _hdash)
+# The link preview card: a joined short answer that cannot fit whole on two lines keeps the model's sentence.
+_og_seen = []
+_og_real = og._render
+og._render = lambda *a_, **k_: (_og_seen.append(a_), b"")[1]
+try:
+    og.render_card("Honey soothes a cough", "complicated", "Short. " + _hl, 3, None, "Open.", plain="Short.")
+    _long_model = "Honey " + "helps a lot with every kind of cough in adults and older children " * 2 + "it seems."
+    og.render_card("Honey soothes a cough", "complicated", _long_model + " " + _hl, 3, None, "Open.",
+                   plain=_long_model)
+finally:
+    og._render = _og_real
+t("Q18 A1: the card is handed the joined short answer and the model's own sentence",
+  len(_og_seen) == 2 and _og_seen[0][2] == "Short. " + _hl and _og_seen[0][6] == "Short.", _og_seen[:1])
+from PIL import Image as _HImage, ImageDraw as _HDraw  # noqa: E402
+_hd = _HDraw.Draw(_HImage.new("RGB", (10, 10)))
+t("Q18 A1: on the card a joined answer fits whole or falls back to the model's sentence, never cut mid sentence",
+  og._whole(_hd, "Short. " + _hl, og._body(27), og.W - 128, 2)
+  and not og._whole(_hd, _long_model + " " + _hl, og._body(27), og.W - 128, 2)
+  and og._render("Honey soothes a cough", "complicated", _long_model + " " + _hl, 3, None, "Open.", _long_model)
+  == og._render("Honey soothes a cough", "complicated", _long_model, 3, None, "Open.", ""))
+_hpng = c.get("/og/" + _sl_q(db.normalize_claim("Honey soothes a cough"), safe="") + ".png")
+t("Q18 A1: the card for a joined answer still renders", _hpng.status_code == 200 and _hpng.data[:4] == b"\x89PNG")
+_hjs = (ROOT / "static" / "app.js").read_text()
+t("Q18 A1: the shared text and the page print the response's short answer; the shared image keeps the "
+  "model's sentence when both do not fit",
+  "${end((r.tldr || r.explanation || \"\").trim())}" in _hjs and '$("tldr").textContent = data.tldr || "";' in _hjs
+  and "r.tldr.slice(0, -safe.length - 1)" in _hjs)
 
 t("no response in this run ever carried a study both cited in the answer and off topic",
   _PAYLOADS and not [p_["pmid"] for p_ in _PAYLOADS if p_["cited_in_verdict"] and p_["off_topic"]],
@@ -16171,7 +16249,7 @@ t("Q12 chips: with no saved curated answer left to offer, curated claims in list
 _q12_js = (ROOT / "static" / "app.js").read_text()
 t("Q12 chips: app.js keeps chips the server sent and falls back to EXAMPLES only when there are none",
   'if (!$("chips").querySelector(".chip")) $("chips").innerHTML = EXAMPLES.slice(0, 3)' in _q12_js)
-t("Q12: the service worker cache was raised for the changed shell", 'const CACHE = "evident-v136";' in (ROOT / "static" / "sw.js").read_text())
+t("Q12: the service worker cache was raised for the changed shell", 'const CACHE = "evident-v137";' in (ROOT / "static" / "sw.js").read_text())
 # Round 2: the sitemap names a curated claim in the list's own wording, once, even when the save was a variant.
 _q12_var = "melatonin   HELPS you fall asleep."
 with db.get_conn() as _q12c:

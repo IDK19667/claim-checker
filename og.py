@@ -158,9 +158,14 @@ def strongest_cited(studies: list[dict], cited: list[str]) -> tuple[str, str, st
     return label, str(best.get("year") or ""), str(best.get("title") or "")
 
 
+def _whole(draw, text: str, font, max_width: int, max_lines: int) -> bool:
+    """Whether `text` fits in `max_lines` lines without being cut."""
+    return " ".join(_wrap(draw, text, font, max_width, max_lines)) == " ".join(text.split())
+
+
 @lru_cache(maxsize=256)
 def _render(claim: str, verdict: str, tldr: str, study_count: int, receipt: tuple | None,
-            still_open: str = "") -> bytes:
+            still_open: str = "", plain: str = "") -> bytes:
     im = Image.new("RGB", (W, H), PAPER)
     d = ImageDraw.Draw(im)
     pad = 64
@@ -212,6 +217,11 @@ def _render(claim: str, verdict: str, tldr: str, study_count: int, receipt: tupl
     y = field_h + 30
     if tldr:
         body = _body(27)
+        # A short answer with a safety line after it is never cut mid
+        # sentence: if both do not fit whole, the card keeps the model's
+        # sentence alone and the page still shows both.
+        if plain and plain != tldr and not _whole(d, tldr, body, W - pad * 2, 2):
+            tldr = plain
         for line in _wrap(d, tldr, body, W - pad * 2, 2):
             d.text((pad, y), line, font=body, fill=INK)
             y += 37
@@ -279,5 +289,6 @@ def render_brand() -> bytes:
 
 
 def render_card(claim: str, verdict: str, tldr: str, study_count: int, receipt: tuple | None = None,
-                still_open: str = "") -> bytes:
-    return _render(claim, verdict, tldr or "", study_count, tuple(receipt) if receipt else None, still_open or "")
+                still_open: str = "", plain: str = "") -> bytes:
+    return _render(claim, verdict, tldr or "", study_count, tuple(receipt) if receipt else None, still_open or "",
+                   plain or "")

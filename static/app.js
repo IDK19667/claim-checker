@@ -1515,7 +1515,14 @@ async function renderShareCard(r) {
   y = nightH + 52;
   if (r.tldr) {
     ctx.font = `400 32px ${BODY}`; ctx.fillStyle = CARD.ink;
-    for (const line of wrapLines(ctx, r.tldr, S - pad * 2, 3)) { ctx.fillText(line, pad, y); y += 44; }
+    // A short answer with a safety line after it is never cut mid sentence:
+    // if both do not fit whole, the card keeps the model's sentence alone.
+    const safe = r.safety && r.safety[0] && r.safety[0].line;
+    let short = wrapLines(ctx, r.tldr, S - pad * 2, 3);
+    if (safe && r.tldr.endsWith(" " + safe) && short.join(" ") !== r.tldr.split(/\s+/).join(" ")) {
+      short = wrapLines(ctx, r.tldr.slice(0, -safe.length - 1).trim(), S - pad * 2, 3);
+    }
+    for (const line of short) { ctx.fillText(line, pad, y); y += 44; }
   }
   if (r.still_open && y < S - 250) {
     y += 14;

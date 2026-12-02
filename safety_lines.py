@@ -932,6 +932,54 @@ def lines_for(claim: str) -> list[str]:
     return [e["line"] for e in match(claim)]
 
 
+# ---- The most serious line joins the short answer ---------------------------
+# The page shows the short answer first and big; a caution in the `safety`
+# field alone was never rendered. So the first line also ends the short
+# answer, on the way out (app._check_response), unless the short answer
+# already says it: the line word for word, or every word of it that carries
+# meaning, after lower case, plurals and number words are folded. Nothing is
+# stored, so a saved answer gets it too.
+_NUMBER_WORDS = {"one": "1", "two": "2", "three": "3", "four": "4", "five": "5", "six": "6",
+                 "seven": "7", "eight": "8", "nine": "9", "ten": "10", "twelve": "12"}
+_LIGHT = frozenset("a an the to of in on at for and or if is are be can it its this that these with "
+                   "your you they them their as by from".split())
+
+
+def _plain_words(text: str) -> list[str]:
+    words = re.findall(r"[a-z0-9]+", normalise(text))
+    words = [_NUMBER_WORDS.get(w, w) for w in words]
+    return [w[:-3] + "y" if w.endswith("ies") and len(w) > 4
+            else w[:-1] if w.endswith("s") and not w.endswith("ss") and len(w) > 3 else w for w in words]
+
+
+def said_already(short: str, line: str) -> bool:
+    """Whether `short` already says `line`: the line's words in order, or
+    every word of it that carries meaning, anywhere in `short`."""
+    s, ln = _plain_words(short), _plain_words(line)
+    if not ln:
+        return True
+    if f" {' '.join(ln)} " in f" {' '.join(s)} ":
+        return True
+    heavy = [w for w in ln if w not in _LIGHT]
+    return bool(heavy) and set(heavy) <= set(s)
+
+
+def join_short(short: str, line: str) -> str:
+    """The short answer with `line` after it, or as it was when it is empty
+    or already says the line."""
+    short = (short or "").strip()
+    if not short or not line or said_already(short, line):
+        return short
+    return f"{short if short[-1] in '.!?' else short + '.'} {line}"
+
+
+def model_short(joined: str, line: str) -> str:
+    """The short answer without a line join_short added, for a surface that
+    cannot hold both whole (the link preview card)."""
+    joined = joined or ""
+    return joined[:-len(line) - 1].rstrip() if line and joined.endswith(" " + line) else joined
+
+
 def safety(claim: str) -> list[dict]:
     """
     The response's `safety` field: 1 or 2 items, most serious first, each
