@@ -774,21 +774,16 @@ CURATED_CLAIMS = (
     "Magnesium helps you sleep",
     "Vitamin D boosts your immune system",
     "You need to drink 8 glasses of water a day",
-    "Fish oil is good for your heart",
     "Probiotics improve gut health",
     "Ashwagandha reduces stress",
     "Collagen supplements improve skin",
     "Melatonin helps you fall asleep",
     "Taking a multivitamin keeps you healthy",
-    "Turmeric reduces inflammation",
     "Seed oils are bad for you",
     "Intermittent fasting boosts your metabolism",
     "Cold plunges reduce inflammation",
     "Biotin makes your hair grow",
-    "Zinc shortens a cold",
     "Raw milk is healthier than pasteurized milk",
-    "Honey soothes a cough",
-    "Mouth taping improves sleep",
     "Vitamin B12 gives you more energy",
     "Creatine improves brain function",
     "The carnivore diet is healthy",
@@ -836,6 +831,11 @@ CURATED_CLAIMS = (
 HIDDEN_CLAIMS = (
     "Elderberry helps fight the flu",
     "Olive oil shots are good for you",
+    "Fish oil is good for your heart",
+    "Turmeric reduces inflammation",
+    "Zinc shortens a cold",
+    "Honey soothes a cough",
+    "Mouth taping improves sleep",
 )
 
 

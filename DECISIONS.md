@@ -42,6 +42,10 @@ left of its limit (Gemini `http_options.timeout`; Anthropic `timeout` with
 made, so an abandoned thread ends by itself. At most `MAX_ABANDONED` (24) may
 be alive at once; past that a new call fails at once with the same text.
 
+## 2026-12-01: Five reviewed claims are off the curated list
+
+The owner's standing rule: "if a saved answer disagrees with the authorities, or is more confident than they are, or could lead someone to harm, take that claim off my curated list (sitemap, Latest checks, example chips, type-ahead, trending). Do not hand-edit any answer." Five claims moved from `display.CURATED_CLAIMS` and `EXAMPLES` in `static/app.js` into `display.HIDDEN_CLAIMS`: "Fish oil is good for your heart" (more confident than NCCIH), "Turmeric reduces inflammation" (disagrees with NCCIH and is more confident), "Zinc shortens a cold" (more confident than Cochrane and NCCIH), "Honey soothes a cough" (the short answer gives no age limit; the NHS says not for babies under 1), "Mouth taping improves sleep" (the short answer suggests it might help sleep apnea). The curated list is now 51 claims and the hidden list 7. No saved answer was edited: the answers stay in the store, only the lists changed, and each claim is still checkable when typed or opened by link (its page is noindex). Adding a claim to this rule is one line in each of the two lists and one in `HIDDEN_CLAIMS`.
+
 ## 2026-11-29: The two removed claims are hidden from type-ahead and trending too
 
 The owner: hide "Elderberry helps fight the flu" and "Olive oil shots are good for you" from type-ahead and trending, and leave them checkable if typed. `display.HIDDEN_CLAIMS` holds the two. `app._public_claims`, the one screen every public list passes (type-ahead, trending, home Latest checks, the 404 page, llms.txt), drops a saved claim when `db.normalize_claim(saved)` equals the normalized form of a listed one. The rule is exact on purpose: no word or topic matching, so a differently worded claim about elderberry still appears. Typing a claim, `/?q=`, a share link and `/api/check` are untouched and answer as before.
