@@ -1017,6 +1017,43 @@ def settled_false(claim: str) -> dict | None:
     return None
 
 
+# The firm label is for the plain claim only: the settling source rejects
+# exactly the harm its entry names, nothing narrower or wider. An entry
+# marked settles="false" still joins its line and the settled still open
+# line still shows, but the label word falls back to "Likely false" when the
+# claim hedges or names a subgroup ("some children", "in rare cases"), names
+# a medicine (a second exposure), names a second condition besides the one
+# the entry settles, or names pregnancy (no source on record speaks to it).
+_FIRM_HEDGE = _w(r"some", r"certain", r"rare", r"rarely", r"sometimes", r"a few", r"in rare cases",
+                 r"in (?:children|kids|babies|people|those) with", r"susceptible", r"can", r"may", r"might",
+                 r"could")
+_FIRM_CONDITION = re.compile(SERIOUS + "|" + _w(r"allerg\w*", r"asthma", r"adhd", r"sids", r"eczema"))
+_VACCINE_NAMED = re.compile(r"\s+(?:vac+in\w*|jabs?|shots?|boosters?)\b")  # "covid vaccines": a vaccine's name
+_FIRM_PREGNANT = re.compile(PREGNANT + "|" + _w(r"prenatal", r"antenatal", r"unborn", r"womb"))
+
+
+def plain_claim(claim: str, entry: dict) -> bool:
+    """Whether `claim` is exactly the harm `entry` settles, with none of the
+    words above."""
+    text = normalise(claim)
+    if re.search(_FIRM_HEDGE, text) or re.search(MEDICINE, text) or re.search(NAMED_MEDICINE, text) \
+            or _FIRM_PREGNANT.search(text):
+        return False
+    own = entry.get("_when") or []
+    for m in _FIRM_CONDITION.finditer(text):
+        if _VACCINE_NAMED.match(text, m.end()) or any(p.fullmatch(m.group(0)) for p in own):
+            continue
+        return False
+    return True
+
+
+def firm_false(claim: str) -> dict | None:
+    """The settling entry for `claim` when the claim is the plain harm it
+    settles (plain_claim), else None."""
+    e = settled_false(claim)
+    return e if e and plain_claim(claim, e) else None
+
+
 def lines_for(claim: str) -> list[str]:
     return [e["line"] for e in match(claim)]
 

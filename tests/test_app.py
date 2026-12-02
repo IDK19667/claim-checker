@@ -18141,6 +18141,41 @@ t("Q18 B3: the claims against the practice are still not denials",
 t("Q18 B3: known over-reading, the safe direction: a negation inside a clause about another thing reads as a denial",
   evidence.denies_harm("Vaccines that are not tested cause autism"))
 
+# ---- Q18 B4: the firm "False" only for the plain claim the source settles ---------------
+_b4_firm = ("Vaccines cause autism", "The MMR vaccine causes autism", "Vaccines give babies autism",
+            "Childhood vaccines are linked to autism", "Too many vaccines too soon cause autism",
+            "Do vaccines cause autism?")
+_b4_likely = ("Vaccines can cause autism in some children", "Vaccines cause autism in rare cases",
+              "Vaccines cause autism in children with mitochondrial disorders", "Tylenol after vaccines causes autism",
+              "Vaccines cause autism and allergies", "Vaccines cause autism and asthma",
+              "Covid vaccines in pregnancy cause autism", "The flu shot in pregnancy causes autism",
+              "Vaccines are unlikely to cause autism", "Vaccines do not cause autism")
+_b4_asis = ("The MMR jab causes autism", "MMR causes autism", "Baby shots cause autism",
+            "Vaccines increase the risk of autism", "Autism rates rose because of vaccines")
+t("Q18 B4: under a false verdict the plain claims show \"False\"",
+  all(_s4(c_, "false")["label"] == "False" for c_ in _b4_firm), [(c_, _s4(c_, "false")["label"]) for c_ in _b4_firm])
+t("Q18 B4: a hedge, a subgroup, a medicine, a second condition, pregnancy or a denial falls back to \"Likely false\"",
+  all(_s4(c_, "false")["label"] == "Likely false" for c_ in _b4_likely),
+  [(c_, _s4(c_, "false")["label"]) for c_ in _b4_likely if _s4(c_, "false")["label"] != "Likely false"])
+_b4_who = "The World Health Organization says vaccines do not cause autism."
+t("Q18 B4: the WHO line and the settled still open line stay on the hedged claims that are against vaccination",
+  all(_b4_who in _s4(c_, "false")["tldr"] and _s4(c_, "false")["still_open"] == appmod.SETTLED_STILL_OPEN
+      for c_ in ("Vaccines can cause autism in some children", "Vaccines cause autism in rare cases",
+                 "Tylenol after vaccines causes autism", "Vaccines cause autism and allergies",
+                 "Covid vaccines in pregnancy cause autism")))
+t("Q18 B4: pinned as on main, a known limit: no firm label and no settled line where protective_practice does not "
+  "read the claim as against vaccination",
+  all(_s4(c_, "false")["label"] == "Likely false" and _s4(c_, "false")["still_open"] == _s4_open for c_ in _b4_asis)
+  and all(not (evidence.protective_practice(c_) or {}).get("against") for c_ in _b4_asis))
+import safety_lines as _b4_sl  # noqa: E402
+_b4_pc = _b4_sl.plain_claim
+_b4_entry = {"_when": [re.compile(r"\bgout\b")]}
+t("Q18 B4: the rule is general, for any entry marked to settle: its own condition is not a second one",
+  _b4_pc("beer causes gout", _b4_entry) and not _b4_pc("beer causes gout and cancer", _b4_entry)
+  and not _b4_pc("beer may cause gout", _b4_entry) and not _b4_pc("beer in pregnancy causes gout", _b4_entry)
+  and "firm_false(claim)" in _inspect.getsource(appmod.shown_label)
+  and "settled_false" not in _inspect.getsource(appmod.shown_label))
+
 t("no test opened a network connection or looked a host up", not NET_TRIES, NET_TRIES[:5])
 print(f"\n{sum(results)}/{len(results)} passed")
 sys.exit(0 if all(results) else 1)

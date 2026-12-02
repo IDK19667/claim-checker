@@ -72,7 +72,8 @@ VERDICT_LABELS = {"true": "Likely true", "false": "Likely false", "complicated":
 # protective practice (evidence.protective_practice), and the safety library
 # holds a sourced authority sentence that itself rejects the claim (an entry
 # marked settles="false", safety_lines.settled_false), and never on a claim
-# that itself denies the harm (evidence.denies_harm). Display only: the
+# that itself denies the harm (evidence.denies_harm), and only for the plain
+# claim the source settles (safety_lines.plain_claim). Display only: the
 # verdict stays "false" everywhere it is stored, counted or styled.
 FIRM_FALSE = "False"
 
@@ -80,7 +81,7 @@ FIRM_FALSE = "False"
 def shown_label(claim, verdict) -> str:
     """The words a reader sees for this verdict on this claim."""
     if verdict == "false" and claim and (evidence.protective_practice(claim) or {}).get("against") \
-            and not evidence.denies_harm(claim) and safety_lines.settled_false(claim):
+            and not evidence.denies_harm(claim) and safety_lines.firm_false(claim):
         return FIRM_FALSE
     return VERDICT_LABELS.get(verdict, verdict)
 
