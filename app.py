@@ -1484,7 +1484,7 @@ def _statement_two(verdict_value, absolute, breakdown, studies, cited, outcome, 
 CODE_RISKS = {name: risk for name, _p, _o, risk in evidence._PRACTICES}
 
 # "Still open" under a settled no on a claim against a protective practice.
-SETTLED_STILL_OPEN = ("No large, well run study has found this to be true; one that did would be needed "
+SETTLED_STILL_OPEN = ("No large, well run study supports this; one that did would be needed "
                       "to change this answer.")
 
 

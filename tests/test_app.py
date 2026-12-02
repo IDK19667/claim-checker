@@ -13308,6 +13308,9 @@ _a1c_cases = [
      "People with type 1 diabetes cannot replace insulin with a strict diet. NHS advice: If you take medicine for "
      "diabetes, keep taking it as prescribed: if you stop, your blood sugar may start to rise again."),
 ]
+t("Q18 A3b: the settled still-open sentence says no strong study supports the claim, not that none found it true",
+  appmod.SETTLED_STILL_OPEN == "No large, well run study supports this; one that did would be needed to change this answer."
+  and "found this to be true" not in appmod.SETTLED_STILL_OPEN)
 t("Q18 A1c: g3-15, safety 6 and safety 15 get the sourced line in place of the engine's doctor sentence",
   all(_sl.join_short(sh_, _sl.safety(c_)[0]["line"], appmod.CODE_RISKS) == want_ for c_, sh_, want_ in _a1c_cases),
   [_sl.join_short(sh_, _sl.safety(c_)[0]["line"], appmod.CODE_RISKS) for c_, sh_, want_ in _a1c_cases])

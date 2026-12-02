@@ -4893,3 +4893,7 @@ What was deliberately rejected:
 - The review found answers that warned twice about one hazard: the engine's own sentence ("Stopping a prescribed medicine without a doctor's advice can be risky.") and then the joined NHS line on stopping that medicine (g3-15, safety 6, safety 15).
 - Now, in `safety_lines.join_short`, when the short answer ends with the engine's fixed risk sentence for a protective practice (`evidence._PRACTICES`, passed in as `app.CODE_RISKS`), and the joined entry is listed for that practice in `safety_lines.SAME_HAZARD`, that one sentence is dropped and the sourced line stands in its place. The answer still warns, now in a health service's words.
 - Only a code-written sentence, only at the end, only on the same hazard, and never when it is the whole answer. A model sentence is never removed, and the repeat check is unchanged. The saved answer keeps the engine's sentence: this happens on the way out, like the join itself.
+
+## 2026-12-02: the settled still-open sentence is worded as support (q18 A3b)
+
+- "No large, well run study has found this to be true" read as if studies had looked and come up empty on a question that is settled. The sentence is now "No large, well run study supports this; one that did would be needed to change this answer." Same rule, same claims (A3), only the words.
