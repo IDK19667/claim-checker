@@ -25,7 +25,7 @@ try {
   const text = await page.evaluate(() => document.body.innerText);
   check("the page shows the server's message for a hung model call", /We couldn.t check this right now/.test(text));
   check("  and not the page's own 'taking longer' text", !/taking longer than it should/.test(text));
-  check("  and no verdict was drawn", !/Likely true|Likely false|It.s complicated|Not enough evidence/.test(text.split("Not medical advice")[0] || ""));
+  check("  and no verdict was drawn", !/Likely true|Likely false|It.s complicated|Not enough evidence|\bFalse\b/.test(text.split("Not medical advice")[0] || ""));
   // The stream itself (the page's own reader cancels it at the error): quiet time is filled with
   // "working" events, and the server's error ends it.
   const stages = await page.evaluate(async () => {

@@ -18176,6 +18176,9 @@ t("Q18 B4: the rule is general, for any entry marked to settle: its own conditio
   and "firm_false(claim)" in _inspect.getsource(appmod.shown_label)
   and "settled_false" not in _inspect.getsource(appmod.shown_label))
 
+t("Q18 B5: the timeout page check counts the firm label as a drawn verdict",
+  "Not enough evidence|\\bFalse\\b/.test(" in (ROOT / "scripts" / "ui_timeout.mjs").read_text())
+
 t("no test opened a network connection or looked a host up", not NET_TRIES, NET_TRIES[:5])
 print(f"\n{sum(results)}/{len(results)} passed")
 sys.exit(0 if all(results) else 1)
