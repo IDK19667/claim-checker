@@ -236,7 +236,7 @@ rec_snap = h.snapshot()
 final = evs[-1]
 t("record: the check answers", final.get("stage") == "done" and final["result"]["verdict"] in verdict.VALID_VERDICTS,
   final)
-t("record: the stream events come in order with times", [e["stage"] for e in evs][:3] == ["search", "query", "found"]
+t("record: the stream events come in order with times", [e["stage"] for e in evs][:4] == ["search", "query", "returned", "found"]
   and all(evs[i]["t"] <= evs[i + 1]["t"] for i in range(len(evs) - 1)), [e["stage"] for e in evs])
 t("counts: logical calls and tries match what reached the provider (one 503 retried)",
   rec_snap["model_tries"] == fake.models.calls and rec_snap["model_calls"] == fake.models.calls - 1
