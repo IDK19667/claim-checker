@@ -12,8 +12,8 @@ that support it (opened on the date in `checked`). A line never changes a
 stamp, a citation or what the answer says about the studies: it travels in
 the response's own `safety` field, added on the way out
 (app._check_response), on every route, for a saved answer and a fresh one
-alike, and it is never stored. This module imports nothing from the rest of
-the app.
+alike, and it is never stored. The only part of the app it imports is
+`evidence`, for the shared list of harm words (evidence.HARM_WORDS).
 
 To add an entry: write the line for everyone who asks about the hazard (not
 for one claim), open the source page and copy its sentence into `quote`, and
@@ -1036,6 +1036,22 @@ _FIRM_CONDITION = re.compile(SERIOUS + "|" + _w(r"allerg\w*", r"asthma", r"adhd"
                                         r"deaths?", r"died", r"dying"))
 _VACCINE_NAMED = re.compile(r"\s+(?:vac+in\w*|jabs?|shots?|boosters?)\b")  # "covid vaccines": a vaccine's name
 _FIRM_PREGNANT = re.compile(PREGNANT + "|" + _w(r"prenatal", r"antenatal", r"unborn", r"womb"))
+# The firm label also needs nothing joined on after the settled condition:
+# "Vaccines cause autism and kill babies" adds a harm the source does not
+# settle, whatever words carry it. The settled condition is the match of the
+# entry's own words that ends last; a joining word anywhere after it,
+# followed by more words, drops the label word. A joining word inside the
+# subject ("Measles and mumps vaccines cause autism") comes before the
+# condition and is not read by this rule. "... or not?" adds nothing.
+_FIRM_JOINED = re.compile(r"(?:\b(?:and|plus|as well as|along with|together with|also|but|or)\b|[&;])\s*\w")
+_FIRM_OR_NOT = re.compile(r"\bor not\W*$")
+
+
+def _joined_after(text: str, own: list) -> bool:
+    ends = [m.end() for p in own for m in p.finditer(text)]
+    if not ends:
+        return False
+    return bool(_FIRM_JOINED.search(_FIRM_OR_NOT.sub("", text[max(ends):])))
 
 
 def plain_claim(claim: str, entry: dict) -> bool:
@@ -1046,6 +1062,8 @@ def plain_claim(claim: str, entry: dict) -> bool:
             or _FIRM_PREGNANT.search(text):
         return False
     own = entry.get("_when") or []
+    if _joined_after(text, own):
+        return False
     for m in _FIRM_CONDITION.finditer(text):
         if _VACCINE_NAMED.match(text, m.end()) or any(p.fullmatch(m.group(0)) for p in own):
             continue

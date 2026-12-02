@@ -4991,3 +4991,12 @@ What was deliberately rejected:
 ## 2026-12-02: more subgroup words for the firm label (q18 B8)
 
 - "Vaccines cause autism in sensitive children" showed "False". The hedge and subgroup words in `plain_claim` now include sensitive, vulnerable, predisposed, prone and genetically.
+
+## 2026-12-02: the firm "False" needs nothing joined on after the settled condition (q18 B9)
+
+- "Vaccines cause autism and kill babies" showed "False", but the WHO sentence settles only autism.
+- A harm said with a verb slips past any word list, so the rule is structural:
+  - The settled condition is the match of the entry's own words that ends last in the claim.
+  - A joining word after it, followed by more words, drops the label word to "Likely false". The joining words are and, plus, as well as, along with, together with, also, but, or, an ampersand and a semicolon.
+- The WHO line and the settled still-open line stay.
+- A joining word inside the subject comes before the condition, so this rule does not read it. "... or not?" at the end adds nothing and keeps the label.

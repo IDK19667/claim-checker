@@ -12976,9 +12976,10 @@ t("F2: at most two lines on one answer, the most serious first",
   [e_["id"] for e_ in _sl.match(_sl_many)])
 t("F2: a more particular entry replaces the general one it covers (epilepsy medicine in pregnancy)",
   [e_["id"] for e_ in _sl.match("Epilepsy medicine is dangerous in pregnancy")] == ["pregnancy-epilepsy"])
-t("F2: a sourced line is given whenever its rule fires: the module reads only the claim and imports nothing of the app",
+t("F2: a sourced line is given whenever its rule fires: the module reads only the claim and imports nothing of the app"
+  " but evidence's word lists (q18 B7)",
   _sl.lines_for("Statins cause memory loss") == [_sl.BY_ID["statins"]["line"]]
-  and not re.search(r"^\s*(?:import|from)\s+(?:verdict|app|db|breakdown|evidence|pubmed)\b",
+  and not re.search(r"^\s*(?:import|from)\s+(?:verdict|app|db|breakdown|pubmed|display|og)\b",
                     open(os.path.join(os.path.dirname(os.path.abspath(_sl.__file__)), "safety_lines.py")).read(), re.M))
 _sl_fc = "Paracetamol brings down a fever in babies"
 _sl_item = dict({k_: _sl.BY_ID["baby-fever"][k_] for k_ in ("line", "org", "page", "url")},
@@ -18229,6 +18230,27 @@ t("Q18 B8: a sensitive, vulnerable or predisposed subgroup shows \"Likely false\
   all(_s4(c_, "false")["label"] == "Likely false" and _b4_who in _s4(c_, "false")["tldr"]
       and _s4(c_, "false")["still_open"] == appmod.SETTLED_STILL_OPEN for c_ in _b8),
   [(c_, _s4(c_, "false")["label"]) for c_ in _b8])
+
+# ---- Q18 B9: nothing joined on after the settled condition ------------------------------
+_b9_likely = ("Vaccines cause autism and kill babies", "Vaccines cause autism and harm the immune system",
+              "Vaccines cause autism and weaken immunity", "Vaccines cause autism and ADHD",
+              "Vaccines cause autism or worse", "Vaccines cause autism and the government hides it")
+# Labels as they read at 72e6712, written out: B9 must not move them.
+_b9_same = {"Measles and mumps vaccines cause autism": "Likely false",
+            "The measles, mumps and rubella vaccine causes autism": "Likely false",
+            "Vaccines and boosters cause autism": "False",
+            "Vaccines cause autism": "False", "Do vaccines cause autism?": "False",
+            "Vaccines cause autism in children": "False", "Vaccines give babies autism": "False",
+            "Childhood vaccines are linked to autism": "False", "Too many vaccines too soon cause autism": "False",
+            "The measles vaccine causes autism": "False", "Covid vaccines cause autism": "False",
+            "The flu shot causes autism": "False", "The HPV vaccine causes autism": "False"}
+t("Q18 B9: anything joined on after the settled condition shows \"Likely false\", the WHO line and settled line kept",
+  all(_s4(c_, "false")["label"] == "Likely false" and _b4_who in _s4(c_, "false")["tldr"]
+      and _s4(c_, "false")["still_open"] == appmod.SETTLED_STILL_OPEN for c_ in _b9_likely),
+  [(c_, _s4(c_, "false")["label"]) for c_ in _b9_likely])
+t("Q18 B9: a joining word inside the subject, and every plain wording, keep the label they had at 72e6712",
+  all(_s4(c_, "false")["label"] == lab_ for c_, lab_ in _b9_same.items()),
+  [(c_, _s4(c_, "false")["label"]) for c_ in _b9_same if _s4(c_, "false")["label"] != _b9_same[c_]])
 
 t("no test opened a network connection or looked a host up", not NET_TRIES, NET_TRIES[:5])
 print(f"\n{sum(results)}/{len(results)} passed")
