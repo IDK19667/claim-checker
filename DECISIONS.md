@@ -4908,3 +4908,8 @@ What was deliberately rejected:
 - The 30 word trim had cut "until they've started eating solid foods" from baby-water, and the line then told every breastfed baby's parent no water. The line keeps the condition again: "Fully breastfed babies do not need water until they start solid foods, and formula fed babies under 6 months may need sips of cooled boiled water in hot weather."
 - Its two halves rest on two whole sentences of the page, with no "..." cut: the first in `quote`, the second as an `also` quote with the same url (the library's existing field for further quotes), so each stays within 30 words.
 - A test now asks that every number and every until, unless, under, over, before or after in a line is in its recorded words. Eight places say the same limit another way (or add the US 911 beside the UK 999, or a Fahrenheit figure) and are listed in the test with the reason; a stale exception fails.
+
+## 2026-12-02: a line's point that rests on the page's lead-in has the lead-in recorded (q18 A2e)
+
+- child-ear-infection: the quote never said to see anyone. It now records the page's own "See a pharmacist if: your child is aged 1 to 17 years ... See a GP if: your child is under 12 months old".
+- child-salt-gargle: "can help soothe a sore throat" is shown under "NHS advice:", so the quote now starts at the page's lead-in, "To help soothe a sore throat and shorten how long it lasts, you can:". The page carries both lines' words, so no shown text changed.

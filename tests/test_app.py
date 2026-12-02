@@ -13195,7 +13195,7 @@ _a2b_need = {
     "pregnancy-caffeine": ["200mg", "coffee, tea, cola, energy drinks", "chocolate"],
     "pregnancy-folic-acid": ["400 micrograms", "trying to get pregnant", "first 12 weeks"],
     "baby-vitamin-d": ["from birth to 1 year", "500ml (about a pint)"],
-    "child-ear-infection": ["under 12 months", "aged 1 to 17", "pharmacist"],
+    "child-ear-infection": ["under 12 months", "aged 1 to 17", "See a pharmacist if", "See a GP if"],
     "baby-water": ["Fully breastfed babies do not need any water",
                    "Formula fed babies under 6 months of age may need small sips of cooled boiled water during hot weather"],
     "pregnancy-exercise": ["do not scuba dive", "falling or bumping your tummy"],
@@ -13251,6 +13251,16 @@ t("Q18 A2d: the baby water line keeps 'until they start solid foods', and both h
   and "..." not in _sl_quoted(_a2b_by["baby-water"])
   and "Formula fed babies under 6 months of age" in _sl_quoted(_a2b_by["baby-water"])
   and "during hot weather" in _sl_quoted(_a2b_by["baby-water"]))
+# ---- Q18 A2e: a line's point that rests on the page's lead-in has the lead-in recorded ------
+t("Q18 A2e: the ear infection quote carries the page's 'See a GP if' and 'See a pharmacist if'",
+  "See a GP if: your child is under 12 months old" in _a2b_by["child-ear-infection"]["quote"]
+  and "See a pharmacist if: your child is aged 1 to 17 years" in _a2b_by["child-ear-infection"]["quote"]
+  and "should see a doctor" in _a2b_by["child-ear-infection"]["line"])
+t("Q18 A2e: the salt gargle quote carries the page's sore throat lead-in that the line credits to the NHS",
+  _a2b_by["child-salt-gargle"]["quote"].startswith("To help soothe a sore throat")
+  and "help soothe a sore throat" in _a2b_by["child-salt-gargle"]["line"]
+  and "children should not try this" in _a2b_by["child-salt-gargle"]["quote"]
+  and _a2b_by["child-salt-gargle"]["checked"] == "2026-12-02")
 t("Q18 A2b: the two lines the page did not support are trimmed to it",
   _a2b_by["child-decongestant"]["line"]
   == "Not all decongestants are suitable for children: check the leaflet before giving one to a child."

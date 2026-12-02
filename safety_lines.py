@@ -515,7 +515,10 @@ ENTRIES = [
      "line": "Gargling with warm, salty water can help soothe a sore throat, but children should not try it.",
      "url": "https://www.nhs.uk/symptoms/sore-throat/",
      "page": "Sore throat",
-     "quote": "gargle with warm, salty water (children should not try this)"},
+     # With the page's lead-in, which says what the gargle is for (q18 A2e).
+     "quote": "To help soothe a sore throat and shorten how long it lasts, you can: gargle with warm, salty water "
+              "(children should not try this)",
+     "checked": "2026-12-02"},
     {"id": "vaccines-on-time", "topic": "Vaccines given on time", "rank": 2,
      "when": [VACCINE, VACCINE_TIMING],
      "trigger": "vaccines, and delaying, spacing out, missing or giving several at once, or the schedule",
@@ -539,7 +542,8 @@ ENTRIES = [
      "line": "A baby under 12 months who may have an ear infection should see a doctor; for a child aged 1 to 17, a pharmacist can help.",
      "url": "https://www.nhs.uk/conditions/ear-infections/",
      "page": "Ear infections",
-     "quote": "your child is under 12 months old ... your child is aged 1 to 17 years ... A pharmacist can give children the same treatments as a GP",
+     # The page's own lead-ins carry who to see (q18 A2e).
+     "quote": "See a pharmacist if: your child is aged 1 to 17 years ... See a GP if: your child is under 12 months old",
      "checked": "2026-12-02"},
 
     # ---- pregnancy -----------------------------------------------------------------
