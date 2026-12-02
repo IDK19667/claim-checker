@@ -1088,17 +1088,21 @@ def og_image(key):
                 _base_url(), cached_at=cached["cached_at"], still_open=cached.get("still_open", ""),
                 breakdown=cached.get("breakdown"))
             short, stamp, still = page["tldr"], page["verdict"], page.get("still_open") or ""
-            # A short answer the safety line joined keeps the model's own
-            # sentence beside it, for a card too small to hold both whole.
-            plain = safety_lines.model_short(short, page["safety"][0]["line"]) if page.get("safety") else short
+            # A short answer the safety line joined keeps, beside it, the
+            # answer as it read before the join, for a card too small to hold
+            # the line whole (og._short_lines).
+            top = (page.get("safety") or [{}])[0]
+            line = top.get("shown") or ""
+            plain = safety_lines.unjoined(short, top.get("line") or "", top.get("replaces") or "") if line else short
         except Exception as e:  # noqa: BLE001
             app.logger.warning("Card for %s fell back to the stored short answer: %s", key, type(e).__name__)
             short = plain = cached.get("tldr") or ""
+            line = ""
             # The stored stamp, but never "true" without the cap having run.
             stamp = "complicated" if cached["verdict"] == "true" else cached["verdict"]
             still = cached.get("still_open") or ""
         png = og.render_card(cached["claim_text"], stamp, short, len(cached["studies"]), receipt, still,
-                             plain=plain)
+                             plain=plain, line=line)
     else:
         # No claim (the home page, an info page, or a key with nothing saved):
         # the brand card, never a made-up claim with a verdict on it.
@@ -1686,8 +1690,14 @@ def _check_response(claim, search_query, verdict_value, tldr, explanation, cited
     # The most serious line also ends the short answer, after every rule
     # above that reads the short answer, so it can move no stamp, cap or
     # line. Every surface prints this field, so they all show it.
+    # When the line took the place of the engine's risk sentence, that
+    # sentence travels with the line ("replaces"), so a surface too small to
+    # hold the line whole (the shared image) shows the answer as it was,
+    # never less warning (q18 A6).
     if safety:
-        tldr = safety_lines.join_short(tldr, safety[0]["line"], CODE_RISKS)
+        tldr, replaced = safety_lines.join_parts(tldr, safety[0]["line"], CODE_RISKS)
+        if replaced:
+            safety[0]["replaces"] = replaced
     response = {
         "claim": claim,
         # What the reader typed, present only when the answer is to other

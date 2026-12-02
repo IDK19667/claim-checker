@@ -163,9 +163,44 @@ def _whole(draw, text: str, font, max_width: int, max_lines: int) -> bool:
     return " ".join(_wrap(draw, text, font, max_width, max_lines)) == " ".join(text.split())
 
 
+def _cut_clean(draw, text: str, font, max_width: int, max_lines: int) -> list[str]:
+    """`text` in at most `max_lines` lines, cut between words: the last line
+    ends in an ellipsis after a whole word, never inside one."""
+    lines = _wrap(draw, text, font, max_width, 10 ** 6)
+    if len(lines) <= max_lines:
+        return lines
+    words = lines[max_lines - 1].split()
+    while words and draw.textlength(" ".join(words).rstrip(" ,;:") + "\u2026", font=font) > max_width:
+        words.pop()
+    if not words:
+        return _wrap(draw, text, font, max_width, max_lines)
+    return lines[:max_lines - 1] + [" ".join(words).rstrip(" ,;:") + "\u2026"]
+
+
+def _short_lines(draw, joined: str, before: str, line: str, font, max_width: int, n: int) -> list[str]:
+    """
+    The short answer's lines on a card with room for `n`, when a safety line
+    (`line`, as shown) may end it. The joined answer whole when it fits.
+    Else the safety line outranks the tail of the model's sentence: when the
+    line fits whole with at least one line of the model's sentence above it,
+    that sentence is cut cleanly to make room and the whole line follows.
+    Else the card shows what it showed before lines were joined (`before`:
+    the model's sentence, with the engine's risk sentence where the line had
+    replaced it), so it never carries less warning. A cut safety line is
+    never shown.
+    """
+    if not line or not joined.endswith(" " + line) or _whole(draw, joined, font, max_width, n):
+        return _wrap(draw, joined, font, max_width, n)
+    model = joined[:-len(line) - 1].rstrip()
+    own = _wrap(draw, line, font, max_width, n)
+    if model and len(own) <= n - 1 and _whole(draw, line, font, max_width, len(own)):
+        return _cut_clean(draw, model, font, max_width, n - len(own)) + own
+    return _wrap(draw, before or model, font, max_width, n)
+
+
 @lru_cache(maxsize=256)
 def _render(claim: str, verdict: str, tldr: str, study_count: int, receipt: tuple | None,
-            still_open: str = "", plain: str = "") -> bytes:
+            still_open: str = "", plain: str = "", safe: str = "") -> bytes:
     im = Image.new("RGB", (W, H), PAPER)
     d = ImageDraw.Draw(im)
     pad = 64
@@ -217,12 +252,7 @@ def _render(claim: str, verdict: str, tldr: str, study_count: int, receipt: tupl
     y = field_h + 30
     if tldr:
         body = _body(27)
-        # A short answer with a safety line after it is never cut mid
-        # sentence: if both do not fit whole, the card keeps the model's
-        # sentence alone and the page still shows both.
-        if plain and plain != tldr and not _whole(d, tldr, body, W - pad * 2, 2):
-            tldr = plain
-        for line in _wrap(d, tldr, body, W - pad * 2, 2):
+        for line in _short_lines(d, tldr, plain, safe, body, W - pad * 2, 2):
             d.text((pad, y), line, font=body, fill=INK)
             y += 37
     # What the check could not settle: every share says it.
@@ -289,6 +319,8 @@ def render_brand() -> bytes:
 
 
 def render_card(claim: str, verdict: str, tldr: str, study_count: int, receipt: tuple | None = None,
-                still_open: str = "", plain: str = "") -> bytes:
+                still_open: str = "", plain: str = "", line: str = "") -> bytes:
+    """`plain` is the short answer as it read before a safety line was
+    joined, and `line` that line as shown; both empty when none was."""
     return _render(claim, verdict, tldr or "", study_count, tuple(receipt) if receipt else None, still_open or "",
-                   plain or "")
+                   plain or "", line or "")

@@ -1443,6 +1443,23 @@ function wrapLines(ctx, text, maxWidth, maxLines) {
   return lines;
 }
 
+// The short answer's lines on the shared image, as on the link card
+// (og._short_lines): the joined answer whole when it fits; else the safety
+// line whole after the model's sentence cut cleanly, when the line leaves at
+// least one line for it; else the answer as it read before the line was
+// joined (the model's sentence, with the engine's risk sentence where the
+// line replaced it), so the image never carries less warning. A cut safety
+// line is never shown. The line as joined: under its source's name.
+function shortLines(ctx, r, maxWidth, n) {
+  const tldr = r.tldr || "", top = (r.safety && r.safety[0]) || {}, safe = top.shown || top.line || "";
+  const whole = (lines, t) => lines.join(" ") === t.split(/\s+/).join(" ");
+  const all = wrapLines(ctx, tldr, maxWidth, n);
+  if (!safe || !tldr.endsWith(" " + safe) || whole(all, tldr)) return all;
+  const model = tldr.slice(0, -safe.length - 1).trim(), own = wrapLines(ctx, safe, maxWidth, n);
+  if (model && own.length <= n - 1 && whole(own, safe)) return wrapLines(ctx, model, maxWidth, n - own.length).concat(own);
+  return wrapLines(ctx, top.replaces ? `${model} ${top.replaces}` : model, maxWidth, n);
+}
+
 // The pen ring, the same shape as the one on the page, stretched to a box.
 const RING = "M58 9 C 150 0, 292 8, 296 40 S 210 80, 140 79 S 2 70, 4 41 S 70 4, 168 6";
 function ringPath(x, y, w, h) {
@@ -1515,15 +1532,7 @@ async function renderShareCard(r) {
   y = nightH + 52;
   if (r.tldr) {
     ctx.font = `400 32px ${BODY}`; ctx.fillStyle = CARD.ink;
-    // A short answer with a safety line after it is never cut mid sentence:
-    // if both do not fit whole, the card keeps the model's sentence alone.
-    // The line as joined: under its source's name ("NHS advice: ...").
-    const safe = r.safety && r.safety[0] && (r.safety[0].shown || r.safety[0].line);
-    let short = wrapLines(ctx, r.tldr, S - pad * 2, 3);
-    if (safe && r.tldr.endsWith(" " + safe) && short.join(" ") !== r.tldr.split(/\s+/).join(" ")) {
-      short = wrapLines(ctx, r.tldr.slice(0, -safe.length - 1).trim(), S - pad * 2, 3);
-    }
-    for (const line of short) { ctx.fillText(line, pad, y); y += 44; }
+    for (const line of shortLines(ctx, r, S - pad * 2, 3)) { ctx.fillText(line, pad, y); y += 44; }
   }
   if (r.still_open && y < S - 250) {
     y += 14;

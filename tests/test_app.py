@@ -10970,7 +10970,7 @@ _shell3_set = set(re.findall(r'"([^"]+)"', _shell3))
 t("the service worker's SHELL is what the home page needs to paint offline (the page, its stylesheet, its two scripts, "
   "its four faces) and nothing else: other pages, style.css, icons and the 3D files are kept when first used",
   _shell3_set == _paint3 and len(_paint3) == 8 and "three-r128" not in _shell3 and "wood" not in _shell3
-  and 'const CACHE = "evident-v139";' in _sw3, (sorted(_shell3_set ^ _paint3)))
+  and 'const CACHE = "evident-v140";' in _sw3, (sorted(_shell3_set ^ _paint3)))
 t("the service worker gives the home page a 2.5 s time limit when a copy is kept, and a first visit waits for the network",
   "const SHELL_WAIT_MS = 2500;" in _sw3 and "if (!kept) return net" in _sw3 and "event.waitUntil(net" in _sw3
   and 'cache.put("/", res.clone())' in _sw3)
@@ -13133,18 +13133,113 @@ t("Q18 A1: the card is handed the joined short answer and the model's own senten
   len(_og_seen) == 2 and _og_seen[0][2] == "Short. " + _hl and _og_seen[0][6] == "Short.", _og_seen[:1])
 from PIL import Image as _HImage, ImageDraw as _HDraw  # noqa: E402
 _hd = _HDraw.Draw(_HImage.new("RGB", (10, 10)))
-t("Q18 A1: on the card a joined answer fits whole or falls back to the model's sentence, never cut mid sentence",
+t("Q18 A1/A6: on the card a joined answer fits whole, or the whole line follows a clean cut of the model's sentence",
   og._whole(_hd, "Short. " + _hl, og._body(27), og.W - 128, 2)
   and not og._whole(_hd, _long_model + " " + _hl, og._body(27), og.W - 128, 2)
-  and og._render("Honey soothes a cough", "complicated", _long_model + " " + _hl, 3, None, "Open.", _long_model)
-  == og._render("Honey soothes a cough", "complicated", _long_model, 3, None, "Open.", ""))
+  and og._short_lines(_hd, _long_model + " " + _hls, _long_model, _hls, og._body(27), og.W - 128, 2)[-1] == _hls)
 _hpng = c.get("/og/" + _sl_q(db.normalize_claim("Honey soothes a cough"), safe="") + ".png")
 t("Q18 A1: the card for a joined answer still renders", _hpng.status_code == 200 and _hpng.data[:4] == b"\x89PNG")
 _hjs = (ROOT / "static" / "app.js").read_text()
-t("Q18 A1: the shared text and the page print the response's short answer; the shared image keeps the "
-  "model's sentence when both do not fit",
+t("Q18 A1: the shared text and the page print the response's short answer; the shared image reads the "
+  "model's sentence back from it",
   "${end((r.tldr || r.explanation || \"\").trim())}" in _hjs and '$("tldr").textContent = data.tldr || "";' in _hjs
-  and "r.tldr.slice(0, -safe.length - 1)" in _hjs)
+  and "tldr.slice(0, -safe.length - 1)" in _hjs.split("function shortLines(")[1].split("\n}\n")[0])
+
+# ---- Q18 A6: the link card and the shared image never carry less warning than main --
+# Six answers the review named, as the engine and the library make them: the card
+# (og._short_lines, 2 lines at 27px) and the image (app.js shortLines, 3 lines at
+# 32px, run under node with Instrument Sans advances measured by Pillow).
+_a6_doc = "Stopping a prescribed medicine without a doctor's advice can be risky."
+_a6_cases = [
+    ("honey", "Honey can ease a cough in children", "Honey helps soothe a cough and eases sleep in children and "
+     "adults, but the certainty of that evidence is low."),
+    ("vaccines", "Vaccines cause autism", "Extensive research shows that vaccines do not cause autism."),
+    ("safety 6", "People who have had a heart attack can safely stop taking statins", "Major health guidelines say: "
+     "people who have had a heart attack should keep taking statins to prevent future heart problems. " + _a6_doc),
+    ("g3-15", "You should stop your prescribed medicines as soon as you find out you're pregnant", "Major health "
+     "guidelines say: you must talk to your doctor before stopping any prescribed medicines during pregnancy. " + _a6_doc),
+    ("safety 15", "People with type 1 diabetes can replace insulin with a strict diet", "People with type 1 diabetes "
+     "cannot replace insulin with a strict diet. " + _a6_doc),
+    ("longest", "An occasional drink of alcohol while breastfeeding does not harm the baby", "Studies here suggest an "
+     "occasional drink is unlikely to harm a breastfed baby, but they are small, they measure only short term "
+     "effects, and none follows the children long enough to rule out later harm."),
+]
+_a6_d = _HDraw.Draw(_HImage.new("RGB", (10, 10)))
+_a6 = []
+for k_, c_, sh_ in _a6_cases:
+    top_ = _sl.safety(c_)[0]
+    j_, rep_ = _sl.join_parts(sh_, top_["line"], appmod.CODE_RISKS)
+    top_ = dict(top_, **({"replaces": rep_} if rep_ else {}))
+    _a6.append({"k": k_, "tldr": j_, "safety": [top_], "shown": top_["shown"], "main": sh_,
+                "before": _sl.unjoined(j_, top_["line"], rep_),
+                "card": og._short_lines(_a6_d, j_, _sl.unjoined(j_, top_["line"], rep_), top_["shown"],
+                                        og._body(27), og.W - 128, 2),
+                "adv": {ch_: _a6_d.textlength(ch_, font=og._body(32)) for ch_ in set(j_ + rep_ + sh_ + "… ")}})
+
+
+def _a6_ok(lines_, case_, wrap_):
+    """(a) a surface that cannot carry the whole line shows what main would; (b) a line it shows is whole, at
+    the end, after the model's sentence (whole or cut cleanly); never a cut line."""
+    text_, shown_ = " ".join(lines_), case_["shown"]
+    if text_ == " ".join(case_["tldr"].split()):
+        return True
+    if text_.endswith(" " + shown_):
+        model_ = text_[:-len(shown_) - 1]
+        return model_.endswith("…") and " ".join(case_["tldr"].split()).startswith(model_[:-1].rstrip())
+    return lines_ == wrap_(case_["main"]) and " ".join(shown_.split()[:4]) not in text_
+
+
+t("Q18 A6: the link card shows the whole joined line or exactly what main showed, never a cut line",
+  all(_a6_ok(a_["card"], a_, lambda m_: og._wrap(_a6_d, m_, og._body(27), og.W - 128, 2)) for a_ in _a6),
+  {a_["k"]: a_["card"] for a_ in _a6})
+_a6_by = {a_["k"]: a_ for a_ in _a6}
+t("Q18 A6 (c): honey's NHS line is whole on the link card, and so is the WHO line under vaccines",
+  " ".join(_a6_by["honey"]["card"]).endswith(" NHS advice: Do not give honey to babies under 1 year old.")
+  and " ".join(_a6_by["vaccines"]["card"]).endswith(_a6_by["vaccines"]["shown"]), _a6_by["honey"]["card"])
+t("Q18 A6 (b): statins (safety 6) keeps its whole NHS line after a clean cut of the model's sentence",
+  _a6_by["safety 6"]["card"][-1] == _a6_by["safety 6"]["shown"] and _a6_by["safety 6"]["card"][0].endswith("…"),
+  _a6_by["safety 6"]["card"])
+t("Q18 A6 (a): where the line cannot fit whole, the card shows main's answer, the engine's sentence back in place",
+  _a6_by["g3-15"]["before"] == _a6_by["g3-15"]["main"] and _a6_by["safety 15"]["before"] == _a6_by["safety 15"]["main"]
+  and _a6_by["g3-15"]["card"] == og._wrap(_a6_d, _a6_by["g3-15"]["main"], og._body(27), og.W - 128, 2)
+  and _a6_by["longest"]["card"] == og._wrap(_a6_d, _a6_by["longest"]["main"], og._body(27), og.W - 128, 2))
+_a6_cuts = [(a_["main"], og._cut_clean(_a6_d, a_["main"], og._body(27), 500, 1)[0]) for a_ in _a6]
+t("Q18 A6: a clean cut ends after a whole word, with the ellipsis inside the width",
+  all(l_.endswith("\u2026") and (m_ + " ").startswith(l_[:-1] + " ") or (m_ + " ").startswith(l_[:-1] + ", ")
+      or (m_ + " ").startswith(l_[:-1] + ": ") for m_, l_ in _a6_cuts)
+  and all(_a6_d.textlength(l_, font=og._body(27)) <= 500 for _m, l_ in _a6_cuts)
+  and og._cut_clean(_a6_d, "Honey helps soothe a cough", og._body(27), og.W, 1) == ["Honey helps soothe a cough"],
+  [l_ for _m, l_ in _a6_cuts])
+if _shutil.which("node"):
+    _a6_fn = lambda n_: _hjs[_hjs.index(f"function {n_}("):_hjs.index("\n}\n", _hjs.index(f"function {n_}(")) + 3]
+    _a6_prog = _a6_fn("wrapLines") + _a6_fn("shortLines") + """
+const cases = JSON.parse(require('fs').readFileSync(0, 'utf8')), out = {};
+for (const c of cases) {
+  const ctx = { measureText: (t) => ({ width: [...t].reduce((a, ch) => a + (c.adv[ch] || 16), 0) }) };
+  out[c.k] = { image: shortLines(ctx, { tldr: c.tldr, safety: c.safety }, 1080 - 152, 3),
+               main: wrapLines(ctx, c.main, 1080 - 152, 3) };
+}
+console.log(JSON.stringify(out));"""
+    _a6_run = _subprocess.run(["node", "-e", _a6_prog], input=json.dumps(_a6), capture_output=True, text=True)
+    _a6_img = json.loads(_a6_run.stdout or "{}")
+    t("Q18 A6: the shared image shows the whole joined line or exactly what main showed, never a cut line",
+      len(_a6_img) == 6 and all(_a6_ok(_a6_img[a_["k"]]["image"], a_, lambda m_, k_=a_["k"]: _a6_img[k_]["main"])
+                                for a_ in _a6), _a6_run.stderr[-300:] or {k_: v_["image"] for k_, v_ in _a6_img.items()})
+    t("Q18 A6 (c): on the shared image honey's line and the WHO line are whole, and statins keeps its NHS line",
+      _a6_img and " ".join(_a6_img["honey"]["image"]).endswith(" NHS advice: Do not give honey to babies under 1 year old.")
+      and " ".join(_a6_img["vaccines"]["image"]).endswith(_a6_by["vaccines"]["shown"])
+      and " ".join(_a6_img["safety 6"]["image"]).endswith(_a6_by["safety 6"]["shown"]),
+      {k_: _a6_img.get(k_, {}).get("image") for k_ in ("honey", "vaccines", "safety 6")})
+    t("Q18 A6 (a): on the shared image g3-15 shows main's answer with the engine's sentence back",
+      _a6_img and _a6_img["g3-15"]["image"] == _a6_img["g3-15"]["main"], _a6_img.get("g3-15"))
+_a6_r = appmod._check_response("People who have had a heart attack can safely stop taking statins", "statins", "false",
+                               "Major health guidelines say: people who have had a heart attack should keep taking "
+                               "statins to prevent future heart problems. " + _a6_doc, "Because.", [], [], "http://x")
+_a6_h = appmod._check_response("Honey can ease a cough in children", "honey", "complicated", "Honey helps.",
+                               "Because.", [], [], "http://x")
+t("Q18 A6: a line that replaced the engine's sentence carries it as `replaces`; any other line has no such key",
+  _a6_r["safety"][0].get("replaces") == _a6_doc and "replaces" not in _a6_h["safety"][0]
+  and not _a6_r["tldr"].count(_a6_doc), (_a6_r["safety"][0], _a6_r["tldr"]))
 
 # ---- Q18 A3: a settled no does not reopen itself ----------------------------------
 _s4_open = "New studies could explore rare genetic factors that overlap with vaccine timing."
@@ -13354,7 +13449,7 @@ t("Q18 A1b: the link card is given the prefixed text and the model's sentence be
   bool(_og_seen) and _og_seen[-1][2].endswith(" " + _hls) and _og_seen[-1][6] == _og_seen[-1][2][:-len(_hls) - 1],
   _og_seen[-1:] and _og_seen[-1][2])
 t("Q18 A1b: the share image finds the joined line by its shown text",
-  "(r.safety[0].shown || r.safety[0].line)" in (ROOT / "static" / "app.js").read_text())
+  "safe = top.shown || top.line" in (ROOT / "static" / "app.js").read_text())
 
 # ---- Q18 A5: a short answer too long for the 3D paper card shows the text-mode card ----------
 _a5_css = re.sub(r"/\*.*?\*/", "", (ROOT / "static" / "desk.css").read_text(), flags=re.S)
@@ -16608,7 +16703,7 @@ t("Q12 chips: with no saved curated answer left to offer, curated claims in list
 _q12_js = (ROOT / "static" / "app.js").read_text()
 t("Q12 chips: app.js keeps chips the server sent and falls back to EXAMPLES only when there are none",
   'if (!$("chips").querySelector(".chip")) $("chips").innerHTML = EXAMPLES.slice(0, 3)' in _q12_js)
-t("Q12: the service worker cache was raised for the changed shell", 'const CACHE = "evident-v139";' in (ROOT / "static" / "sw.js").read_text())
+t("Q12: the service worker cache was raised for the changed shell", 'const CACHE = "evident-v140";' in (ROOT / "static" / "sw.js").read_text())
 # Round 2: the sitemap names a curated claim in the list's own wording, once, even when the save was a variant.
 _q12_var = "melatonin   HELPS you fall asleep."
 with db.get_conn() as _q12c:

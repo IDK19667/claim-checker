@@ -4933,3 +4933,10 @@ What was deliberately rejected:
 
 - `app._trust_example` joined the safety line after its `try`, so a failure there would have broken the home page instead of dropping the example. The join is inside the `try` now, and a test breaks the join on purpose.
 - ui_desk N5c asked only that some "advice:" text was on the card. It now asks that the card ends with the claim's own shown line, word for word, with the answer before it, and a check proves the test fails on a card without the line, with another claim's line, or with a cut line.
+
+## 2026-12-02: the link card and the shared image never carry less warning than main (q18 A6)
+
+- A short answer with a joined safety line that did not fit whole fell back to the model's sentence alone, so the card and the image lost the engine's risk sentence where the line had replaced it, and honey's line was never on the image.
+- One rule now, in `og._short_lines` (the card, 2 lines) and `shortLines` in app.js (the image, 3 lines): the joined answer whole when it fits; else, when the line fits whole and leaves at least one line, the model's sentence cut cleanly after a whole word, then the whole line; else exactly what main showed, the model's sentence with the engine's sentence back in place. A cut safety line is never shown. Same faces, sizes and blocks as before.
+- For the image to know what main showed, a line that took the place of the engine's sentence carries that sentence in the response as `safety[0].replaces`. That is the one field this adds to `/api/check`; it is absent when nothing was replaced. `safety_lines.join_parts` returns it and `safety_lines.unjoined` puts the answer back as it was.
+- On the 2 line card most lines are too long to fit with a line of the model's sentence, so most cards show main's text; honey, vaccines (the WHO line) and statins show their line whole. CACHE evident-v139 to evident-v140.

@@ -1082,16 +1082,33 @@ def join_short(short: str, line: str, code_risks: dict | None = None) -> str:
     The repeat check reads the bare line. `code_risks` maps a practice name
     to the risk sentence the engine writes for it: a short answer ending
     with one, on the line's own hazard (SAME_HAZARD), has it replaced."""
+    return join_parts(short, line, code_risks)[0]
+
+
+def join_parts(short: str, line: str, code_risks: dict | None = None) -> tuple[str, str]:
+    """(joined, replaced): join_short's answer, and the engine's risk
+    sentence the line took the place of ("" when none), so a surface that
+    cannot hold the line whole can show the answer as it was before the
+    join (unjoined) and never less warning."""
     short = (short or "").strip()
     if not short or not line or said_already(short, line):
-        return short
+        return short, ""
     entry_id = (BY_LINE.get(line) or {}).get("id")
+    replaced = ""
     for practice, risk in (code_risks or {}).items():
         if risk and entry_id in SAME_HAZARD.get(practice, ()) and short.endswith(risk) \
                 and short[:-len(risk)].strip():
-            short = short[:-len(risk)].rstrip()
+            short, replaced = short[:-len(risk)].rstrip(), risk
             break
-    return f"{short if short[-1] in '.!?' else short + '.'} {shown_line(line)}"
+    return f"{short if short[-1] in '.!?' else short + '.'} {shown_line(line)}", replaced
+
+
+def unjoined(joined: str, line: str, replaced: str = "") -> str:
+    """The short answer as it read before `line` was joined: the model's
+    sentence, with the engine's risk sentence back where the line had
+    replaced it. What a surface shows when it cannot hold the line whole."""
+    model = model_short(joined, line)
+    return f"{model} {replaced}" if replaced and model != (joined or "") else model
 
 
 def model_short(joined: str, line: str) -> str:
