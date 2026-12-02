@@ -66,6 +66,23 @@ UNAVAILABLE_MESSAGE = "The checker is not available right now. Try again in a li
 VERDICT_LABELS = {"true": "Likely true", "false": "Likely false", "complicated": "It's complicated",
                   "insufficient": "Not enough evidence"}
 
+# The firm label. The owner asked for "a clear, firm \"False\"" where the
+# answer is settled; it is shown only when all three hold (shown_label):
+# the verdict is "false", the claim would steer people away from a
+# protective practice (evidence.protective_practice), and the safety library
+# holds a sourced authority sentence that itself rejects the claim (an entry
+# marked settles="false", safety_lines.settled_false). Display only: the
+# verdict stays "false" everywhere it is stored, counted or styled.
+FIRM_FALSE = "False"
+
+
+def shown_label(claim, verdict) -> str:
+    """The words a reader sees for this verdict on this claim."""
+    if verdict == "false" and claim and (evidence.protective_practice(claim) or {}).get("against") \
+            and safety_lines.settled_false(claim):
+        return FIRM_FALSE
+    return VERDICT_LABELS.get(verdict, verdict)
+
 
 # ---------------------------------------------------------------------
 # Security headers.
@@ -352,7 +369,7 @@ def _claim_review_jsonld(cached: dict, url: str) -> dict:
             "ratingValue": RATING.get(cached["verdict"], 3),
             "bestRating": 5,
             "worstRating": 1,
-            "alternateName": VERDICT_LABELS.get(cached["verdict"], cached["verdict"]),
+            "alternateName": shown_label(cached["claim_text"], cached["verdict"]),
             "ratingExplanation": cached.get("tldr") or cached.get("explanation") or "",
         },
         "itemReviewed": {"@type": "Claim", "text": cached["claim_text"]},
@@ -482,7 +499,12 @@ def _list_entries(rows) -> list[dict]:
     """
     return [dict(v, evidence=evidence.snapshot(_as_shown(v["studies"]), v["cited"]),
                  shelf=evidence.shelf(_as_shown(v["studies"]), v["cited"]))
-            for v in map(_listed, rows)]
+            for v in map(_labelled, map(_listed, rows))]
+
+
+def _labelled(r: dict, key: str = "claim_text") -> dict:
+    """A list row with the words its stamp shows (shown_label), as `label`."""
+    return dict(r, label=shown_label(r.get(key), r.get("verdict")))
 
 
 def _latest(n: int) -> list[dict]:
@@ -677,7 +699,7 @@ def _trust_example():
     except (sqlite3.Error, ValueError, KeyError, TypeError, AttributeError, IndexError) as e:
         app.logger.warning("Could not build the trust example: %s", e)
         return None
-    return {"claim": v["claim_text"], "verdict": v["verdict"], "tldr": short,
+    return {"claim": v["claim_text"], "verdict": v["verdict"], "label": v["label"], "tldr": short,
             "checked": display.home_day(d), "checked_iso": d.isoformat(), "read": v["evidence"]["read"],
             "href": "/?q=" + quote(v["claim_text"])}
 
@@ -700,7 +722,7 @@ def _render_home():
             cached = db.get_cached_by_key(db.normalize_claim(same)) if same else None
             typed = claim if cached else None
         if cached:
-            label = VERDICT_LABELS.get(cached["verdict"], cached["verdict"])
+            label = shown_label(cached["claim_text"], cached["verdict"])
             share_url = f"{_base_url()}/?q={quote(cached['claim_text'])}"
             preview = {
                 "title": f"{label}: “{cached['claim_text']}”",
@@ -721,7 +743,7 @@ def _render_home():
                 breakdown=cached.get("breakdown"), typed=typed, typed_reason="wording" if typed else None)
             # The link preview and the markup say what the page says, with
             # the page's one certainty and stamp (both can be capped above).
-            label = VERDICT_LABELS.get(cached["verdict"], cached["verdict"])
+            label = cached["label"]
             top = (cached.get("safety") or [{}])[0]
             preview.update(display.result_meta(
                 cached["claim"], label, cached["tldr"] or cached["explanation"], line=top.get("shown") or "",
@@ -893,7 +915,7 @@ def llms_txt():
     if recent:
         lines += ["", "## Recently checked claims", ""]
         for row in recent:
-            label = VERDICT_LABELS.get(row["verdict"], row["verdict"])
+            label = shown_label(row["claim_text"], row["verdict"])
             lines.append(f"- [{row['claim_text']}]({base}/?q={quote(row['claim_text'])}): {label}")
     return Response("\n".join(lines) + "\n", mimetype="text/plain")
 
@@ -907,7 +929,7 @@ def not_found(_e):
     render the page rather than turning a 404 into a 500.
     """
     try:
-        latest = [_listed(v) for v in _latest(5)]
+        latest = [_labelled(_listed(v)) for v in _latest(5)]
     except sqlite3.Error:
         latest = []
     return render_template("404.html", latest=latest, labels=VERDICT_LABELS), 404
@@ -1092,6 +1114,7 @@ def og_image(key):
                 _base_url(), cached_at=cached["cached_at"], still_open=cached.get("still_open", ""),
                 breakdown=cached.get("breakdown"))
             short, stamp, still = page["tldr"], page["verdict"], page.get("still_open") or ""
+            label = page["label"]
             # A short answer the safety line joined keeps, beside it, the
             # answer as it read before the join, for a card too small to hold
             # the line whole (og._short_lines).
@@ -1102,11 +1125,12 @@ def og_image(key):
             app.logger.warning("Card for %s fell back to the stored short answer: %s", key, type(e).__name__)
             short = plain = cached.get("tldr") or ""
             line = ""
+            label = ""
             # The stored stamp, but never "true" without the cap having run.
             stamp = "complicated" if cached["verdict"] == "true" else cached["verdict"]
             still = cached.get("still_open") or ""
         png = og.render_card(cached["claim_text"], stamp, short, len(cached["studies"]), receipt, still,
-                             plain=plain, line=line)
+                             plain=plain, line=line, label=label)
     else:
         # No claim (the home page, an info page, or a key with nothing saved):
         # the brand card, never a made-up claim with a verdict on it.
@@ -1309,7 +1333,10 @@ def _next_steps_safe(claim, query_used, studies, cited):
     if studies and cited:
         return None
     try:
-        return nextsteps.build(claim, query_used, studies, cited, _not_hidden(db.all_claims()))
+        steps = nextsteps.build(claim, query_used, studies, cited, _not_hidden(db.all_claims()))
+        if steps and steps.get("related"):
+            steps["related"] = [_labelled(r) for r in steps["related"]]
+        return steps
     except (sqlite3.Error, ValueError, TypeError) as e:
         app.logger.warning("Could not build next steps: %s", e)
         return None
@@ -1716,6 +1743,10 @@ def _check_response(claim, search_query, verdict_value, tldr, explanation, cited
         "search_query_used": search_query,
         "search_broadened": broadened,
         "verdict": verdict_value,
+        # The words the stamp shows (shown_label). Every surface prints
+        # this, never the verdict itself, so the firm "False" is the same
+        # everywhere; nothing is keyed to it but text.
+        "label": shown_label(claim, verdict_value),
         "tldr": tldr,
         "explanation": explanation,
         "still_open": still_open or "",
@@ -2300,7 +2331,8 @@ def api_count():
 
 @app.route("/api/trending")
 def api_trending():
-    return jsonify([{"claim": r["claim"], "verdict": r["verdict"], "checks": r["checks"]}
+    return jsonify([{"claim": r["claim"], "verdict": r["verdict"], "label": shown_label(r["claim"], r["verdict"]),
+                     "checks": r["checks"]}
                     for r in _one_per_question(_public_claims(db.trending(limit=8 * LIST_OVERFETCH), 8 * LIST_OVERFETCH,
                                                               key="claim"), key="claim")[:8]])
 
@@ -2352,7 +2384,7 @@ def api_suggest():
     # one screen (_public_claims) lets any reader see.
     claims = _one_per_question(_public_claims(claims, len(claims)))
     shown = (_suggested(r) for r in suggest_mod.suggest(q, claims))
-    return jsonify({"suggestions": [r for r in shown if r is not None]})
+    return jsonify({"suggestions": [_labelled(r) for r in shown if r is not None]})
 
 
 def _suggested(r: dict) -> dict | None:

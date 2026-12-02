@@ -18,6 +18,14 @@ const VERDICT_LABELS = {
   insufficient: "Not enough evidence",
 };
 
+// The words a stamp shows: the server's own label for this claim (app.shown_label,
+// which may be the firm "False"), else the verdict's usual words. A history
+// entry keeps the whole answer under `result`.
+function labelOf(r) {
+  if (!r) return "";
+  return r.label || (r.result && r.result.label) || VERDICT_LABELS[r.verdict] || r.verdict || "";
+}
+
 // The curated claims (display.CURATED_CLAIMS, the same list: a test compares
 // them). Tapping one runs it. The server picks the three the page offers; when
 // it sends none, the first three here are offered.
@@ -184,7 +192,7 @@ const trustSection = $("trust");
 const DEFAULT_TITLE = "Evident: check a health claim against real research";
 function setTitle(result) {
   document.title = result
-    ? `${VERDICT_LABELS[result.verdict] || result.verdict}: \u201c${result.claim}\u201d \u00b7 Evident`
+    ? `${labelOf(result)}: \u201c${result.claim}\u201d \u00b7 Evident`
     : DEFAULT_TITLE;
 }
 const root = document.documentElement;
@@ -428,7 +436,7 @@ function renderNextSteps(ns, claim) {
       <li class="entry">
         <a class="entry-link" href="/?q=${encodeURIComponent(r.claim_text)}">
           <span class="entry-claim">${escapeHtml(sentenceCase(r.claim_text))}</span>
-          <span class="entry-verdict">${escapeHtml(VERDICT_LABELS[r.verdict] || r.verdict || "")}</span>
+          <span class="entry-verdict">${escapeHtml(labelOf(r))}</span>
         </a>
       </li>`).join("");
   }
@@ -684,7 +692,7 @@ function renderResult(data, replay, keepTyped) {
   clearBtn.hidden = !input.value;
   // Stop 2: the card and how sure.
   $("claim-echo").textContent = data.claim;
-  $("stamp").textContent = VERDICT_LABELS[data.verdict] || data.verdict;
+  $("stamp").textContent = labelOf(data);
   $("tldr").textContent = data.tldr || "";
   showTyped(data.typed, data.typed_reason);
   $("confidence").textContent = confidenceLine(data);
@@ -1062,7 +1070,7 @@ async function check(claim) {
         renderResult(final.result, false, typing);
         landFocus($("stamp"), typing);
         remember(final.result);
-        announce(`Verdict: ${VERDICT_LABELS[final.result.verdict] || final.result.verdict}. ${final.result.tldr || ""}`);
+        announce(`Verdict: ${labelOf(final.result)}. ${final.result.tldr || ""}`);
       } catch (err) {
         console.error("Rendering the verdict failed:", err);
         renderError("provider", "The verdict came back, but this page could not draw it. Retry to see it again.", 0);
@@ -1195,7 +1203,7 @@ function renderSuggest(rows) {
   suggestList.innerHTML = rows.map((r, i) => `
     <li class="suggest-row" id="suggest-${i}" role="option" aria-selected="false" data-i="${i}">
       <span class="suggest-claim">${escapeHtml(sentenceCase(r.claim_text))}${suggestAlso(r)}</span>
-      <span class="suggest-verdict">${escapeHtml(VERDICT_LABELS[r.verdict] || r.verdict || "")}</span>
+      <span class="suggest-verdict">${escapeHtml(labelOf(r))}</span>
     </li>`).join("");
 
   suggestBox.hidden = false;
@@ -1323,7 +1331,7 @@ function claimListHtml(items) {
     <li>
       <button type="button" class="recent-btn" data-claim="${escapeHtml(r.claim)}">
         <span>${escapeHtml(sentenceCase(r.claim))}</span>
-        <span class="tag v-${escapeHtml(r.verdict)}">${escapeHtml(VERDICT_LABELS[r.verdict] || r.verdict)}</span>
+        <span class="tag v-${escapeHtml(r.verdict)}">${escapeHtml(labelOf(r))}</span>
       </button>
     </li>`).join("");
 }
@@ -1504,7 +1512,7 @@ async function renderShareCard(r) {
   const n = r.studies.length, cited = r.studies.filter((s) => s.cited_in_verdict).length;
   ctx.font = `400 40px ${BODY}`;
   const claimLines = wrapLines(ctx, `\u201c${r.claim.trim()}\u201d`, S - inset - pad, 3);
-  const label = VERDICT_LABELS[r.verdict] || r.verdict;
+  const label = labelOf(r);
   let vSize = 104;
   ctx.font = `350 ${vSize}px ${DISPLAY}`;
   while (vSize > 64 && ctx.measureText(label).width > S - inset - pad - 40) {
@@ -1595,7 +1603,7 @@ function shareText(r) {
   // from the last word of what is still open.
   const end = (t) => (/[.!?]$/.test(t) ? t : `${t}.`);
   const still = r.still_open ? ` Still open: ${end(r.still_open.trim())}` : "";
-  return `“${r.claim}”: ${VERDICT_LABELS[r.verdict] || r.verdict}. ${end((r.tldr || r.explanation || "").trim())}${still} ${DOCTOR_LINE}`;
+  return `“${r.claim}”: ${labelOf(r)}. ${end((r.tldr || r.explanation || "").trim())}${still} ${DOCTOR_LINE}`;
 }
 
 async function shareResult() {

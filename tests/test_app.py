@@ -6707,16 +6707,22 @@ _share_src = _js.split("function shareText(r) {")[1].split("\n}\n")[0]
 t("the shared text is built with the doctor line in the script", "DOCTOR_LINE" in _share_src)
 if _shutil.which("node"):
     _labels = _js.split("const VERDICT_LABELS = ")[1].split("};")[0] + "}"
-    _prog = (f"const VERDICT_LABELS = {_labels}; const DOCTOR_LINE = {json.dumps(_DOC)};"
+    # the label comes from labelOf (q18 B: a response's own label, else the verdict's)
+    _label_of = ("function labelOf(r) {" + _js.split("function labelOf(r) {")[1].split("\n}\n")[0] + "\n}"
+                 if "function labelOf(r) {" in _js else "")
+    _prog = (f"const VERDICT_LABELS = {_labels}; const DOCTOR_LINE = {json.dumps(_DOC)};" + _label_of +
              "function shareText(r) {" + _share_src + "\n}"
              "console.log(JSON.stringify(["
              "shareText({claim:'Sleep helps memory',verdict:'complicated',tldr:'It is mixed.',still_open:'Long term effects'}),"
-             "shareText({claim:'Sleep helps memory',verdict:'insufficient',tldr:'Too little to say.'})]));")
+             "shareText({claim:'Sleep helps memory',verdict:'insufficient',tldr:'Too little to say.'}),"
+             "shareText({claim:'Vaccines cause autism',verdict:'false',label:'False',tldr:'They do not.'})]));")
     _out = json.loads(_subprocess.run(["node", "-e", _prog], capture_output=True, text=True, check=True).stdout)
     t("  with a still open line, the text ends on it, each sentence closed",
       _out[0] == "“Sleep helps memory”: It's complicated. It is mixed. Still open: Long term effects. " + _DOC, _out[0])
     t("  and without one, it still ends on it",
       _out[1].endswith("Too little to say. " + _DOC) and not _re.search("[–—]", _out[1]), _out[1])
+    t("  and a response's own label is the one shared (q18 B)",
+      _out[2].startswith("“Vaccines cause autism”: False. They do not."), _out[2])
 
 # The link preview card: the line stands under the ring on the night, and it
 # is drawn (light pixels where it sits) for a one-line claim.
@@ -10970,7 +10976,7 @@ _shell3_set = set(re.findall(r'"([^"]+)"', _shell3))
 t("the service worker's SHELL is what the home page needs to paint offline (the page, its stylesheet, its two scripts, "
   "its four faces) and nothing else: other pages, style.css, icons and the 3D files are kept when first used",
   _shell3_set == _paint3 and len(_paint3) == 8 and "three-r128" not in _shell3 and "wood" not in _shell3
-  and 'const CACHE = "evident-v140";' in _sw3, (sorted(_shell3_set ^ _paint3)))
+  and 'const CACHE = "evident-v141";' in _sw3, (sorted(_shell3_set ^ _paint3)))
 t("the service worker gives the home page a 2.5 s time limit when a copy is kept, and a first visit waits for the network",
   "const SHELL_WAIT_MS = 2500;" in _sw3 and "if (!kept) return net" in _sw3 and "event.waitUntil(net" in _sw3
   and 'cache.put("/", res.clone())' in _sw3)
@@ -11027,6 +11033,8 @@ _R4_HOSTILE = 'It\'s "x" style="position:fixed;inset:0" <b>&amp; & <img src=x on
 if _shutil.which("node"):
     _r4src = (ROOT / "static" / "app.js").read_text()
     _r4fn = ("const VERDICT_LABELS = {" + _r4src.split("const VERDICT_LABELS = {")[1].split("};")[0] + "};\n"
+             + ("function labelOf(r) {" + _r4src.split("function labelOf(r) {")[1].split("\n}\n")[0] + "\n}\n"
+                if "function labelOf(r) {" in _r4src else "")
              + "const HTML_ESCAPES" + _r4src.split("const HTML_ESCAPES")[1].split("// ---- Views")[0]
              + "function sentenceCase" + _r4src.split("function sentenceCase")[1].split("function claimListHtml")[0]
              + "function claimListHtml" + _r4src.split("function claimListHtml")[1].split("async function loadTrending")[0])
@@ -13574,6 +13582,79 @@ t("Q18 A1c: the replaceable sentences are the engine's own, read from evidence._
   set(appmod.CODE_RISKS.values()) == {r_ for *_x, r_ in _ev_q18._PRACTICES}
   and set(_sl.SAME_HAZARD) <= set(appmod.CODE_RISKS)
   and all(i_ in _sl.BY_ID for ids_ in _sl.SAME_HAZARD.values() for i_ in ids_))
+# ---- Q18 B: the firm label "False", display only ---------------------------------
+_fb_rew = ("Vaccines cause autism", "Do vaccines cause autism?", "The MMR vaccine causes autism",
+           "Vaccines give babies autism", "Childhood vaccines are linked to autism",
+           "Too many vaccines too soon cause autism")
+t("Q18 B: a false verdict on a claim against vaccination, with the WHO entry that settles it, shows the firm "
+  "label; the verdict itself stays false",
+  all(_s4(c_, "false")["label"] == "False" and _s4(c_, "false")["verdict"] == "false" for c_ in _fb_rew),
+  [(c_, _s4(c_, "false")["label"]) for c_ in _fb_rew])
+t("Q18 B: a vaccines claim under any other verdict never shows the firm label",
+  [_s4("Vaccines cause autism", v_)["label"] for v_ in ("complicated", "insufficient")]
+  == ["It's complicated", "Not enough evidence"]
+  and appmod.shown_label("Vaccines cause autism", "true") == "Likely true")
+t("Q18 B: a false verdict with the entry but on a claim not against the practice keeps \"Likely false\"",
+  _s4("Vaccines prevent autism", "false")["label"] == "Likely false"
+  and appmod.shown_label("Vaccines cure autism", "false") == "Likely false"
+  and bool(_sl.settled_false("Vaccines prevent autism")))
+t("Q18 B: a false verdict against a protective practice with no settling entry keeps \"Likely false\"",
+  all(appmod.shown_label(c_, "false") == "Likely false"
+      for c_ in ("You don't need sunscreen in winter", "Raw milk is healthier than pasteurized milk",
+                 "Statins do more harm than good", "Cracking your knuckles causes arthritis")))
+t("Q18 B: only the vaccines and autism entry carries the mark, with its link and date read",
+  [e_["id"] for e_ in _sl.ENTRIES if e_.get("settles")] == ["vaccines-autism"]
+  and all(e_.get("url") and e_.get("checked") for e_ in _sl.ENTRIES if e_.get("settles")))
+_fb_real = list(_sl.ENTRIES)
+try:
+    for e_ in _sl.ENTRIES:
+        if e_["id"] == "vaccines-autism":
+            e_["checked"] = ""
+    _fb_undated = appmod.shown_label("Vaccines cause autism", "false")
+finally:
+    for e_ in _sl.ENTRIES:
+        if e_["id"] == "vaccines-autism":
+            e_["checked"] = "2026-12-02"
+t("Q18 B: an entry with no date read cannot settle", _fb_undated == "Likely false")
+t("Q18 B: list rows, type-ahead, trending and next steps carry the same label",
+  appmod._labelled({"claim_text": "Vaccines cause autism", "verdict": "false"})["label"] == "False"
+  and appmod._labelled({"claim_text": "Honey soothes a cough", "verdict": "false"})["label"] == "Likely false"
+  and "shown_label(r[\"claim\"], r[\"verdict\"])" in _inspect.getsource(appmod.api_trending)
+  and "_labelled(r)" in _inspect.getsource(appmod.api_suggest)
+  and "_labelled" in _inspect.getsource(appmod._next_steps_safe)
+  and "_labelled" in _inspect.getsource(appmod._list_entries)
+  and "shown_label" in _inspect.getsource(appmod.llms_txt))
+db.put_cached_verdict("Vaccines cause autism", "vaccines AND autism", "false", "Large studies show no link (Study 1).",
+                      ["VA1"], [dict(s_) for s_ in _s4_st],
+                      tldr="Extensive research shows that vaccines do not cause autism.", still_open=_s4_open)
+_fbh = c.get("/?q=" + _sl_q("Vaccines cause autism")).data.decode()
+_fbj = re.findall(r'<script type="application/ld\+json"[^>]*>(.*?)</script>', _fbh, re.S)
+t("Q18 B: the server page's stamp, title and ClaimReview say \"False\"; data-verdict stays false",
+  re.search(r'<h2 class="v" id="stamp" tabindex="-1">False</h2>', _fbh) is not None
+  and re.search(r"<title>False: ", _fbh) is not None
+  and any('"alternateName": "False"' in j_ or '"alternateName":"False"' in j_ for j_ in _fbj)
+  and 'data-verdict="false"' in _fbh, re.findall(r'id="stamp"[^<]*<?', _fbh)[:1])
+_og_seen = []
+og._render = lambda *a_, **k_: (_og_seen.append(a_), b"")[1]
+try:
+    c.get("/og/" + _sl_q(db.normalize_claim("Vaccines cause autism"), safe="") + ".png")
+finally:
+    og._render = _og_real
+t("Q18 B: the link card is handed the firm label", bool(_og_seen) and _og_seen[-1][-1] == "False"
+  and _og_seen[-1][1] == "false", _og_seen[-1:] and _og_seen[-1][-1])
+_fbpng = c.get("/og/" + _sl_q(db.normalize_claim("Vaccines cause autism"), safe="") + ".png")
+t("Q18 B: the card with the firm label renders", _fbpng.status_code == 200 and _fbpng.data[:4] == b"\x89PNG")
+_fbjs = (ROOT / "static" / "app.js").read_text()
+t("Q18 B: every label the script prints goes through labelOf, which prefers the server's label",
+  "r.label || (r.result && r.result.label) || VERDICT_LABELS[r.verdict]" in _fbjs
+  and _fbjs.count("VERDICT_LABELS[") == 1
+  and all(x_ in _fbjs for x_ in ('$("stamp").textContent = labelOf(data);', "${labelOf(result)}: ",
+                                 "Verdict: ${labelOf(final.result)}.", "const label = labelOf(r);",
+                                 "\u201d: ${labelOf(r)}. ")))
+_fbcss = (ROOT / "static" / "style.css").read_text()
+t("Q18 B: nothing is styled by the label or the verdict",
+  "data-verdict" not in _fbcss and "data-label" not in _fbcss and "False" not in _fbcss
+  and "data-label" not in (ROOT / "templates" / "index.html").read_text())
 
 t("no response in this run ever carried a study both cited in the answer and off topic",
   _PAYLOADS and not [p_["pmid"] for p_ in _PAYLOADS if p_["cited_in_verdict"] and p_["off_topic"]],
@@ -16751,7 +16832,7 @@ t("Q12 chips: with no saved curated answer left to offer, curated claims in list
 _q12_js = (ROOT / "static" / "app.js").read_text()
 t("Q12 chips: app.js keeps chips the server sent and falls back to EXAMPLES only when there are none",
   'if (!$("chips").querySelector(".chip")) $("chips").innerHTML = EXAMPLES.slice(0, 3)' in _q12_js)
-t("Q12: the service worker cache was raised for the changed shell", 'const CACHE = "evident-v140";' in (ROOT / "static" / "sw.js").read_text())
+t("Q12: the service worker cache was raised for the changed shell", 'const CACHE = "evident-v141";' in (ROOT / "static" / "sw.js").read_text())
 # Round 2: the sitemap names a curated claim in the list's own wording, once, even when the save was a variant.
 _q12_var = "melatonin   HELPS you fall asleep."
 with db.get_conn() as _q12c:

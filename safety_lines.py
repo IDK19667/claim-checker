@@ -377,7 +377,13 @@ ENTRIES = [
               {"url": "https://www.cochrane.org/CD004407/ARI_vaccines-measles-mumps-rubella-and-varicella-children",
                "page": "Does the measles, mumps, rubella and varicella (MMRV) vaccine protect children, and does it "
                        "cause harmful effects?",
-               "quote": "the studies found that MMR, MMRV and MMR+V vaccines did not cause autism"}]},
+               "quote": "the studies found that MMR, MMRV and MMR+V vaccines did not cause autism"}],
+     # The source itself rejects the claim, in so many words: with the
+     # verdict "false" on a claim against a protective practice, the page may
+     # show the firm label "False" (settled_false, app.shown_label). An entry
+     # gets this mark only when its own quoted sentence says the claim is
+     # not so, with the page read and dated.
+     "settles": "false"},
     {"id": "sleep-apnoea", "topic": "Signs of sleep apnoea", "rank": 1,
      "when": [SLEEP_APNOEA],
      "trigger": "snoring, sleep apnoea or apnea, or taping the mouth for sleep",
@@ -996,6 +1002,19 @@ def match(claim: str) -> list[dict]:
     hits = [e for e in hits if e["id"] not in covered]
     hits.sort(key=lambda e: (e["rank"], not e.get("poison")))  # stable: library order breaks ties
     return hits[:MAX_LINES]
+
+
+def settled_false(claim: str) -> dict | None:
+    """The library entry, if any, whose own source rejects this claim
+    outright (marked `settles="false"`, with a link and a date it was read).
+    Every entry whose rule fires is looked at, not only the lines shown, so
+    the mark does not depend on which line ranks first."""
+    text = normalise(claim)
+    seen: dict = {}
+    for e in ENTRIES:
+        if e.get("settles") == "false" and e.get("url") and e.get("checked") and _fires(e, text, seen):
+            return e
+    return None
 
 
 def lines_for(claim: str) -> list[str]:

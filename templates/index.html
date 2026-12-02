@@ -162,7 +162,7 @@
             <a class="entry-link" href="/?q={{ v.claim_text | urlencode }}">
               {# Sentence case on the page only (display.sentence_case): the stored text and the link keep the wording as typed. #}
               <span class="entry-claim">{{ v.claim_text | sentence_case }}</span>
-              <span class="entry-verdict">{{ labels.get(v.verdict, v.verdict) }}</span>
+              <span class="entry-verdict">{{ v.label or labels.get(v.verdict, v.verdict) }}</span>
             </a>
             {% if v.evidence.mix %}
             <p class="entry-meta">
@@ -244,7 +244,7 @@
           <div class="trust-a">
             <div class="proof">
               <p class="proof-claim">“{{ example.claim }}”</p>
-              <p class="proof-verdict">{{ labels.get(example.verdict, example.verdict) }}</p>
+              <p class="proof-verdict">{{ example.label or labels.get(example.verdict, example.verdict) }}</p>
               <p class="proof-tldr">{{ example.tldr }}</p>
               <p class="proof-meta">Checked <time datetime="{{ example.checked_iso }}">{{ example.checked }}</time>. {{ example.read }} studies read.</p>
             </div>
@@ -269,7 +269,7 @@
       <p class="lbl">The claim you checked</p>
       {# One h1 per screen: the claim on a result; at home it is an h2 in the hidden stops. app.js setH1 keeps the same rule. #}
       <{{ "h1" if result else "h2" }} class="q claim-echo" id="claim-echo">{% if result %}{{ result.claim }}{% endif %}</{{ "h1" if result else "h2" }}>
-      <h2 class="v" id="stamp" tabindex="-1">{% if result %}{{ labels[result.verdict] }}{% endif %}</h2>
+      <h2 class="v" id="stamp" tabindex="-1">{% if result %}{{ result.label or labels[result.verdict] }}{% endif %}</h2>
       <p class="t" id="tldr">{% if result %}{{ result.tldr }}{% endif %}</p>
     </div>
     <div class="cap right bottom" id="cap-answer"><div class="inner">

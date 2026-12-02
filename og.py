@@ -224,7 +224,7 @@ def _short_lines(draw, joined: str, before: str, line: str, font, max_width: int
 
 @lru_cache(maxsize=256)
 def _render(claim: str, verdict: str, tldr: str, study_count: int, receipt: tuple | None,
-            still_open: str = "", plain: str = "", safe: str = "") -> bytes:
+            still_open: str = "", plain: str = "", safe: str = "", shown: str = "") -> bytes:
     im = Image.new("RGB", (W, H), PAPER)
     d = ImageDraw.Draw(im)
     pad = 64
@@ -232,7 +232,9 @@ def _render(claim: str, verdict: str, tldr: str, study_count: int, receipt: tupl
 
     claim_font = _body(34)
     claim_lines = _wrap(d, "\u201c" + claim.strip() + "\u201d", claim_font, W - inset - pad, 2)
-    label = LABELS.get(verdict, verdict)
+    # `shown` is the page's own label for this claim (app.shown_label), which
+    # may be the firm "False"; the card's ink never changes with it.
+    label = shown or LABELS.get(verdict, verdict)
     size = 76
     while size > 48 and d.textlength(label, font=_display(size)) > W - inset - pad - 60:
         size -= 4
@@ -343,8 +345,9 @@ def render_brand() -> bytes:
 
 
 def render_card(claim: str, verdict: str, tldr: str, study_count: int, receipt: tuple | None = None,
-                still_open: str = "", plain: str = "", line: str = "") -> bytes:
+                still_open: str = "", plain: str = "", line: str = "", label: str = "") -> bytes:
     """`plain` is the short answer as it read before a safety line was
-    joined, and `line` that line as shown; both empty when none was."""
+    joined, and `line` that line as shown; both empty when none was.
+    `label` is the verdict's label as the page shows it."""
     return _render(claim, verdict, tldr or "", study_count, tuple(receipt) if receipt else None, still_open or "",
-                   plain or "", line or "")
+                   plain or "", line or "", label or "")
