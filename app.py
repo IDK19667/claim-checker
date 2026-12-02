@@ -722,7 +722,11 @@ def _render_home():
             # The link preview and the markup say what the page says, with
             # the page's one certainty and stamp (both can be capped above).
             label = VERDICT_LABELS.get(cached["verdict"], cached["verdict"])
-            preview.update(display.result_meta(cached["claim"], label, cached["tldr"] or cached["explanation"]))
+            top = (cached.get("safety") or [{}])[0]
+            preview.update(display.result_meta(
+                cached["claim"], label, cached["tldr"] or cached["explanation"], line=top.get("shown") or "",
+                before=safety_lines.unjoined(cached["tldr"], top.get("line") or "", top.get("replaces") or "")
+                if top.get("line") and cached["tldr"] else ""))
             jsonld["reviewRating"]["ratingValue"] = RATING.get(cached["verdict"], 3)
             jsonld["reviewRating"]["alternateName"] = label
             jsonld["reviewRating"]["ratingExplanation"] = cached["tldr"] or cached["explanation"]

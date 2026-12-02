@@ -13241,6 +13241,23 @@ t("Q18 A6: a line that replaced the engine's sentence carries it as `replaces`; 
   _a6_r["safety"][0].get("replaces") == _a6_doc and "replaces" not in _a6_h["safety"][0]
   and not _a6_r["tldr"].count(_a6_doc), (_a6_r["safety"][0], _a6_r["tldr"]))
 
+# ---- Q18 A8: the page's description keeps the line by the same rule ---------------
+_a8 = {a_["k"]: appmod.display.result_meta(c_, "Likely false", a_["tldr"], line=a_["shown"], before=a_["before"])
+       ["description"] for a_, (_k, c_, _s) in zip(_a6, _a6_cases)}
+_a8_main = {a_["k"]: appmod.display.result_meta(c_, "Likely false", a_["main"])["description"]
+            for a_, (_k, c_, _s) in zip(_a6, _a6_cases)}
+t("Q18 A8: honey, vaccines and statins keep their whole line in the description, after a clean cut where needed",
+  all(_a8[k_].endswith(" " + _a6_by[k_]["shown"]) and len(_a8[k_]) <= appmod.display.DESCRIPTION_MAX
+      for k_ in ("honey", "vaccines", "safety 6")) and "the\u2026 NHS advice: Do not give honey" in _a8["honey"], _a8)
+t("Q18 A8: where the line cannot fit whole, the description is exactly main's, never a cut line",
+  all(_a8[k_] == _a8_main[k_] and " ".join(_a6_by[k_]["shown"].split()[:4]) not in _a8[k_]
+      for k_ in ("g3-15", "safety 15", "longest")), {k_: _a8[k_] for k_ in ("g3-15", "safety 15", "longest")})
+t("Q18 A8: an answer with no line, or one that fits, reads as before",
+  appmod.display.result_meta("Garlic cures colds", "Likely false", "No.", line="", before="")
+  == appmod.display.result_meta("Garlic cures colds", "Likely false", "No.")
+  and appmod.display.result_meta("Honey", "It's complicated", "Short. " + _hls, line=_hls, before="Short.")
+  ["description"] == "It's complicated. Short. " + _hls)
+
 # ---- Q18 A3: a settled no does not reopen itself ----------------------------------
 _s4_open = "New studies could explore rare genetic factors that overlap with vaccine timing."
 _s4_st = [_study("VA1", "Vaccination and autism: a cohort study of 657,461 children",

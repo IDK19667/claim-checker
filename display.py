@@ -501,28 +501,54 @@ def clip(text: str, limit: int) -> str:
     return cut.rstrip(" ,;:.-") + "…"
 
 
-def result_meta(claim: str, label: str, short_answer: str) -> dict:
+def _whole_sentences(answer: str, budget: int) -> str:
+    """`answer` within `budget` characters: whole sentences where at least
+    half the room holds them, else cut at a word."""
+    if len(answer) <= budget:
+        return answer
+    whole = ""
+    for sentence in _SENTENCE_END.split(answer):
+        nxt = (whole + " " + sentence).strip()
+        if len(nxt) > budget:
+            break
+        whole = nxt
+    return whole if len(whole) >= budget * 0.5 else clip(answer, budget)
+
+
+# A safety line kept whole in the description leaves at least this share of
+# the room for the model's sentence, as the card leaves it a line.
+LINE_ROOM = 0.25
+
+
+def result_meta(claim: str, label: str, short_answer: str, line: str = "", before: str = "") -> dict:
     """
     <title> and description for a saved result: the verdict's own label first,
     so a clipped claim still sits under the right answer, then the claim in
     quotes; the description is the label and the short answer, whole sentences
     where they fit. Nothing here is stronger than the label it is given.
+
+    `line` is a safety line the short answer ends with, as shown, and `before`
+    the answer as it read before the line was joined. When the whole answer
+    does not fit, the line is kept whole after the model's sentence cut at a
+    word, if that leaves the sentence a quarter of the room; else the
+    description is what it was before lines were joined. A cut safety line is
+    never shown, and there is never less warning than before (q18 A8).
     """
     room = TITLE_MAX - len(label) - 4  # ": " and the two quotation marks
     title = f"{label}: “{clip(claim.rstrip(' .?!'), max(room, 12))}”"
     lead = f"{label}. "
     answer = _plain(short_answer)
     budget = DESCRIPTION_MAX - len(lead)
-    if len(answer) <= budget:
-        body = answer
+    shown = _plain(line)
+    if len(answer) <= budget or not shown or not answer.endswith(" " + shown):
+        body = _whole_sentences(answer, budget)
     else:
-        whole = ""
-        for sentence in _SENTENCE_END.split(answer):
-            nxt = (whole + " " + sentence).strip()
-            if len(nxt) > budget:
-                break
-            whole = nxt
-        body = whole if len(whole) >= budget * 0.5 else clip(answer, budget)
+        model = answer[:-len(shown) - 1].rstrip()
+        left = budget - len(shown) - 1
+        if model and left >= budget * LINE_ROOM:
+            body = f"{clip(model, left)} {shown}"
+        else:
+            body = _whole_sentences(_plain(before) or model, budget)
     return {"title": title, "description": (lead + body).strip()}
 
 
