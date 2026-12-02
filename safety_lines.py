@@ -355,16 +355,18 @@ ENTRIES = [
     {"id": "vaccines-autism", "topic": "Vaccines and autism", "rank": 1,
      "when": [VACCINE_ANY, AUTISM],
      "trigger": "a vaccine word together with autism",
-     "line": "High quality scientific evidence indicates that vaccines do not cause autism.",
+     "line": "The World Health Organization says vaccines do not cause autism.",
      "url": "https://www.who.int/news/item/11-12-2025-statement-gacvs-vaccines-autism",
      "page": "Statement of the WHO Global Advisory Committee on Vaccine Safety (GACVS) on vaccines and autism",
      "quote": "the available high-quality scientific evidence indicates that vaccines, including those with "
               "thiomersal or aluminium or both, do not cause autism.",
      "checked": "2026-12-02",
      # The line's plain meaning: a short answer that already says one of
-     # these is not given the line again (join_short).
-     "said": ["vaccines do not cause autism", "vaccines don't cause autism", "vaccines do not lead to autism",
-              "no link between vaccines and autism"],
+     # these is not given the line again (join_short). The line names who
+     # says it, so only a short answer that names the WHO repeats it.
+     "said": ["world health organization says vaccines do not cause autism",
+              "world health organisation says vaccines do not cause autism",
+              "who says vaccines do not cause autism"],
      # Further sources, read on the same day, that say the same for the MMR vaccine.
      "also": [{"url": "https://www.nhs.uk/vaccinations/mmr-vaccine/",
                "page": "MMR (measles, mumps and rubella) vaccine",

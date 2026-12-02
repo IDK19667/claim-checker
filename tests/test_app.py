@@ -13030,7 +13030,7 @@ t("Q18 A2: silent on near misses (other tape, vaccines without autism, autism wi
 t("Q18 A2: the lines say a doctor, not a GP, and do not overstate their sources",
   _sl.BY_ID["sleep-apnoea"]["line"] == "Loud snoring, gasping, or breathing that stops and starts in sleep can be "
   "sleep apnea: see a doctor if you have these."
-  and _sl.BY_ID["vaccines-autism"]["line"] == "High quality scientific evidence indicates that vaccines do not cause autism."
+  and _sl.BY_ID["vaccines-autism"]["line"] == "The World Health Organization says vaccines do not cause autism."
   and "do not cause autism" in _sl.BY_ID["vaccines-autism"]["quote"]
   and _sl.BY_ID["vaccines-autism"]["org"] == "WHO" and _sl.BY_ID["sleep-apnoea"]["org"] == "NHS"
   and "cdc.gov" not in json.dumps({k_: v_ for k_, v_ in _sl.BY_ID["vaccines-autism"].items() if not k_.startswith("_")}))
@@ -13042,13 +13042,17 @@ t("Q18 A2: the vaccines line names its further sources, the NHS on MMR and the C
   and "CD004407" in _sl.BY_ID["vaccines-autism"]["also"][1]["url"]
   and "no link between the MMR vaccine and autism" in _sl.BY_ID["vaccines-autism"]["also"][0]["quote"])
 _q18_vl = _sl.BY_ID["vaccines-autism"]["line"]
-t("Q18 A2: a short answer that already says vaccines do not cause autism is not given the line again; one that "
-  "does not say it is",
+t("Q18 A2: the vaccines line names the WHO, so it joins any short answer that does not already name it",
   _sl.join_short("Extensive research shows that vaccines do not cause autism.", _q18_vl)
-  == "Extensive research shows that vaccines do not cause autism."
-  and _sl.join_short("Studies found no link between vaccines and autism.", _q18_vl).count(_q18_vl) == 0
-  and _sl.join_short("Vaccines don't cause autism.", _q18_vl) == "Vaccines don't cause autism."
+  == "Extensive research shows that vaccines do not cause autism. The World Health Organization says vaccines "
+     "do not cause autism."
+  and _sl.join_short("Studies found no link between vaccines and autism.", _q18_vl).endswith(_q18_vl)
   and _sl.join_short("Large studies find no rise in autism after vaccination.", _q18_vl).endswith(_q18_vl))
+t("Q18 A2: a short answer that already names the WHO saying it is not given the line again",
+  _sl.join_short("The World Health Organization says vaccines do not cause autism.", _q18_vl)
+  == "The World Health Organization says vaccines do not cause autism."
+  and _sl.join_short("Large studies agree, and the WHO says vaccines do not cause autism.", _q18_vl)
+  == "Large studies agree, and the WHO says vaccines do not cause autism.")
 t("Q18 A2: the field keeps its four keys for the new lines",
   set(_sl.safety("Vaccines cause autism")[0]) == {"line", "org", "page", "url"})
 

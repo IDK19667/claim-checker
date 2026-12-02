@@ -4858,9 +4858,9 @@ What was deliberately rejected:
 ## 2026-12-02: two library lines, sleep apnoea and vaccines and autism (q18 A2)
 
 - `sleep-apnoea` (rank 1) fires on snoring, sleep apnoea or apnea, or taping the mouth for sleep: "Loud snoring, gasping, or breathing that stops and starts in sleep can be sleep apnea: see a doctor if you have these." Source: the NHS "Sleep apnoea" page, read 2 December 2026. It answers the owner's rule that a mouth taping answer says to see a doctor about suspected sleep apnea.
-- `vaccines-autism` (rank 1) fires on a vaccine word with autism: "High quality scientific evidence indicates that vaccines do not cause autism." Source: the WHO GACVS statement of 11 December 2025, in its own words; the NHS MMR page ("no link") and the Cochrane review CD004407 ("did not cause autism", moderate certainty) are kept as further sources in `also`. The current CDC page says the claim has not been ruled out, so it is not cited.
+- `vaccines-autism` (rank 1) fires on a vaccine word with autism: "The World Health Organization says vaccines do not cause autism." Source: the WHO GACVS statement of 11 December 2025 ("vaccines ... do not cause autism"). The line names the body so a reader can see who says it; the NHS MMR page ("no link") and the Cochrane review CD004407 ("did not cause autism", moderate certainty) are kept as further sources in `also`. The current CDC page says the claim has not been ruled out, so it is not cited.
 - Each entry now carries its own `checked` date; older entries keep 2026-11-23.
-- An entry may list its line's plain meaning under `said`. The vaccines entry does ("vaccines do not cause autism", "no link between vaccines and autism"), so the live answer "Extensive research shows that vaccines do not cause autism." is not followed by a second sentence saying the same.
+- An entry may list its line's plain meaning under `said`. (Changed the same day.) The first wording of the vaccines line did not name the WHO and was held back as a repeat of "Extensive research shows that vaccines do not cause autism.", so nothing visible named an authority. The line now names the WHO, so it joins every vaccines and autism answer; only a short answer that already says the WHO says so is not given it again.
 
 ## 2026-12-02: a settled no does not reopen itself (q18 A3)
 
