@@ -18357,6 +18357,12 @@ t("Q18 C6: the named-condition words under a mixed label hedge, they do not say 
                                          "warn it could cut off your breathing if your nose is blocked."
   and "do not agree" not in _c_row["named_tldr"]["complicated"])
 
+_c7 = _c_resp("Mouth taping helps sleep apnea", _c3_live, v_="true")
+t("Q18 C7: under a true label the engine's own sentence stands byte for byte, the NHS line after it",
+  _c7["tldr"] == "Mouth taping helps mild sleep apnea in some people, but it can also cause serious harm if you have "
+                 "a blocked nose. " + _c_nhs
+  and _c7 == _c_without("Mouth taping helps sleep apnea", _c3_live, v_="true"), _c7["tldr"])
+
 t("no test opened a network connection or looked a host up", not NET_TRIES, NET_TRIES[:5])
 print(f"\n{sum(results)}/{len(results)} passed")
 sys.exit(0 if all(results) else 1)
