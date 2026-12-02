@@ -4987,3 +4987,7 @@ What was deliberately rejected:
 ## 2026-12-02: a second harm beside the settled one drops the firm label (q18 B7)
 
 - "Vaccines cause autism and brain damage", "and other disorders", "and death" showed the firm "False" though the WHO sentence settles autism only. `plain_claim`'s second-condition words now also take `evidence.HARM_WORDS` (imported, not copied) and disorders, damage, injury, death. The entry's own condition stays exempt, and a disease inside a vaccine's name ("measles vaccine", "flu shot", "covid vaccines") is the vaccine. "Vaccine injury causes autism" now reads "Likely false" too (the safe direction).
+
+## 2026-12-02: more subgroup words for the firm label (q18 B8)
+
+- "Vaccines cause autism in sensitive children" showed "False". The hedge and subgroup words in `plain_claim` now include sensitive, vulnerable, predisposed, prone and genetically.

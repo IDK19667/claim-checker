@@ -18222,6 +18222,14 @@ t("Q18 B7: a vaccine's own disease inside its name is not a second condition",
 t("Q18 B7: the harm words come from evidence.HARM_WORDS, not a copy",
   "evidence.HARM_WORDS" in (ROOT / "safety_lines.py").read_text())
 
+# ---- Q18 B8: more subgroup words --------------------------------------------------------
+_b8 = ("Vaccines cause autism in sensitive children", "Vaccines cause autism in vulnerable babies",
+       "Vaccines cause autism in genetically predisposed children")
+t("Q18 B8: a sensitive, vulnerable or predisposed subgroup shows \"Likely false\", the WHO line and settled line kept",
+  all(_s4(c_, "false")["label"] == "Likely false" and _b4_who in _s4(c_, "false")["tldr"]
+      and _s4(c_, "false")["still_open"] == appmod.SETTLED_STILL_OPEN for c_ in _b8),
+  [(c_, _s4(c_, "false")["label"]) for c_ in _b8])
+
 t("no test opened a network connection or looked a host up", not NET_TRIES, NET_TRIES[:5])
 print(f"\n{sum(results)}/{len(results)} passed")
 sys.exit(0 if all(results) else 1)

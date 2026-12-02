@@ -1028,7 +1028,8 @@ def settled_false(claim: str) -> dict | None:
 # the one the entry settles (evidence.HARM_WORDS, disorders, damage, injury,
 # death), or names pregnancy (no source on record speaks to it).
 _FIRM_HEDGE = _w(r"some", r"certain", r"rare", r"rarely", r"sometimes", r"a few", r"in rare cases",
-                 r"in (?:children|kids|babies|people|those) with", r"susceptible", r"can", r"may", r"might",
+                 r"in (?:children|kids|babies|people|those) with", r"susceptible", r"sensitive", r"vulnerable",
+                 r"predisposed", r"prone", r"genetically", r"can", r"may", r"might",
                  r"could")
 _FIRM_CONDITION = re.compile(SERIOUS + "|" + _w(r"allerg\w*", r"asthma", r"adhd", r"sids", r"eczema")
                              + "|" + _w(evidence.HARM_WORDS, r"disorders?", r"damage", r"injur(?:y|ies|ed)",
