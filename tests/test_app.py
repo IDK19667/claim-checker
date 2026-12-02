@@ -18086,6 +18086,40 @@ t("Q18 B1: the claims against the practice, the question form included, still ge
   all(_s4(c_, "false")["still_open"] == appmod.SETTLED_STILL_OPEN for c_ in _b1_against + _b1_other),
   [c_ for c_ in _b1_against + _b1_other if _s4(c_, "false")["still_open"] != appmod.SETTLED_STILL_OPEN])
 
+# ---- Q18 B: the firm label never on a claim that denies the harm; a typo is corrected first ----
+t("Q18 B: a false verdict on a claim that denies the harm never shows the firm label",
+  all(appmod.shown_label(c_, "false") == "Likely false" and _s4(c_, "false")["label"] == "Likely false"
+      for c_ in _b1_deny), [(c_, appmod.shown_label(c_, "false")) for c_ in _b1_deny])
+t("Q18 B: the claims against the practice, the question form included, show it under false",
+  all(appmod.shown_label(c_, "false") == "False" for c_ in _b1_against),
+  [(c_, appmod.shown_label(c_, "false")) for c_ in _b1_against])
+_b2_who = next(e_["line"] for e_ in __import__("safety_lines").ENTRIES if e_["id"] == "vaccines-autism")
+_b2_st = [{"pmid": "VM1", "title": "Vaccines are not associated with autism: an evidence-based meta-analysis of "
+           "case-control and cohort studies",
+           "abstract": "Vaccinations are not associated with the development of autism or autism spectrum disorder.",
+           "journal": "Vaccine", "year": "2014", "publication_types": ["Journal Article", "Meta-Analysis"],
+           "authors": ["A B"], "data_banks": None, "url": "u1"}]
+# A saved check of the corrected claim exists from the tests above; it is set
+# to a false answer here, so the typed claim is answered from it after the fix.
+db.put_cached_verdict("Vaccines cause autism", "(vaccines) AND (autism)", "false",
+                      "A meta-analysis found no link (Study 1).", ["VM1"], [dict(s_) for s_ in _b2_st],
+                      tldr="Large studies found no link between vaccines and autism.",
+                      still_open="Rare genetic factors could be studied.")
+_b2_saf = pubmed.search_and_fetch
+pubmed.search_and_fetch = lambda q, max_results=8, surrogate='': _b2_st
+fg.models.script = [Resp("(vaccines) AND (autism)\nClaim: Vaccines cause autism")]
+try:
+    _b2 = P("Vacines cause autism", ip="9.9.18.2").get_json()
+finally:
+    pubmed.search_and_fetch = _b2_saf
+    fg.models.script = []
+t("Q18 B2: a misspelled claim is corrected before the answer is built: the firm label, the WHO "
+  "sentence and the settled line all run on the corrected claim",
+  _b2.get("claim") == "Vaccines cause autism" and _b2.get("typed") == "Vacines cause autism"
+  and _b2.get("typed_reason") == "spelling" and _b2.get("verdict") == "false" and _b2.get("label") == "False"
+  and _b2_who in (_b2.get("tldr") or "") and _b2.get("still_open") == appmod.SETTLED_STILL_OPEN,
+  {k_: _b2.get(k_) for k_ in ("claim", "typed", "label", "tldr", "still_open")})
+
 t("no test opened a network connection or looked a host up", not NET_TRIES, NET_TRIES[:5])
 print(f"\n{sum(results)}/{len(results)} passed")
 sys.exit(0 if all(results) else 1)
