@@ -1141,6 +1141,12 @@ _TAPE_RISK = "they warn it could cut off your breathing if your nose is blocked.
 
 FIXED_ANSWERS = [
     {"id": "mouth-taping", "when": [MOUTH_TAPE, SLEEP_ANY],
+     # A mouth taping claim with no sleep word ("Mouth taping is dangerous",
+     # "Is mouth taping safe?") gets the row too, but only under the labels
+     # whose words say nothing about which way the claim points: under true
+     # or false code cannot tell what was affirmed or denied, so the
+     # engine's sentence stands there (q18 C8).
+     "loose_when": [MOUTH_TAPE], "loose_labels": ("complicated", "insufficient"),
      "tldr": {
          "complicated": "Small studies disagree on whether mouth taping helps sleep, and " + _TAPE_RISK,
          "insufficient": "There is not enough good research to say whether mouth taping helps sleep, and "
@@ -1169,6 +1175,7 @@ FIXED_ANSWERS = [
 for _r in FIXED_ANSWERS:
     _r["_when"] = [re.compile(p) for p in _r["when"]]
     _r["_named"] = re.compile(_r["named"]) if _r.get("named") else None
+    _r["_loose"] = [re.compile(p) for p in _r.get("loose_when", ())]
 
 
 def fixed_answer(claim: str, verdict: str, tldr: str, still_open: str = "") -> dict | None:
@@ -1178,6 +1185,10 @@ def fixed_answer(claim: str, verdict: str, tldr: str, still_open: str = "") -> d
     text = normalise(claim)
     row = next((r for r in FIXED_ANSWERS if all(p.search(text) for p in r["_when"])), None)
     if not row:
+        loose = next((r for r in FIXED_ANSWERS if r["_loose"] and all(p.search(text) for p in r["_loose"])), None)
+        if loose and verdict in loose["loose_labels"] and verdict in loose["tldr"] \
+                and (unasked_condition(tldr, claim) or unasked_condition(still_open, claim)):
+            return {"id": loose["id"], "tldr": loose["tldr"][verdict], "still_open": loose["still_open"]}
         return None
     if verdict in row["tldr"] and (unasked_condition(tldr, claim) or unasked_condition(still_open, claim)):
         return {"id": row["id"], "tldr": row["tldr"][verdict], "still_open": row["still_open"]}

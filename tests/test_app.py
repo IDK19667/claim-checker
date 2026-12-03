@@ -18363,6 +18363,35 @@ t("Q18 C7: under a true label the engine's own sentence stands byte for byte, th
                  "a blocked nose. " + _c_nhs
   and _c7 == _c_without("Mouth taping helps sleep apnea", _c3_live, v_="true"), _c7["tldr"])
 
+# ---- Q18 C8: a mouth taping claim with no sleep word ------------------------------------
+_c8_claims = ("Mouth taping is dangerous", "Is mouth taping safe?", "Mouth taping is safe", "Mouth taping is a scam")
+_c8_apnea = "Mouth taping helps some sleep apnea symptoms, but it can be risky if you have a blocked nose."
+_c8_plain = "Mouth taping can block breathing if your nose is stuffed."
+t("Q18 C8: with no sleep word, an answer crediting sleep apnea under a mixed or thin label gets the fixed words, NHS line after",
+  all(_c_resp(c_, _c8_apnea, v_=v_)["tldr"] == _c_row["tldr"][v_] + " " + _c_nhs
+      and _c_resp(c_, _c8_apnea, v_=v_)["still_open"] == _c_row["still_open"]
+      and _c_resp(c_, _c8_apnea, v_=v_)["verdict"] == v_
+      for c_ in _c8_claims for v_ in ("complicated", "insufficient")),
+  [(c_, _c_resp(c_, _c8_apnea)["tldr"]) for c_ in _c8_claims])
+t("Q18 C8: under true or false a claim with no sleep word keeps the engine's sentence",
+  all(_c_resp(c_, _c8_apnea, v_=v_) == _c_without(c_, _c8_apnea, v_=v_)
+      and _c_resp(c_, _c8_apnea, v_=v_)["tldr"].startswith(_c8_apnea)
+      for c_ in _c8_claims for v_ in ("true", "false")))
+t("Q18 C8: an answer that credits nothing keeps the engine's sentence, under every label",
+  all(_c_resp(c_, _c8_plain, v_=v_) == _c_without(c_, _c8_plain, v_=v_)
+      for c_ in _c8_claims for v_ in ("complicated", "insufficient", "true", "false")))
+t("Q18 C8: a claim that is not about mouth taping is untouched",
+  all(_c_resp(c_, _c8_apnea, v_=v_) == _c_without(c_, _c8_apnea, v_=v_)
+      for c_ in ("Nasal strips are dangerous", "Is a CPAP machine safe?") for v_ in ("complicated", "insufficient")))
+t("Q18 C8: claims with a sleep word read as before, byte for byte (the apnea-named one, and under a true label)",
+  _c_resp("Mouth taping helps sleep apnea", _c3_live)["tldr"]
+  == "Small studies disagree on whether mouth taping helps sleep apnea, and they warn it could cut off your "
+     "breathing if your nose is blocked. " + _c_nhs
+  and _c_resp("Mouth taping improves sleep", _c_live)["tldr"]
+  == "Small studies disagree on whether mouth taping helps sleep, and they warn it could cut off your breathing "
+     "if your nose is blocked. " + _c_nhs
+  and _c_resp("Mouth taping helps sleep apnea", _c3_live, v_="true")["tldr"] == _c3_live + " " + _c_nhs)
+
 t("no test opened a network connection or looked a host up", not NET_TRIES, NET_TRIES[:5])
 print(f"\n{sum(results)}/{len(results)} passed")
 sys.exit(0 if all(results) else 1)

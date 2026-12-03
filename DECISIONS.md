@@ -5018,3 +5018,9 @@ What was deliberately rejected:
 ## 2026-12-02: the named-condition words hedge under a mixed label (q18 C6)
 
 - "Small studies do not agree that mouth taping helps sleep apnea" reads as "studies say no", surer than "It's complicated" and than the review (two of ten studies improved apnoea markers). Now "Small studies disagree on whether mouth taping helps sleep apnea, and they warn it could cut off your breathing if your nose is blocked."
+
+## 2026-12-02: the mouth taping fixed answer also covers a claim with no sleep word, under mixed and thin labels only (q18 C8)
+
+- "Mouth taping is dangerous" came back "It's complicated" with "Mouth taping helps some sleep apnea symptoms". The row's rule had needed a sleep word in the claim, so the fixed answer did not apply.
+- A mouth taping claim with no sleep word now gets the same row, and its existing sourced words. This applies only when the answer credits a condition the claim never named, and only under "It's complicated" and "Not enough evidence".
+- True and false are left alone because, without a sleep word, code cannot tell which way the claim points. "Mouth taping is safe" and "Mouth taping is dangerous" rated false would need opposite sentences, and a fixed sentence could contradict the label. Under those two labels the engine's sentence stands, as before.
