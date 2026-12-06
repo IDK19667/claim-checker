@@ -602,6 +602,13 @@ html.checked .home-more { display: none; }
 
 /* stop 2 */
 .typed-note { margin: 0 0 14px; font-size: 15px; line-height: 1.45; color: var(--on-deep-2); max-width: 30em; }
+/* A claim on the checked library: its plain answer and one quiet line, in the type already used here. */
+.plain-answer { margin: 0 0 6px; font-size: 17px; line-height: 1.45; color: var(--on-deep); max-width: 30em; }
+.checked-line { margin: 0 0 14px; font-size: 15px; line-height: 1.45; color: var(--on-deep-2); max-width: 30em; }
+/* The authority link is a thumb target of 44px or more even for "NHS": padding grows the hit area and the matching
+   negative margin gives it back, so the line sits exactly where it did (no layout shift, no new colour). */
+.checked-line a { color: inherit; text-decoration: underline; text-underline-offset: 2px;
+  display: inline-block; padding: 12px 9px; margin: -12px -9px; }
 .sure-more { margin: 4px 0 0 -12px; }
 .sure-more .btn { min-height: 44px; font-size: 15px; font-weight: 500; }
 

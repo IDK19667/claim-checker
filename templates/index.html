@@ -279,6 +279,13 @@
          The reader's text is in <bdi>, so right-to-left text cannot reorder
          the sentence around it. #}
       <p class="typed-note" id="typed-note"{% if not (result and result.typed) %} hidden{% endif %}>{% if result and result.typed %}{% set tn = typed_note_parts(result.typed, result.typed_reason) %}{{ tn[0] }}<bdi>{{ tn[1] }}</bdi>{{ tn[2] }}{% endif %}</p>
+      {#- A claim on the checked library (library.py, setting CHECKED_LIBRARY) only: the plain answer and one quiet
+         line naming who it was checked against. Absent otherwise (no byte of it is printed); renderResult's
+         showChecked mirrors it. -#}
+      {% if result and result.checked %}
+      <p class="plain-answer" id="plain-answer">{{ result.checked.plain_answer }}</p>
+      <p class="checked-line" id="checked-line">Checked against <a href="{{ safe_href(result.checked.authority_url) or '#' }}" rel="noopener">{{ result.checked.authority_name }}</a> on {{ result.checked.read_on_text }}.</p>
+      {%- endif %}
       <p class="sure-label">How sure</p>
       <p class="sure" id="confidence">{% if result %}{{ confidence_line(result) }}{% endif %}</p>
       <p class="sure-more"><button type="button" class="btn quiet" id="meter">What does this mean?</button></p>

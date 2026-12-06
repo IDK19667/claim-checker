@@ -33,6 +33,7 @@ import display
 import db
 import evidence
 import haikusearch
+import library
 import og
 import pubmed
 import nextsteps
@@ -717,15 +718,31 @@ def _render_home():
     noindex = False
     typed = None
     if claim:
-        cached = db.get_cached_by_key(db.normalize_claim(claim))
+        entry = library.lookup(claim)
+        if not entry:
+            # The engine's own fold counts this wording as a locked claim: the lock answers, whatever
+            # row the wording has under its own key, and nothing is read from or written to that row.
+            entry = library.lookup_fold(claim)
+            typed = claim if entry else None
+        if entry:
+            cached = library.row(entry)
+        else:
+            cached = db.get_cached_by_key(db.normalize_claim(claim))
         # A link in other words than a saved claim's (a shared or typed
         # address) reaches the same saved answer the check would give, so
         # the page is complete before any script runs: the saved answer,
         # under its saved wording, with the note naming the reader's words.
         if not cached:
             same = _equivalent(claim)
-            cached = db.get_cached_by_key(db.normalize_claim(same)) if same else None
+            # The engine's own equivalent-wording match, then the library: a claim on the
+            # list is served its locked answer under any wording the engine folds into it.
+            entry = library.lookup(same) if same else None
+            if entry:
+                cached = library.row(entry)
+            else:
+                cached = db.get_cached_by_key(db.normalize_claim(same)) if same else None
             typed = claim if cached else None
+        block = library.checked_block(entry) if entry else None
         if cached:
             label = shown_label(cached["claim_text"], cached["verdict"])
             share_url = f"{_base_url()}/?q={quote(cached['claim_text'])}"
@@ -741,11 +758,16 @@ def _render_home():
             noindex = not display.indexable_claim(cached["claim_text"]) or bool(display.indexing_problems(
                 cached["claim_text"], cached["verdict"], cached["cited_studies"], cached["studies"],
                 cached.get("breakdown"), cached.get("search_query"), cached.get("cached_at")))
-            cached = _check_response(
+            served = library.served(entry, _base_url()) if entry else None
+            if served is not None and typed:
+                served["typed"], served["typed_reason"] = typed, "wording"
+            cached = served if served is not None else _check_response(
                 cached["claim_text"], cached.get("search_query") or "", cached["verdict"],
                 cached["tldr"], cached["explanation"], cached["cited_studies"], cached["studies"],
                 _base_url(), cached_at=cached["cached_at"], still_open=cached.get("still_open", ""),
                 breakdown=cached.get("breakdown"), typed=typed, typed_reason="wording" if typed else None)
+            if block:
+                cached["checked"] = block
             # The link preview and the markup say what the page says, with
             # the page's one certainty and stamp (both can be capped above).
             label = cached["label"]
@@ -1105,7 +1127,10 @@ def corrections():
 
 @app.route("/og/<path:key>.png")
 def og_image(key):
-    cached = db.get_cached_by_key(key)
+    # A claim on the checked library gets its locked answer on the card too, so
+    # the card and the page it links to say the same thing.
+    entry = next((e for e in library.live() if db.normalize_claim(e["claim"]) == key), None)
+    cached = library.row(entry) if entry else db.get_cached_by_key(key)
     if cached:
         receipt = og.strongest_cited(cached["studies"],
                                      display.relied_pmids(cached["cited_studies"], cached["studies"]))
@@ -1113,11 +1138,13 @@ def og_image(key):
         # If the gate cannot run on an old or odd row, the card still renders,
         # with the stored short answer: a link preview must never be a 500.
         try:
-            page = _check_response(
-                cached["claim_text"], cached.get("search_query") or "", cached["verdict"],
-                cached["tldr"], cached["explanation"], cached["cited_studies"], cached["studies"],
-                _base_url(), cached_at=cached["cached_at"], still_open=cached.get("still_open", ""),
-                breakdown=cached.get("breakdown"))
+            page = library.served(entry, _base_url()) if entry else None
+            if page is None:
+                page = _check_response(
+                    cached["claim_text"], cached.get("search_query") or "", cached["verdict"],
+                    cached["tldr"], cached["explanation"], cached["cited_studies"], cached["studies"],
+                    _base_url(), cached_at=cached["cached_at"], still_open=cached.get("still_open", ""),
+                    breakdown=cached.get("breakdown"))
             short, stamp, still = page["tldr"], page["verdict"], page.get("still_open") or ""
             label = page["label"]
             # A short answer the safety line joined keeps, beside it, the
@@ -1135,7 +1162,8 @@ def og_image(key):
             stamp = "complicated" if cached["verdict"] == "true" else cached["verdict"]
             still = cached.get("still_open") or ""
         png = og.render_card(cached["claim_text"], stamp, short, len(cached["studies"]), receipt, still,
-                             plain=plain, line=line, label=label)
+                             plain=plain, line=line, label=label,
+                             checked=library.checked_sentence(library.checked_block(entry)) if entry else "")
     else:
         # No claim (the home page, an info page, or a key with nothing saved):
         # the brand card, never a made-up claim with a verdict on it.
@@ -1526,6 +1554,30 @@ CODE_RISKS = {name: risk for name, _p, _o, risk in evidence._PRACTICES}
 # "Still open" under a settled no on a claim against a protective practice.
 SETTLED_STILL_OPEN = ("No large, well run study supports this; one that did would be needed "
                       "to change this answer.")
+
+
+def _locked_result(entry, base_url, typed=None, typed_reason=None):
+    """
+    The saved, checked answer for a claim on the checked library (library.py),
+    built by the same display-side steps as any saved answer, with the checked
+    block added. No PubMed call, no model call and nothing written to the cache.
+    """
+    result = library.served(entry, base_url)
+    if result is not None:
+        # Locked from the live page's own payload: already past every display step.
+        result["checked"] = library.checked_block(entry)
+        if typed:
+            # The note the engine shows for any rewritten claim: what the reader typed, and why it was changed.
+            result["typed"] = typed
+            result["typed_reason"] = typed_reason or "spelling"
+        return result
+    locked = library.row(entry)
+    result = _check_response(
+        locked["claim_text"], locked["search_query"], locked["verdict"], locked["tldr"], locked["explanation"],
+        locked["cited_studies"], locked["studies"], base_url, cached_at=locked["cached_at"],
+        still_open=locked["still_open"], breakdown=locked["breakdown"], typed=typed, typed_reason=typed_reason)
+    result["checked"] = library.checked_block(entry)
+    return result
 
 
 def _check_response(claim, search_query, verdict_value, tldr, explanation, cited_studies, studies,
@@ -1972,6 +2024,30 @@ def _run_check_stages(claim: str, client_ip: str, base_url: str):
                "error": f"That's a long one. Trim the claim to under {MAX_CLAIM_CHARS} characters."}
         return
 
+    # 0. The checked library, only when the setting is on and the claim has a
+    #    live entry: its saved answer, before the cache and never regenerated.
+    entry = library.lookup(claim)
+    if entry:
+        try:
+            result = _locked_result(entry, base_url)
+        except Exception as e:  # noqa: BLE001
+            app.logger.warning("Checked answer for %r not served, checking as usual: %s", entry["claim"], type(e).__name__)
+        else:
+            _log_check_safe(entry["claim"], result["verdict"], result["explanation"], result["studies"], cached=True)
+            yield {"stage": "done", "result": result}
+            return
+
+    def locked(entry, typed=None, reason=None):
+        """The stage that serves a locked answer for a claim the engine itself resolved to one, or None when
+        it cannot be built (the check then goes on as for any claim)."""
+        try:
+            result = _locked_result(entry, base_url, typed, reason)
+        except Exception as e:  # noqa: BLE001
+            app.logger.warning("Checked answer for %r not served, checking as usual: %s", entry["claim"], type(e).__name__)
+            return None
+        _log_check_safe(entry["claim"], result["verdict"], result["explanation"], result["studies"], cached=True)
+        return {"stage": "done", "result": result}
+
     def from_cache(cached, typed=None, reason=None, saved_as=None):
         # A saved answer found under another wording is shown, shared and
         # logged under the wording it was saved with, never the typed one.
@@ -1982,6 +2058,14 @@ def _run_check_stages(claim: str, client_ip: str, base_url: str):
             cached["cited_studies"], cached["studies"], base_url, cached_at=cached["cached_at"],
             still_open=cached.get("still_open", ""), breakdown=cached.get("breakdown"), typed=typed,
             typed_reason=reason)}
+
+    # 0b. A wording the engine's own fold counts as a locked claim gets the lock before its own row is read.
+    fold_entry = library.lookup_fold(claim)
+    if fold_entry:
+        stage = locked(fold_entry, claim, "wording")
+        if stage:
+            yield stage
+            return
 
     # A saved answer in its window that _current calls out of date is checked
     # fresh. Until a fresh answer replaces it, it is still the answer this
@@ -2016,6 +2100,12 @@ def _run_check_stages(claim: str, client_ip: str, base_url: str):
     typed, reason = None, None
     same = _equivalent(claim)
     if same:
+        # The engine folded the wording into a claim: if that claim is locked, the lock answers.
+        entry = library.lookup(same)
+        stage = locked(entry, claim, "wording") if entry else None
+        if stage:
+            yield stage
+            return
         cached = current(db.get_cached_verdict(same, VERDICT_CACHE_HOURS), same, claim, "wording")
         if cached:
             yield from_cache(cached, claim, "wording", same)
@@ -2052,12 +2142,22 @@ def _run_check_stages(claim: str, client_ip: str, base_url: str):
             # link. A correctly spelled check of it may already be cached.
             # The note says what the reader typed, and that it was spelling.
             typed, reason, claim = typed or claim, "spelling", understood
+            entry = library.lookup(claim)
+            stage = locked(entry, typed, reason) if entry else None
+            if stage:
+                yield stage
+                return
             cached = current(db.get_cached_verdict(claim, VERDICT_CACHE_HOURS), claim, typed, reason)
             if cached:
                 yield from_cache(cached, typed, reason)
                 return
             same = _equivalent(claim)
             if same:
+                entry = library.lookup(same)
+                stage = locked(entry, typed, reason) if entry else None
+                if stage:
+                    yield stage
+                    return
                 cached = current(db.get_cached_verdict(same, VERDICT_CACHE_HOURS), same, typed, reason)
                 if cached:
                     yield from_cache(cached, typed, reason, same)
@@ -2066,6 +2166,15 @@ def _run_check_stages(claim: str, client_ip: str, base_url: str):
                 again = db.get_cached_query(claim, verdict.QUERY_PROMPT_VERSION)
                 if again:
                     search_query, surrogate, _ = again
+        # Last guard: a claim live in the library is never checked again, and no saved answer for it is
+        # written, touched or refreshed below. Reaching here means a resolution above was missed.
+        entry = library.lookup(claim)
+        if entry:
+            app.logger.warning("A check reached the engine for a locked claim; the locked answer is served: %r", entry["claim"])
+            stage = locked(entry, typed, reason)
+            yield stage or {"stage": "error", "status": 500,
+                            "error": "Something went wrong while checking this claim. Try again in a moment."}
+            return
         # With the optional Haiku search on, the engine's query may not be the
         # search that runs, so the live log says only "Searching PubMed".
         yield {"stage": "query", "query": None if haikusearch.enabled() else search_query,
@@ -2198,13 +2307,17 @@ def _save_and_log(claim, query_used, result, studies):
     """Save a fresh answer and log the check. A write that fails is logged
     and never reaches the reader, who may already have the answer."""
     studies = _without_references(studies)
-    try:
-        db.put_cached_verdict(claim, query_used, result["verdict"], result["explanation"],
-                              result["cited_studies"], studies, tldr=result["tldr"],
-                              still_open=result.get("still_open", ""),
-                              breakdown=result.get("breakdown"), method_stamp=verdict.METHOD_STAMP)
-    except Exception as e:  # noqa: BLE001 — sqlite or Turso; the answer is already out
-        app.logger.warning("Could not save a fresh answer: %s", e)
+    if library.lookup(claim):
+        # With the setting on, the engine never writes a saved answer for a claim live in the library.
+        app.logger.warning("Saved answer not written: the claim is locked on the checked library")
+    else:
+        try:
+            db.put_cached_verdict(claim, query_used, result["verdict"], result["explanation"],
+                                  result["cited_studies"], studies, tldr=result["tldr"],
+                                  still_open=result.get("still_open", ""),
+                                  breakdown=result.get("breakdown"), method_stamp=verdict.METHOD_STAMP)
+        except Exception as e:  # noqa: BLE001 — sqlite or Turso; the answer is already out
+            app.logger.warning("Could not save a fresh answer: %s", e)
     try:
         _log_check_safe(claim, result["verdict"], result["explanation"], studies)
     except Exception as e:  # noqa: BLE001
