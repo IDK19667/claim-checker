@@ -320,9 +320,11 @@ t("row mouth-taping: 'Mouth taping does not help you sleep' no longer shows 'Stu
 # ---- a claim that denies a harm (evidence.denies_harm) ---------------------------
 import evidence  # noqa: E402
 
+# parked in QUEUE 20: see DECISIONS.md. "fail(s|ed) to cause" is read as on
+# main: the harm reader does not see it as a denial
 for claim in ("Vaccines fail to cause autism", "Vaccines failed to cause autism in any trial",
               "The MMR vaccine fails to cause autism"):
-    t(f"denies_harm: {claim!r} denies the harm", evidence.denies_harm(claim))
+    t(f"denies_harm: {claim!r} is not read as denying the harm, as on main", not evidence.denies_harm(claim))
 for claim in ("Vaccines cause autism", "Vaccines don't work", "Vaccines fail to protect children",
               "Sunscreen fails to prevent skin cancer", "Do vaccines cause autism?",
               "Parents who fail to vaccinate cause outbreaks", "Kids who fail to sleep give their parents colds"):
@@ -346,7 +348,13 @@ def page(claim, verdict, tldr="The studies do not support this.", still_open="Wh
 for claim in ("Vaccines cause autism", "Do vaccines cause autism?"):
     t(f"firm False: plain {claim!r} still gets it", appmod.shown_label(claim, "false") == appmod.FIRM_FALSE)
     t(f"settled still open: plain {claim!r} still gets it", page(claim, "false")["still_open"] == appmod.SETTLED_STILL_OPEN)
-for claim in ("Vaccines fail to cause autism", "Nothing in vaccines causes autism", "Vaccines do not cause autism",
+# parked in QUEUE 20: see DECISIONS.md. "Vaccines fail to cause autism"
+# keeps main's firm False and settled line
+t("firm False: 'Vaccines fail to cause autism' gets it, as on main",
+  appmod.shown_label("Vaccines fail to cause autism", "false") == appmod.FIRM_FALSE)
+t("settled still open: 'Vaccines fail to cause autism' gets it, as on main",
+  page("Vaccines fail to cause autism", "false")["still_open"] == appmod.SETTLED_STILL_OPEN)
+for claim in ("Nothing in vaccines causes autism", "Vaccines do not cause autism",
               "It's a myth that vaccines cause autism"):
     t(f"firm False: {claim!r} never gets it", appmod.shown_label(claim, "false") == "Likely false",
       appmod.shown_label(claim, "false"))

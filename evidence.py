@@ -2298,17 +2298,13 @@ def protective_practice(claim: str) -> dict | None:
 # so "Vaccines don't work" and "You don't need sunscreen" stay claims
 # against the practice.
 _DENIES_HARM = re.compile(
-    # a negation or "unlikely to" right before a cause word ("do not cause",
+    # a negation, or "unlikely to", right before a cause word ("do not cause",
     # "can't give", "never cause", "unlikely to cause")
     r"\b(?:(?:do(?:es)?|did|could|would|wo|ca|is|are|was|were)n[\u2019']?t|"
     r"(?:do(?:es)?|did|could|would|will|can|is|are|was|were)\s+not|cannot|never|not|"
     r"(?:un|not )likely to)\s+"
     r"(?:\w+\s+)?(?:cause[sd]?|causing|lead(?:s|ing)? to|led to|give[sn]?|gave|trigger(?:s|ed)?|"
     r"linked|connected|associated|tied|related|responsible|a cause)\b"
-    # "fails to" only with the cause word straight after it: "Vaccines fail to
-    # cause autism" denies the harm, "Parents who fail to vaccinate cause
-    # outbreaks" does not
-    r"|\bfail(?:s|ed)?\s+to\s+(?:cause|lead to|give|trigger)\b"
     r"|\bno\s+(?:\w+\s+)?(?:links?|connections?|associations?|relationship|evidence|proof)\b"
     r"|\bmyths?\b|\bdebunked\b|\bhoax\b|\b(?:not|isn[\u2019']?t|is not) true\b|\bfalse that\b",
     re.IGNORECASE)
