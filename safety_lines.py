@@ -1182,7 +1182,10 @@ FIXED_ANSWERS = [
     # no help. A narrower claim (pregnancy, chemo, surgery, travel, children,
     # ginger ale) is left to the engine.
     {"id": "ginger-nausea", "kind": "topic",
-     "when": [_w(r"ginger\w*"),
+     # The form ginger is sold in is part of the row's own subject, so the
+     # plain-claim guard does not read "capsules" as a second medicine (RV2
+     # Q3); NCCIH's studies mostly tested supplements.
+     "when": [_w(r"ginger\w*(?: (?:capsules?|supplements?|pills?|tablets?|extracts?))?"),
               _w(r"naus\w*", r"nasue\w*", r"queas\w*", r"vomit\w*", r"throw(?:ing)? up", r"feel(?:ing)? sick",
                  r"sick to (?:my|your|the) stomach", r"upset stomachs?")],
      "unless": [_w(r"pregnan\w*", r"morning sickness", r"chemo\w*", r"cancers?", r"surger\w*", r"operations?",
@@ -1201,12 +1204,15 @@ FIXED_ANSWERS = [
      "also": [_w(r"tea", r"root", r"chews?", r"candy", r"fresh", r"raw", r"eating", r"settles?",
                  r"stop(?:s|ping)?")],
      "tldr": {
-         "complicated": "Ginger may ease nausea in pregnancy, but it is uncertain whether it helps nausea from "
-                        "cancer treatment or after surgery, and most studies of motion sickness have not shown "
-                        "it helps.",
+         # NCCIH: if you're considering ginger while pregnant, consult your
+         # health care provider (RV2 G2).
+         "complicated": "Ginger may ease nausea in pregnancy (if you are pregnant, ask your health care provider "
+                        "before using it), but it is uncertain whether it helps nausea from cancer treatment or "
+                        "after surgery, and most studies of motion sickness have not shown it helps.",
          "insufficient": "There is not enough good research to say ginger helps nausea in general: it may ease "
-                         "nausea in pregnancy, it is uncertain for cancer treatment or surgery, and most studies "
-                         "of motion sickness have not shown it helps.",
+                         "nausea in pregnancy (if you are pregnant, ask your health care provider before using it), "
+                         "it is uncertain for cancer treatment or surgery, and most studies of motion sickness have "
+                         "not shown it helps.",
      },
      "still_open": "Whether ginger adds anything to anti sickness medicines during cancer treatment, and at what "
                    "dose, still needs larger trials.",

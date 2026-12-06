@@ -18608,9 +18608,9 @@ _q19_check_row(
 t("Q19 2C3 ginger: a pregnancy claim still gets the pregnancy ginger line and no row",
   _c_sl.fixed_answer("Ginger helps nausea in pregnancy", "complicated", "x", "y") is None
   and "pregnancy-ginger" in [e_["id"] for e_ in _c_sl.match("Ginger helps nausea in pregnancy")])
-t("Q19 2C3 ginger: the plain-claim guard keeps ginger capsules, some people and a second remedy to the engine",
+t("Q19 2C3 ginger: the plain-claim guard keeps a second complaint, some people and a second remedy to the engine",
   all(_c_sl.fixed_answer(c_, "complicated", "x", "y") is None for c_ in (
-      "Ginger capsules help nausea", "Ginger helps some people with nausea", "Ginger and peppermint help nausea",
+      "Ginger capsules help nausea and heartburn", "Ginger helps some people with nausea", "Ginger and peppermint help nausea",
       "Ginger helps nausea and cures cancer", "Ginger helps nausea in older adults")))
 _q19_check_row(
     "Q19 2C4 ozempic", "ozempic-alcohol",
@@ -18875,6 +18875,20 @@ t("Q19 FR4: the garlic row's illness words take bugs only as winter, cold or flu
   _q19_gh_ill.search("winter bugs") and _q19_gh_ill.search("flu bug")
   and not any(_q19_gh_ill.search(x_) for x_ in ("bugs", "stomach bugs", "bed bugs", "a bug"))
   and _q19_fires("Garlic and honey fight winter bugs") == "garlic-honey-flu")
+_q19_gw = _q19_rows["ginger-nausea"]
+t("Q19 FR5: the ginger words tell a pregnant reader to ask their health care provider, under both labels, and pass "
+  "the load check (RV2 G2)",
+  all("(if you are pregnant, ask your health care provider before using it)" in x_ for x_ in _q19_gw["tldr"].values())
+  and set(_q19_gw["tldr"]) == {"complicated", "insufficient"} and _c_sl.row_problems(_q19_gw) == [])
+t("Q19 FR5: ginger capsules, supplements, pills, tablets and extract are the row's own subject and get its words",
+  all(_q19_fires(c_) == "ginger-nausea" for c_ in (
+      "Ginger capsules help nausea", "Ginger supplements help nausea", "Ginger extract eases nausea",
+      "Ginger pills help with nausea", "Do ginger tablets help nausea?")))
+t("Q19 FR5: a ginger supplement with pregnancy, a second supplement or a second complaint still gets no row",
+  all(_q19_fires(c_) is None for c_ in (
+      "Ginger capsules help nausea in pregnancy", "Ginger supplements and vitamin B6 help nausea",
+      "Ginger capsules help nausea and heartburn", "Ginger supplements thin your blood"))
+  and "pregnancy-ginger" in [e_["id"] for e_ in _c_sl.match("Ginger capsules help nausea in pregnancy")])
 t("no test opened a network connection or looked a host up", not NET_TRIES, NET_TRIES[:5])
 print(f"\n{sum(results)}/{len(results)} passed")
 sys.exit(0 if all(results) else 1)
