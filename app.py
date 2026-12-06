@@ -1564,20 +1564,12 @@ SETTLED_STILL_OPEN = ("No large, well run study supports this; one that did woul
 def _settled_fits(claim) -> bool:
     """Whether the settled still open line may stand on this claim's
     wording, given that the practice reader calls it against the practice
-    and evidence.denies_harm does not see a denied harm. Two kinds of claim
-    the practice reader reads the wrong way round lose it, and the engine's
-    own still open stands: a claim whose subject is a "no" ("Nothing in
-    vaccines causes autism"), and a claim that denies a comparison which,
-    said plainly, is itself against the practice ("Raw milk is not healthier
-    than pasteurized milk": the reader saw the raw milk words and not the
-    "not"). Every other wording is read as before ("Vaccines don't work",
-    "Raw milk carries no risk" keep it)."""
-    if negation.no_subject(claim):
-        return False
-    if negation.denies_comparison(claim):
-        plain = negation.plain_form(claim)
-        return bool(plain) and not (evidence.protective_practice(plain) or {}).get("against")
-    return True
+    and evidence.denies_harm does not see a denied harm. One wording loses
+    it, and the engine's own still open stands: a "no" subject whose verb is
+    the harm ("Nothing in vaccines causes autism", negation.no_subject_harm).
+    Every other wording is read as on main ("No child needs vaccines",
+    "Vaccines don't work" and "Raw milk carries no risk" keep it)."""
+    return not negation.no_subject_harm(claim)
 
 
 def _locked_result(entry, base_url, typed=None, typed_reason=None):

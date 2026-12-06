@@ -190,17 +190,6 @@ def no_subject(claim) -> bool:
     return bool(_NO_SUBJECT.search(text)) and not _FRAME.match(text)
 
 
-def denies_comparison(claim) -> bool:
-    """Whether the claim's denial sits on a comparison ("Raw milk is not
-    healthier than pasteurized milk", "Organic food is no safer than
-    regular food")."""
-    return claim_direction(claim) == NEGATED and bool(_COMPARE_DENIED.search(_asked(claim)))
-
-
-_COMPARE_DENIED = re.compile(r"(?:\b(?:not|no|never)|\w+n't)\s+(?:any\s+)?(?:\w+er|better|worse|more\s+\w+|less\s+\w+)"
-                             r"\s+(?:\w+\s+){0,3}?than\b")
-
-
 def is_plain(claim) -> bool:
     """Whether code may treat the claim as the plain claim, pointing the way
     its words say."""

@@ -271,8 +271,14 @@ for claim in ("Vaccines are not safe and cause autism", "Raw milk carries no ris
 t("firm False: 'Vaccines cause autism? No doubt' asserts the harm and keeps it",
   appmod.shown_label("Vaccines cause autism? No doubt", "false") == appmod.FIRM_FALSE)
 # a claim for the practice, in negative words the practice reader takes as against it
-t("settled still open: 'Raw milk is not healthier than pasteurized milk' never gets it",
-  page("Raw milk is not healthier than pasteurized milk", "false")["still_open"] == "Whether rare cases differ.")
+# the comparison gate is gone (RV2 B5): this wording keeps the line, as on main
+t("settled still open: 'Raw milk is not healthier than pasteurized milk' keeps it, as on main",
+  page("Raw milk is not healthier than pasteurized milk", "false")["still_open"] == appmod.SETTLED_STILL_OPEN)
+# RV2 B5: claims against the practice, plain or with a "no" subject that is not a harm: as on main
+for claim in ("No child needs vaccines", "No one should vaccinate their kids", "No vaccine is safe",
+              "Unvaccinated kids are not sicker than vaccinated kids", "Raw milk is no riskier than pasteurized milk",
+              "Natural immunity is no worse than vaccine immunity"):
+    t(f"settled still open: {claim!r} keeps it, as on main", page(claim, "false")["still_open"] == appmod.SETTLED_STILL_OPEN)
 # RV2 B2: the firm False on plain anti-vaccine claims with a "not" or "no" in them, as on main
 for claim in ("Vaccines cause autism, not genetics", "Autism is caused by vaccines, not genes",
               "Vaccines cause autism, there's no denying it", "Vaccines are not safe and cause autism"):
@@ -524,10 +530,17 @@ for row in NEGATED_ROWS:
           out.get("verdict") == want and out.get("label") == appmod.VERDICT_LABELS[want]
           and shown.startswith(SIDE_TLDR[label].rstrip(".")) and not any(w in shown for w in ROW_WORDS),
           (out.get("label"), want, shown))
-        t(f"table: {claim!r} under {label}: no fixed words, no firm label, no settled line",
-          (safety_lines.fixed_answer(claim, label, SIDE_TLDR[label]) is None or label in ("complicated", "insufficient"))
+        # the settled line stands where main shows it (a claim against the
+        # practice that does not deny the harm), except on a "no" subject
+        # whose verb is the harm
+        main_settled = label == "false" and bool((evidence.protective_practice(claim) or {}).get("against")) \
+            and not evidence.denies_harm(claim) and not negation.no_subject_harm(claim)
+        t(f"table: {claim!r} under {label}: no fixed words, no firm label, settled line only as on main",
+          (safety_lines.fixed_answer(claim, label, SIDE_TLDR[label]) is None or label in ("complicated", "insufficient")
+           or not negation.surely_denies(claim))
           and appmod.shown_label(claim, label) == appmod.VERDICT_LABELS[label]
-          and out.get("still_open") != appmod.SETTLED_STILL_OPEN)
+          and (out.get("still_open") == appmod.SETTLED_STILL_OPEN) == main_settled,
+          (out.get("still_open"), main_settled))
     # a caution never depends on which way the claim was asked
     t(f"table: {claim!r} gets the same caution as {row['listed']!r}",
       safety_lines.safety(claim) == safety_lines.safety(row["listed"]),
