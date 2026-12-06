@@ -488,6 +488,14 @@ def check(claim, label, tldr):
     return r.get_json() or {}
 
 
+# The two reported wordings, with the reported answers faked as the engine's
+# own. What this pins, and no more: code steps do not make a claim that says
+# no read worse (the label stays the engine's, the short answer stays the
+# engine's words, no fixed words for the plain claim are put beside it), and
+# the screen (negation.reads_opposite) recognises the two reported sentences.
+# It does NOT stop the reported fault from coming back: the double negative is
+# written by the model, and these tests pass with the reported answers in
+# place. Only the prompt change on q20-negprompt and a live A/B can test that.
 # What the engine might say under each label, written to agree with it, on
 # the claim as typed (so on a claim that says no, "false" is a yes to the thing).
 REPORTED = {
@@ -519,15 +527,15 @@ for claim, by_label in REPORTED.items():
         out = check(claim, label, tldr)
         shown = out.get("tldr") or ""
         want = engine_label(label, tldr)
-        t(f"reported: {claim!r} under {label}: the label is the one any wording gets ({out.get('label')})",
+        t(f"reported wording, code steps only: {claim!r} under {label}: the label is the one any wording gets ({out.get('label')})",
           out.get("verdict") == want and out.get("label") == appmod.VERDICT_LABELS[want], (out.get("label"), want))
-        t(f"reported: {claim!r} under {label}: the short answer is the engine's, never a row's words for the plain claim",
+        t(f"reported wording, code steps only: {claim!r} under {label}: the short answer is the engine's, never a row's words for the plain claim",
           shown.startswith(tldr.rstrip(".")) and not any(w in shown for w in ROW_WORDS), shown)
-        t(f"reported: {claim!r} under {label}: the shown answer does not contradict the label",
+        t(f"reported wording, code steps only: {claim!r} under {label}: code does not make the shown answer contradict the label",
           negation.agreement(out.get("verdict"), claim, shown) != "contradicts",
           negation.agreement(out.get("verdict"), claim, shown))
-    # the double negative the owner saw is found and reported, never acted on
-    t(f"reported: {claim!r} under false is flagged as reading opposite",
+    # the double negative the owner saw is recognised by the screen, never acted on
+    t(f"reported answer: the screen recognises the {claim!r} answer under false as reading opposite",
       negation.reads_opposite("false", claim, by_label["false"]))
 
 # the older fixed answer, through the app: the engine's answer names a condition
