@@ -18392,6 +18392,29 @@ t("Q18 C8: claims with a sleep word read as before, byte for byte (the apnea-nam
      "if your nose is blocked. " + _c_nhs
   and _c_resp("Mouth taping helps sleep apnea", _c3_live, v_="true")["tldr"] == _c3_live + " " + _c_nhs)
 
+# ---- Q19 2C1: an `unless` list on fixed-answer rows ---------------------------------------
+_q19u_row = {"id": "q19-unless-probe", "when": [_c_sl.MOUTH_TAPE, _c_sl.SLEEP_ANY], "loose_when": [_c_sl.MOUTH_TAPE],
+             "loose_labels": ("complicated", "insufficient"), "unless": [_c_sl._w(r"kids?")],
+             "tldr": {"complicated": "Probe words.", "insufficient": "Probe words."}, "still_open": "Probe open."}
+_q19u_row["_when"] = [re.compile(p_) for p_ in _q19u_row["when"]]
+_q19u_row["_loose"] = [re.compile(p_) for p_ in _q19u_row["loose_when"]]
+_q19u_row["_unless"] = [re.compile(p_) for p_ in _q19u_row["unless"]]
+_q19u_row["_named"] = None
+_q19u_keep = list(_c_sl.FIXED_ANSWERS)
+_c_sl.FIXED_ANSWERS[:] = [_q19u_row]
+try:
+    _q19u_hit = _c_sl.fixed_answer("Mouth taping improves sleep", "complicated", _c_live)
+    _q19u_miss = _c_sl.fixed_answer("Mouth taping helps kids sleep better", "complicated", _c_live)
+    _q19u_loose = _c_sl.fixed_answer("Mouth taping is dangerous for kids", "complicated", _c8_apnea)
+finally:
+    _c_sl.FIXED_ANSWERS[:] = _q19u_keep
+t("Q19 2C1: a row with an `unless` hit in the claim does not fire, by `when` or by `loose_when`",
+  _q19u_hit and _q19u_hit["tldr"] == "Probe words." and _q19u_miss is None and _q19u_loose is None,
+  (_q19u_hit, _q19u_miss, _q19u_loose))
+t("Q19 2C1: the mouth taping row has no `unless` list, so it fires as before, kids wording included",
+  not _c_row.get("unless") and _c_row["_unless"] == []
+  and _c_resp("Mouth taping helps kids sleep better", _c_live)["tldr"] == _c_row["tldr"]["complicated"] + " " + _c_nhs)
+
 t("no test opened a network connection or looked a host up", not NET_TRIES, NET_TRIES[:5])
 print(f"\n{sum(results)}/{len(results)} passed")
 sys.exit(0 if all(results) else 1)

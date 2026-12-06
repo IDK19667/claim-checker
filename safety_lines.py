@@ -1176,6 +1176,13 @@ for _r in FIXED_ANSWERS:
     _r["_when"] = [re.compile(p) for p in _r["when"]]
     _r["_named"] = re.compile(_r["named"]) if _r.get("named") else None
     _r["_loose"] = [re.compile(p) for p in _r.get("loose_when", ())]
+    # A row's `unless` groups, like a library entry's: a claim that matches
+    # any of them gets no row, by its `when` or its `loose_when` (q19 2C).
+    _r["_unless"] = [re.compile(p) for p in _r.get("unless", ())]
+
+
+def _row_unless(row: dict, text: str) -> bool:
+    return any(p.search(text) for p in row["_unless"])
 
 
 def fixed_answer(claim: str, verdict: str, tldr: str, still_open: str = "") -> dict | None:
@@ -1183,9 +1190,11 @@ def fixed_answer(claim: str, verdict: str, tldr: str, still_open: str = "") -> d
     a condition the claim did not ask about and a row for the claim has
     words for `verdict`; else None."""
     text = normalise(claim)
-    row = next((r for r in FIXED_ANSWERS if all(p.search(text) for p in r["_when"])), None)
+    row = next((r for r in FIXED_ANSWERS
+                if all(p.search(text) for p in r["_when"]) and not _row_unless(r, text)), None)
     if not row:
-        loose = next((r for r in FIXED_ANSWERS if r["_loose"] and all(p.search(text) for p in r["_loose"])), None)
+        loose = next((r for r in FIXED_ANSWERS if r["_loose"] and all(p.search(text) for p in r["_loose"])
+                      and not _row_unless(r, text)), None)
         if loose and verdict in loose["loose_labels"] and verdict in loose["tldr"] \
                 and (unasked_condition(tldr, claim) or unasked_condition(still_open, claim)):
             return {"id": loose["id"], "tldr": loose["tldr"][verdict], "still_open": loose["still_open"]}
