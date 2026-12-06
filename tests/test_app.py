@@ -18889,6 +18889,20 @@ t("Q19 FR5: a ginger supplement with pregnancy, a second supplement or a second 
       "Ginger capsules help nausea in pregnancy", "Ginger supplements and vitamin B6 help nausea",
       "Ginger capsules help nausea and heartburn", "Ginger supplements thin your blood"))
   and "pregnancy-ginger" in [e_["id"] for e_ in _c_sl.match("Ginger capsules help nausea in pregnancy")])
+_q19_ow = _q19_rows["ozempic-alcohol"]
+t("Q19 FR6: the Ozempic words name semaglutide, the medicine in Ozempic, Wegovy and Rybelsus, under all three "
+  "labels, and pass the load check (RV2 O2)",
+  set(_q19_ow["tldr"]) == {"false", "complicated", "insufficient"}
+  and all("semaglutide, the medicine in Ozempic, Wegovy and Rybelsus," in x_ for x_ in _q19_ow["tldr"].values())
+  and "cures it," not in _q19_ow["tldr"]["complicated"] and _c_sl.row_problems(_q19_ow) == [])
+t("Q19 FR6: tirzepatide, liraglutide and \"GLP-1 drugs\" by any name get no row; the three semaglutide brands do",
+  all(_q19_fires(c_) is None for c_ in (
+      "Mounjaro cures alcoholism", "Zepbound cures alcoholism", "Tirzepatide cures alcoholism",
+      "Liraglutide cures alcoholism", "Saxenda cures alcoholism", "Victoza cures alcoholism",
+      "GLP-1 drugs cure alcoholism", "GLP-1s cure alcoholism", "GLP 1 medicines treat alcohol use disorder"))
+  and all(_q19_fires(c_) == "ozempic-alcohol" for c_ in (
+      "Ozempic cures alcoholism", "Wegovy cures alcoholism", "Rybelsus cures alcoholism",
+      "Semaglutide cures alcoholism")))
 t("no test opened a network connection or looked a host up", not NET_TRIES, NET_TRIES[:5])
 print(f"\n{sum(results)}/{len(results)} passed")
 sys.exit(0 if all(results) else 1)

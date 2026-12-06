@@ -1247,14 +1247,16 @@ FIXED_ANSWERS = [
      # Harmless extras: "makes you stop / quit" says the same as "stops".
      "also": [r"\bmakes?(?= you (?:stop|quit))", r"\bmake(?= you (?:stop|quit))"],
      "tldr": {
-         "false": "No study shows Ozempic cures alcohol use disorder, though small trials found semaglutide, its "
-                  "medicine, cut heavy drinking days in some people.",
-         "complicated": "Small trials found semaglutide, the medicine in Ozempic, cut heavy drinking days in some "
-                        "people with alcohol use disorder, but none shows it cures it, and larger trials are still "
-                        "needed.",
-         "insufficient": "There is not enough research to say Ozempic cures alcohol use disorder: small trials found "
-                         "semaglutide, its medicine, cut heavy drinking days in some people, and larger trials are "
-                         "still needed.",
+         # The medicine named, not one brand, so a Wegovy or Rybelsus reader
+         # reads an answer to their own question (RV2 O2).
+         "false": "No study shows semaglutide, the medicine in Ozempic, Wegovy and Rybelsus, cures alcohol use "
+                  "disorder, though small trials found it cut heavy drinking days in some people.",
+         "complicated": "Small trials found semaglutide, the medicine in Ozempic, Wegovy and Rybelsus, cut heavy "
+                        "drinking days in some people with alcohol use disorder, but none shows it cures the "
+                        "disorder, and larger trials are still needed.",
+         "insufficient": "There is not enough research to say semaglutide, the medicine in Ozempic, Wegovy and "
+                         "Rybelsus, cures alcohol use disorder: small trials found it cut heavy drinking days in "
+                         "some people, and larger trials are still needed.",
      },
      "still_open": "Whether semaglutide is a safe and useful treatment for alcohol use disorder, for whom, and for "
                    "how long, still needs larger and longer trials.",
