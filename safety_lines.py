@@ -1239,7 +1239,12 @@ FIXED_ANSWERS = [
                 # Cancer treatment, drink and hangovers, an illness, lactic
                 # acid, kidney treatment, a swap (RV2 S1).
                 _w(r"chemo\w*", r"cancers?", r"drink\w*", r"hangover\w*", r"colds?", r"flu", r"lactic", r"dialysis",
-                   r"instead")],
+                   r"instead"),
+                # Flushed skin is redness, not detox; a sauna is not a toxin;
+                # and the sauna must come before the detox word (RV2
+                # re-review F3).
+                _w(r"flush\w* (?:your |my |the )?(?:skin|face|cheeks)", r"(?:is|are) (?:a )?toxins?"),
+                r"\b(?:toxins?|impurities|heavy metals?|detox\w*)\b.*\bsaunas?\b(?! (?:sessions?|sweating))"],
      # Harmless extras: the kind of sauna and how often (infrared,
      # sessions), the sweating itself, verbs that say "detox" again (remove,
      # pull out, get rid of), and where from (your body, your skin).

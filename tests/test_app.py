@@ -18943,6 +18943,17 @@ t("Q19 FR9 ozempic: the medicine must come before the alcohol word, and stopping
       for c_ in _q19_att_oz),
   [c_ for c_ in _q19_att_oz if _q19_fires(c_)])
 _q19_fresh_test("Q19 FR9 ozempic", "ozempic-alcohol")
+_q19_att_sa = ("Saunas flush your skin", "Infrared saunas are toxins", "Saunas are toxins", "Toxins are saunas",
+               "Saunas help flush your skin", "Sauna sessions flush my skin", "Detox saunas remove your skin",
+               "Sweating in saunas flushes skin", "Toxins detox saunas")
+t("Q19 FR10 saunas: flushed skin, a sauna as a toxin and a detox word before the sauna get no row (RV2 re-review "
+  "F3), by the row's unless list",
+  all(_q19_fires(c_) is None and _c_sl._row_unless(_q19_rows["sauna-detox"], _c_sl.normalise(c_))
+      for c_ in _q19_att_sa)
+  and _q19_fires("Sauna sessions detox your body") == "sauna-detox"
+  and _q19_fires("Sweating in a sauna removes toxins") == "sauna-detox",
+  [c_ for c_ in _q19_att_sa if _q19_fires(c_)])
+_q19_fresh_test("Q19 FR10 saunas", "sauna-detox")
 t("no test opened a network connection or looked a host up", not NET_TRIES, NET_TRIES[:5])
 print(f"\n{sum(results)}/{len(results)} passed")
 sys.exit(0 if all(results) else 1)
