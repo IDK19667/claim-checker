@@ -716,6 +716,11 @@ def _render_home():
     typed = None
     if claim:
         entry = library.lookup(claim)
+        if not entry:
+            # The engine's own fold counts this wording as a locked claim: the lock answers, whatever
+            # row the wording has under its own key, and nothing is read from or written to that row.
+            entry = library.lookup_fold(claim)
+            typed = claim if entry else None
         if entry:
             cached = library.row(entry)
         else:
@@ -2050,6 +2055,14 @@ def _run_check_stages(claim: str, client_ip: str, base_url: str):
             cached["cited_studies"], cached["studies"], base_url, cached_at=cached["cached_at"],
             still_open=cached.get("still_open", ""), breakdown=cached.get("breakdown"), typed=typed,
             typed_reason=reason)}
+
+    # 0b. A wording the engine's own fold counts as a locked claim gets the lock before its own row is read.
+    fold_entry = library.lookup_fold(claim)
+    if fold_entry:
+        stage = locked(fold_entry, claim, "wording")
+        if stage:
+            yield stage
+            return
 
     # A saved answer in its window that _current calls out of date is checked
     # fresh. Until a fresh answer replaces it, it is still the answer this

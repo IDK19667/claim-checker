@@ -253,6 +253,22 @@ def lookup(claim, today=None, path=None):
     return entry
 
 
+def lookup_fold(claim, today=None, path=None):
+    """The live entry whose claim the engine's own fold (db.claim_fold, the one find_equivalent uses) counts as
+    the same claim as `claim`, or None. No other matching: an empty fold matches nothing. Only live entries are
+    considered, and entries are curated, never hidden, claims."""
+    if not enabled():
+        return None
+    import db
+    want = db.claim_fold(claim)
+    if not want:
+        return None
+    for e in entries(path).values():
+        if not lapsed(e, today) and db.claim_fold(e["claim"]) == want:
+            return e
+    return None
+
+
 def live(today=None, path=None) -> list:
     """Every live entry (empty when the setting is off)."""
     if not enabled():

@@ -792,6 +792,55 @@ t("F8: on, the card's bytes differ from the off card", _on_png != _off_png and _
 og.render_card = _real_card
 write_lib([])
 
+# ---- Fix round 2: a wording the engine's own fold counts as a locked claim gets the lock, own saved row or not ------
+ACV = "Apple cider vinegar cures diabetes"
+_vars = (("Does magnesium help you sleep?", MAG), ("Apple cider vinegar cure diabetes", ACV))
+verdict.extract_search_terms = _extract_stub
+verdict.weigh_evidence = _trip("verdict.weigh_evidence")
+setting(True)
+write_lib([entry(MAG), entry(ACV)])
+t("fold: both fixture entries are usable", len(library.entries()) == 2, library.problems(entry(ACV)))
+for _variant, _target in _vars:
+    _tl = library.row(entry(_target))["tldr"].split(" NHS advice")[0]   # the engine may join a safety line after it
+    _tgt_before = cache_row(_target)
+    for _age in ("fresh differing row", "row older than 24 hours"):
+        db.put_cached_verdict(_variant, "other", "true", "Own explanation.", ["P1"], copy.deepcopy(STUDIES),
+                              tldr="VARIANT OWN ROW ANSWER.", still_open="Own still open.")
+        if _age.startswith("row older"):
+            set_cache_age(_variant, "2020-01-01T00:00:00+00:00")
+        _own_before = cache_row(_variant)
+        _lbl = f"fold [{_variant!r}, {_age}]"
+        EXTRACTS.clear()
+        r, n = calls_during(lambda: api(_variant))
+        j = r.get_json() or {}
+        t(f"{_lbl}: /api/check serves the locked answer, checked line, typed note", r.status_code == 200 and (j.get("tldr") or "").startswith(_tl)
+          and j.get("checked", {}).get("authority_name") and j.get("typed") == _variant and j.get("typed_reason") == "wording", j.get("tldr"))
+        evs, n2 = calls_during(lambda: stream(_variant))
+        t(f"{_lbl}: the stream does the same", evs and evs[-1]["stage"] == "done" and (evs[-1]["result"].get("tldr") or "").startswith(_tl)
+          and evs[-1]["result"].get("typed") == _variant and evs[-1]["result"].get("checked"), evs[-1:])
+        html, n3 = calls_during(lambda: page(_variant))
+        t(f"{_lbl}: the page route serves it with the checked line and the typed note", _tl in html
+          and 'id="checked-line"' in html and _variant in visible(html) and "VARIANT OWN ROW" not in html)
+        t(f"{_lbl}: zero PubMed calls, zero verdict calls, zero spelling calls", n == n2 == n3 == 0 and EXTRACTS == [], (CALLS, EXTRACTS))
+        t(f"{_lbl}: the variant's own row is unchanged, and the locked claim got no row", cache_row(_variant) == _own_before
+          and cache_row(_target) == _tgt_before, (cache_row(_variant), cache_row(_target)))
+# no new matching: a variant of a hidden claim, and of a curated claim that is not in the library, get no lock
+for _near in ("Does zinc shorten a cold?", "Seed oils are bad for you.", "Do seed oils harm you"):
+    t(f"fold: {_near!r} gets no lock", library.lookup_fold(_near) is None)
+    t(f"fold: {_near!r} /api/check carries no checked block", "checked" not in (api(_near).get_json() or {}))
+t("fold: a wording with an empty fold matches nothing", library.lookup_fold("!!!") is None and library.lookup_fold("") is None)
+setting(False)
+t("fold off: no lookup", library.lookup_fold("Does magnesium help you sleep?") is None)
+db.put_cached_verdict("Does magnesium help you sleep?", "other", "true", "Own explanation.", ["P1"], copy.deepcopy(STUDIES),
+                      tldr="VARIANT OWN ROW ANSWER.", still_open="Own still open.")
+r, n = calls_during(lambda: api("Does magnesium help you sleep?"))
+t("fold off: the variant's own row is served as it always was, no checked block", n == 0 and "VARIANT OWN ROW" in r.get_data(as_text=True)
+  and "checked" not in (r.get_json() or {}))
+verdict.extract_search_terms = _trip("verdict.extract_search_terms")
+verdict.weigh_evidence = _real_weigh
+setting(True)
+write_lib([])
+
 passed, total = sum(results), len(results)
 print(f"\n{passed}/{total} passed")
 sys.exit(0 if passed == total else 1)
