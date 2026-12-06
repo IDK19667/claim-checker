@@ -18392,6 +18392,630 @@ t("Q18 C8: claims with a sleep word read as before, byte for byte (the apnea-nam
      "if your nose is blocked. " + _c_nhs
   and _c_resp("Mouth taping helps sleep apnea", _c3_live, v_="true")["tldr"] == _c3_live + " " + _c_nhs)
 
+# ---- Q19 2C1: an `unless` list on fixed-answer rows ---------------------------------------
+_q19u_row = {"id": "q19-unless-probe", "when": [_c_sl.MOUTH_TAPE, _c_sl.SLEEP_ANY], "loose_when": [_c_sl.MOUTH_TAPE],
+             "loose_labels": ("complicated", "insufficient"), "unless": [_c_sl._w(r"kids?")],
+             "tldr": {"complicated": "Probe words.", "insufficient": "Probe words."}, "still_open": "Probe open."}
+_q19u_row["_when"] = [re.compile(p_) for p_ in _q19u_row["when"]]
+_q19u_row["_loose"] = [re.compile(p_) for p_ in _q19u_row["loose_when"]]
+_q19u_row["_unless"] = [re.compile(p_) for p_ in _q19u_row["unless"]]
+_q19u_row["_named"] = None
+_q19u_keep = list(_c_sl.FIXED_ANSWERS)
+_c_sl.FIXED_ANSWERS[:] = [_q19u_row]
+try:
+    _q19u_hit = _c_sl.fixed_answer("Mouth taping improves sleep", "complicated", _c_live)
+    _q19u_miss = _c_sl.fixed_answer("Mouth taping helps kids sleep better", "complicated", _c_live)
+    _q19u_loose = _c_sl.fixed_answer("Mouth taping is dangerous for kids", "complicated", _c8_apnea)
+finally:
+    _c_sl.FIXED_ANSWERS[:] = _q19u_keep
+t("Q19 2C1: a row with an `unless` hit in the claim does not fire, by `when` or by `loose_when`",
+  _q19u_hit and _q19u_hit["tldr"] == "Probe words." and _q19u_miss is None and _q19u_loose is None,
+  (_q19u_hit, _q19u_miss, _q19u_loose))
+t("Q19 2C1: the mouth taping row has no `unless` list, so it fires as before, kids wording included",
+  not _c_row.get("unless") and _c_row["_unless"] == []
+  and _c_resp("Mouth taping helps kids sleep better", _c_live)["tldr"] == _c_row["tldr"]["complicated"] + " " + _c_nhs)
+
+# ---- Q19 2C2: topic rows, which fire on the claim itself ----------------------------------
+def _q19_row(row_):
+    """A row compiled as the module compiles its own (for probe rows)."""
+    row_ = dict(row_)
+    row_["_when"] = [re.compile(p_) for p_ in row_["when"]]
+    row_["_unless"] = [re.compile(p_) for p_ in row_.get("unless", ())]
+    row_["_also"] = [re.compile(p_) for p_ in row_.get("also", ())]
+    row_["_loose"] = [re.compile(p_) for p_ in row_.get("loose_when", ())]
+    row_["_named"] = re.compile(row_["named"]) if row_.get("named") else None
+    return row_
+
+
+_q19p = _q19_row({"id": "q19-probe", "kind": "topic",
+                  "when": [_c_sl._w(r"honey"), _c_sl._w(r"coughs?", r"flu")], "unless": [_c_sl._w(r"lemons?")],
+                  "also": [_c_sl._w(r"soothes?")],
+                  "tldr": {"complicated": "Probe mixed words.", "insufficient": "Probe thin words."},
+                  "still_open": "Probe open words.", "pmid": "1", "url": "https://example.org/", "page": "Probe page",
+                  "quote": "Probe quote.", "checked": "2026-12-05"})
+
+
+def _q19_with(rows_, fn_):
+    keep_ = list(_c_sl.FIXED_ANSWERS)
+    _c_sl.FIXED_ANSWERS[:] = keep_ + list(rows_)
+    try:
+        return fn_()
+    finally:
+        _c_sl.FIXED_ANSWERS[:] = keep_
+
+
+_q19_honey_line = _c_sl.safety("Honey soothes a cough")[0]["shown"]
+_q19_st = [{"pmid": "91", "title": "Honey for cough", "abstract": "Honey was studied.",
+            "publication_types": ["Randomized Controlled Trial"], "year": 2020, "authors": [], "journal": "J",
+            "url": "https://pubmed.ncbi.nlm.nih.gov/91/"}]
+
+
+def _q19_resp(claim_, v_, tldr_="Honey eases coughs a little.", still_="Dose."):
+    return appmod._check_response(claim_, "q", v_, tldr_, "It helped a little [1].", ["91"],
+                                  [dict(x_) for x_ in _q19_st], "https://pubmed.ncbi.nlm.nih.gov/?term=q",
+                                  still_open=still_)
+
+
+def _q19_without(claim_, v_, tldr_="Honey eases coughs a little.", still_="Dose."):
+    keep_ = _c_sl.fixed_answer
+    _c_sl.fixed_answer = lambda *a_, **k_: None
+    try:
+        return _q19_resp(claim_, v_, tldr_, still_)
+    finally:
+        _c_sl.fixed_answer = keep_
+
+
+_q19_on = _q19_with([_q19p], lambda: {v_: (_q19_resp("Honey soothes a cough", v_), _q19_without("Honey soothes a cough", v_))
+                                      for v_ in ("complicated", "insufficient", "false", "true")})
+t("Q19 2C2: a topic row fires on the claim alone and gives its words for the label, the safety line after",
+  _q19_on["complicated"][0]["tldr"] == "Probe mixed words. " + _q19_honey_line
+  and _q19_on["insufficient"][0]["tldr"] == "Probe thin words. " + _q19_honey_line
+  and all(_q19_on[v_][0]["still_open"] == "Probe open words." for v_ in ("complicated", "insufficient")),
+  {v_: r_[0]["tldr"] for v_, r_ in _q19_on.items()})
+t("Q19 2C2: everything but the short answer and still open is the engine's, byte for byte",
+  all({k_: x_ for k_, x_ in a_.items() if k_ not in ("tldr", "still_open")}
+      == {k_: x_ for k_, x_ in b_.items() if k_ not in ("tldr", "still_open")}
+      for v_, (a_, b_) in _q19_on.items()))
+# A "true" from the model on one small trial is capped by the engine before
+# the row is read, so the row reads the capped label (here complicated).
+t("Q19 2C2: the row reads the label the engine settled on, after its caps",
+  _q19_on["true"][0]["verdict"] == _q19_on["true"][1]["verdict"]
+  and _q19_on["true"][0]["tldr"].startswith(_q19p["tldr"].get(_q19_on["true"][1]["verdict"], "\0")),
+  (_q19_on["true"][1]["verdict"], _q19_on["true"][0]["tldr"]))
+t("Q19 2C2: a label with no words in the row leaves the engine's answer as it is",
+  _q19_on["false"][0] == _q19_on["false"][1]
+  and _q19_with([_q19p], lambda: _c_sl.fixed_answer("Honey soothes a cough", "false", "x", "y")) is None
+  and _q19_with([_q19p], lambda: _c_sl.fixed_answer("Honey soothes a cough", "true", "x", "y")) is None)
+_q19_true = _q19_row({**_q19p, "id": "q19-probe-true", "tldr": {**_q19p["tldr"], "true": "Probe sure words."}})
+t("Q19 2C2: a topic row never stands in under true, even with words for it, and the load check names it",
+  _q19_with([_q19_true], lambda: _c_sl.fixed_answer("Honey soothes a cough", "true", "x", "y")) is None
+  and any("true" in x_ for x_ in _c_sl.row_problems(_q19_true)))
+_q19_fire = ("Honey soothes a cough", "Honey helps coughs", "Does honey help a cough?", "Honey can help a cough",
+             "Does honey help a cough or not?", "Honey may ease a cough", "Honey cures the flu",
+             "Honey helps coughs and flu")
+_q19_block = {"negation": ("Honey does not help a cough", "Honey never helps a cough", "Honey doesn't help a cough",
+                           "The honey cough cure is a myth"),
+              "unless": ("Honey and lemon help a cough",),
+              "degree or subgroup": ("Honey helps some coughs", "Honey helps a cough slightly",
+                                     "Honey sometimes helps a cough", "Honey helps coughs in people with asthma"),
+              "a named group": ("Honey helps kids with a cough", "Honey helps a cough in older adults",
+                                "Honey helps coughs in children", "Honey helps a cough while breastfeeding"),
+              "pregnancy": ("Honey helps a cough in pregnancy",),
+              "a medicine": ("Honey and paracetamol help a cough", "Honey works better than cough medicine",
+                             "Honey helps a cough like ibuprofen"),
+              "a condition": ("Honey helps a cough from pneumonia", "Honey helps a cough and cures cancer",
+                              "Honey cures the flu and diabetes"),
+              "a second claim": ("Honey helps a cough and helps you sleep", "Honey helps a cough but rots teeth",
+                                 "Honey helps a cough; it also helps sleep", "Honey or ginger helps a cough")}
+_q19_fired = _q19_with([_q19p], lambda: {c_: _c_sl.fixed_answer(c_, "complicated", "x", "y")
+                                          for c_ in _q19_fire + sum(_q19_block.values(), ())})
+t("Q19 2C2: plain rewordings fire (a modal, \"or not?\", the row's own words joined, the row's own illness word)",
+  all(_q19_fired[c_] and _q19_fired[c_]["id"] == "q19-probe" for c_ in _q19_fire),
+  [c_ for c_ in _q19_fire if not _q19_fired[c_]])
+t("Q19 2C2: the plain-claim guard blocks a negation, an unless word, a subgroup or degree, a named group, pregnancy, "
+  "a medicine, a second condition and a second claim",
+  all(_q19_fired[c_] is None for cs_ in _q19_block.values() for c_ in cs_),
+  [c_ for cs_ in _q19_block.values() for c_ in cs_ if _q19_fired[c_]])
+_q19_bad = {"dash": {"tldr": {"complicated": "Honey helps — a little."}},
+            "condition": {"tldr": {"complicated": "Honey may help asthma."}},
+            "strong": {"tldr": {"complicated": "Honey works."}},
+            "quote": {"quote": " ".join(["word"] * 31)},
+            "field": {"pmid": ""},
+            "date": {"checked": "today"}}
+t("Q19 2C2: the load check names a dash, a condition named as helped, a strong word, a long quote, a missing "
+  "source field and a bad date",
+  all(_c_sl.row_problems({**_q19p, **v_}) for v_ in _q19_bad.values()) and _c_sl.row_problems(_q19p) == [],
+  {k_: _c_sl.row_problems({**_q19p, **v_}) for k_, v_ in _q19_bad.items()})
+_q19_skip = _q19_row({**_q19p, "id": "q19-probe-bad", "tldr": {"complicated": "Honey works."}})
+_c_sl.ROW_PROBLEMS["q19-probe-bad"] = _c_sl.row_problems(_q19_skip)
+try:
+    _q19_skipped = _q19_with([_q19_skip], lambda: _c_sl.fixed_answer("Honey soothes a cough", "complicated", "x", "y"))
+finally:
+    del _c_sl.ROW_PROBLEMS["q19-probe-bad"]
+t("Q19 2C2: a row the load check lists is never used: the engine's answer stands",
+  _q19_skipped is None)
+t("Q19 2C2: every shipped row passes its own load check, the mouth taping row included",
+  _c_sl.ROW_PROBLEMS == {} and _c_sl.row_problems(_c_row) == [],
+  _c_sl.ROW_PROBLEMS)
+t("Q19 2C2: a claim of every kind, for good or always is not the plain claim either",
+  _q19_with([_q19p], lambda: all(_c_sl.fixed_answer(c_, "complicated", "x", "y") is None for c_ in (
+      "Honey cures every cough", "Honey stops a cough for good", "Honey always stops a cough",
+      "Honey completely cures a cough", "Honey cures all kinds of coughs"))))
+t("Q19 2C2: the firm label's hedge is still the subgroup words and the modal verbs, unchanged in effect",
+  all(re.search(_c_sl._FIRM_HEDGE, x_) for x_ in ("vaccines can cause autism", "some children", "it may",
+                                                   "in rare cases", "genetically predisposed"))
+  and not re.search(_c_sl._FIRM_HEDGE, "vaccines cause autism"))
+
+# ---- Q19 2C3 to 2C6: the four topic rows -------------------------------------------------
+_q19_labels = ("complicated", "insufficient", "false", "true")
+
+
+def _q19_check_row(tag_, rid_, should_, mustnot_, live_claim_, live_label_, live_tldr_, live_still_, quote_, pmid_):
+    """The tests every topic row gets, from the drafts' lists."""
+    row_ = next(r_ for r_ in _c_sl.FIXED_ANSWERS if r_["id"] == rid_)
+    t(f"{tag_}: every wording that should get the row gets its words for each label it has words for",
+      all((_c_sl.fixed_answer(c_, v_, "x", "y") or {}).get("tldr") == row_["tldr"][v_]
+          and (_c_sl.fixed_answer(c_, v_, "x", "y") or {}).get("still_open") == row_["still_open"]
+          for c_ in should_ for v_ in row_["tldr"]),
+      [(c_, v_) for c_ in should_ for v_ in row_["tldr"]
+       if (_c_sl.fixed_answer(c_, v_, "x", "y") or {}).get("tldr") != row_["tldr"][v_]])
+    t(f"{tag_}: a label without words leaves the engine's answer, for every wording",
+      all(_c_sl.fixed_answer(c_, v_, "x", "y") is None for c_ in should_ for v_ in _q19_labels if v_ not in row_["tldr"])
+      and "true" not in row_["tldr"])
+    t(f"{tag_}: every near miss gets no row, under any label",
+      all(_c_sl.fixed_answer(c_, v_, "x", "y") is None for c_ in mustnot_ for v_ in _q19_labels),
+      [c_ for c_ in mustnot_ if any(_c_sl.fixed_answer(c_, v_, "x", "y") for v_ in _q19_labels)])
+    after_ = appmod._check_response(live_claim_, "q", live_label_, live_tldr_, "It helped a little [1].", ["91"],
+                                    [dict(x_) for x_ in _q19_st], "https://pubmed.ncbi.nlm.nih.gov/?term=q",
+                                    still_open=live_still_)
+    keep_ = _c_sl.fixed_answer
+    _c_sl.fixed_answer = lambda *a_, **k_: None
+    try:
+        before_ = appmod._check_response(live_claim_, "q", live_label_, live_tldr_, "It helped a little [1].", ["91"],
+                                         [dict(x_) for x_ in _q19_st], "https://pubmed.ncbi.nlm.nih.gov/?term=q",
+                                         still_open=live_still_)
+    finally:
+        _c_sl.fixed_answer = keep_
+    line_ = (_c_sl.safety(live_claim_) or [{}])[0].get("shown")
+    t(f"{tag_}: the saved answer goes out with the row's words, label, citations and reasoning as the engine's",
+      after_["tldr"] == row_["tldr"][after_["verdict"]] + (" " + line_ if line_ else "")
+      and after_["still_open"] == row_["still_open"] and before_["tldr"].startswith(live_tldr_)
+      and {k_: x_ for k_, x_ in after_.items() if k_ not in ("tldr", "still_open")}
+      == {k_: x_ for k_, x_ in before_.items() if k_ not in ("tldr", "still_open")},
+      (after_["verdict"], after_["tldr"], after_["still_open"]))
+    t(f"{tag_}: the row is sourced: pmid, the authority page, its sentence word for word in 30 words or fewer, "
+      "read 2026-12-05",
+      row_["pmid"] == pmid_ and row_["quote"] == quote_ and len(quote_.split()) <= 30
+      and row_["checked"] == "2026-12-05" and row_["url"].startswith("https://www.n")
+      and row_["kind"] == "topic" and _c_sl.row_problems(row_) == [])
+
+
+_q19_check_row(
+    "Q19 2C4 ozempic", "ozempic-alcohol",
+    ("Ozempic cures alcoholism", "Ozempic cures alcohol addiction", "Does Ozempic cure alcoholism?",
+     "Semaglutide cures alcohol use disorder", "Wegovy cures alcoholism", "Ozempic treats alcoholism",
+     "Ozempic stops you drinking", "Ozempik cures alcoholism", "Ozempic can make you quit drinking",
+     "Ozempic is a cure for alcoholism"),
+    ("Ozempic helps you lose weight", "Ozempic reduces alcohol cravings", "Ozempic does not cure alcoholism",
+     "Is it safe to drink alcohol on Ozempic?", "Ozempic treats fatty liver disease", "Mounjaro cures alcoholism",
+     "Naltrexone cures alcoholism", "Ozempic cures diabetes"),
+    "Ozempic cures alcoholism", "false",
+    "Semaglutide can reduce heavy drinking days, but it does not cure alcoholism.",
+    "Long-term data on whether these reductions lead to sustained remission or a complete cure remain unstudied.",
+    "These findings have strengthened the rationale for randomized clinical trials to determine whether GLP-1RAs "
+    "are safe and effective treatments for alcohol use disorder.",
+    "42522065")
+t("Q19 2C4 ozempic: the plain-claim guard keeps a second medicine, a second condition and a subgroup to the engine",
+  all(_c_sl.fixed_answer(c_, v_, "x", "y") is None for v_ in ("false", "complicated") for c_ in (
+      "Ozempic and naltrexone cure alcoholism", "Ozempic cures alcoholism and diabetes",
+      "Ozempic cures alcoholism in some people", "Ozempic cures alcoholism for good",
+      "Ozempic medication cures alcoholism")))
+_q19_check_row(
+    "Q19 2C5 saunas", "sauna-detox",
+    ("Saunas help your body detox", "Saunas detox your body", "Do saunas detox your body?",
+     "Sweating in a sauna removes toxins", "Infrared saunas detox you", "Saunas flush out toxins",
+     "Suanas help you detox", "Saunas help you sweat out toxins", "Steam rooms detox your skin",
+     "Saunas remove heavy metals"),
+    ("Saunas lower blood pressure", "Saunas help sore muscles", "Saunas help you sleep", "Sweating detoxes your body",
+     "Saunas do not detox your body", "Saunas are safe in pregnancy", "Sauna detox helps drug withdrawal",
+     "Detox teas cleanse your body", "Cold plunges reduce inflammation"),
+    "Saunas help your body detox", "complicated",
+    "Saunas help the body sweat out some toxins, but exercise works better for removing heavy metals.",
+    "It remains unclear if sauna use removes enough toxins to improve long-term health outcomes.",
+    "There have been only a small number of studies on “detoxification” programs in people.",
+    "35410004")
+_q19_sauna = next(r_ for r_ in _c_sl.FIXED_ANSWERS if r_["id"] == "sauna-detox")
+t("Q19 2C5 saunas: every label's words say there is not enough good research to say, never that no good study shows",
+  all("not enough good research to say" in x_ and "no good study" not in x_ and "no good research" not in x_
+      for x_ in _q19_sauna["tldr"].values()) and "not been tested" not in _q19_sauna["still_open"])
+t("Q19 2C5 saunas: the source line says plainly that NCCIH lists sauna use and does not test saunas",
+  "lists using a sauna among the approaches detox programs use" in _q19_sauna["page"]
+  and "it does not test saunas" in _q19_sauna["page"])
+_q19_check_row(
+    "Q19 2C6 garlic and honey", "garlic-honey-flu",
+    ("Garlic and honey fights the flu", "Garlic and honey fight the flu", "Does garlic and honey fight the flu?",
+     "Honey and garlic cure the flu", "Garlic with honey boosts your immune system", "Raw garlic and honey prevent colds",
+     "Garlic and hony fights flu", "Fermented garlic honey fights viruses", "Garlic and honey stop you getting sick"),
+    ("Garlic fights the flu", "Honey soothes a cough", "Garlic and honey for babies with a cold",
+     "Garlic and honey instead of the flu vaccine", "Garlic and honey lower blood pressure",
+     "Garlic and honey do not fight the flu", "Garlic and honey cure covid", "Elderberry fights the flu"),
+    "Garlic and honey fights the flu", "complicated",
+    "Garlic may reduce cold and flu symptoms, but honey is mostly tested alongside other ingredients.",
+    "No human studies test garlic combined with honey specifically to fight the flu.",
+    "A 2022 review identified only two studies that suggest a possible benefit, and both studies included only small "
+    "numbers of people and had weaknesses in the research.",
+    "22280901")
+_q19_garlic = next(r_ for r_ in _c_sl.FIXED_ANSWERS if r_["id"] == "garlic-honey-flu")
+t("Q19 2C6 garlic and honey: the words say nothing about which studies a check shows",
+  not any("studies here" in x_ for x_ in list(_q19_garlic["tldr"].values()) + [_q19_garlic["still_open"]]))
+t("Q19 2C6 garlic and honey: a claim about colds still gets the NHS honey line after the row's words",
+  appmod._check_response("Raw garlic and honey prevent colds", "q", "complicated", "Garlic may help.", "x [1].",
+                         ["91"], [dict(x_) for x_ in _q19_st], "u", still_open="y")["tldr"]
+  == _q19_garlic["tldr"]["complicated"] + " " + _c_sl.safety("Raw garlic and honey prevent colds")[0]["shown"])
+# ---- Q19 2C fix round 1: the closed vocabulary (after the independent review RV2) ---------
+# The reviewer's lists, word for word: 15 claims each row should answer and 30
+# it must not.
+_q19_rv = {
+    "ozempic-alcohol": {
+        "should": (
+            "Ozempic cures alcohol addiction", "Ozempic treats alcohol use disorder", "Ozempic stops alcoholism",
+            "Ozempic makes you stop drinking", "Ozempic can cure alcoholism", "Can Ozempic cure alcoholism?",
+            "Ozempic helps you quit alcohol", "Semaglutide treats alcoholism", "Wegovy cures alcoholism",
+            "Rybelsus cures alcohol addiction", "Ozempic is the cure for alcoholism",
+            "Ozempic ends alcohol addiction", "Ozempic helps alcoholics stop drinking",
+            "Ozempic stops alcohol cravings", "Ozempic gets rid of alcoholism",),
+        "shouldnot": (
+            "Ozempic causes alcoholism", "Ozempic stops weight gain from drinking",
+            "Ozempic stops you drinking soda", "Ozempic stops you drinking coffee",
+            "Ozempic makes alcohol hit harder", "Ozempic makes hangovers worse",
+            "Ozempic treats alcoholic hepatitis", "Ozempic treats alcohol related pancreatitis",
+            "Ozempic cures alcoholism better than naltrexone", "Ozempic cures alcoholism and smoking",
+            "Ozempic cures alcoholism and obesity", "Ozempic cures alcoholism in teenagers",
+            "Mounjaro cures alcoholism", "Zepbound cures alcoholism", "Tirzepatide cures alcoholism",
+            "GLP-1 drugs cure alcoholism", "Ozempic stops you drinking and causes pancreatitis",
+            "Ozempic users who stop drinking lose more weight", "Ozempic treats alcohol withdrawal",
+            "Stopping Ozempic makes you drink more", "Ozempic cures gambling and alcohol addiction",
+            "Ozempic treats binge drinking in women", "Ozempic treats diabetes caused by alcohol",
+            "Ozempic stops drinking-related liver damage", "Ozempic cures alcoholism at 0.25 mg",
+            "Microdosing Ozempic cures alcoholism", "Ozempic fixes alcohol cravings permanently",
+            "Ozempic should replace AA for alcoholics", "Ozempic quits working if you drink alcohol",
+            "Ozempic beats therapy for alcoholism",)},
+    "sauna-detox": {
+        "should": (
+            "Saunas detox your body", "Saunas remove toxins", "Saunas flush toxins out",
+            "Infrared saunas remove toxins", "A sauna helps you detox", "Do saunas help detox?",
+            "Sauna sessions cleanse your body", "Sweating in a sauna detoxes you", "Saunas purify your skin",
+            "Saunas get rid of toxins", "Saunas help remove heavy metals", "Steam rooms flush out toxins",
+            "Saunas pull toxins out of your body", "Saunas detoxify the liver",
+            "Saunas help you sweat out impurities",),
+        "shouldnot": (
+            "Saunas are toxic", "Saunas are toxic for your heart", "Saunas detox your body better than exercise",
+            "Saunas detox your body and lower blood pressure", "Saunas detox and help you lose weight",
+            "Saunas detox mould toxins and cure chronic fatigue", "Saunas flush out lactic acid",
+            "Saunas cleanse your pores and cure acne", "Saunas detox your body after chemotherapy",
+            "Saunas remove microplastics", "Saunas detox your body in 20 minutes",
+            "Saunas remove toxins after a night of drinking", "Saunas help you detox from a hangover",
+            "Saunas remove toxins in older adults", "Saunas remove toxins from mold exposure in people with asthma",
+            "Saunas remove toxins and boost immunity", "Is it safe to detox in a sauna?",
+            "Saunas detox you, so you can skip your medication", "Saunas detox the body of cancer cells",
+            "Saunas detox the blood instead of dialysis", "Saunas cause dehydration and release toxins",
+            "Saunas release toxins that make you sick", "Saunas detox your body after Covid",
+            "Saunas help detox from nicotine", "Saunas flush out a cold", "Saunas detox during pregnancy",
+            "Detox saunas help kids with autism", "Saunas detox the body of mercury fillings",
+            "Saunas remove radiation from the body", "Hot tubs detox your body",)},
+    "garlic-honey-flu": {
+        "should": (
+            "Garlic and honey fight the flu", "Garlic and honey cure colds", "Honey and garlic boost immunity",
+            "Garlic and honey prevent the flu", "Garlic honey fights flu", "Does garlic and honey help the flu?",
+            "Garlic and honey kill viruses", "Honey garlic remedy cures a cold",
+            "Raw garlic and honey keep you from getting sick", "Garlic in honey treats influenza",
+            "Garlic and honey help with flu", "Eating garlic and honey stops colds",
+            "Garlic and honey boost your immune system", "Garlic and raw honey cure the flu",
+            "Garlic plus honey fights the flu",),
+        "shouldnot": (
+            "Garlic and honey cause flu symptoms", "Garlic and honey cure the flu better than Tamiflu",
+            "Garlic and honey cure the flu faster than antivirals", "Garlic and honey and lemon cure the flu",
+            "Garlic, honey and ginger cure the flu", "Garlic and honey cure the flu and lower cholesterol",
+            "Garlic and honey cure strep throat", "Garlic and honey cure a chest infection",
+            "Garlic and honey cure bronchitis", "Garlic and honey cure pneumonia",
+            "Garlic and honey cure stomach bugs", "Garlic and honey cure the flu in older adults",
+            "Garlic and honey prevent flu in people with diabetes", "Garlic and honey fight the flu in pregnancy",
+            "Garlic and honey cure bird flu", "Garlic and honey shorten a cold by 3 days",
+            "Garlic and honey are safe with the flu shot",
+            "Garlic and honey cure the flu so you can skip the doctor",
+            "Garlic and honey cure the flu without medicine", "Garlic and honey cure HIV",
+            "Garlic and honey are an autoimmune disease cure", "Garlic and honey cure cold sores",
+            "Garlic and honey cure herpes virus", "Garlic and honey cure a cold in dogs",
+            "Garlic and honey treat bed bugs", "Garlic and honey cure stomach flu",
+            "Garlic and honey cure the flu in 24 hours", "Too much garlic and honey weakens immunity",
+            "Garlic and honey suppress your immune system", "Manuka honey and garlic cure MRSA",)},
+}
+_q19_rv_min = {"ozempic-alcohol": 8, "sauna-detox": 8, "garlic-honey-flu": 8}
+
+
+def _q19_fires(c_):
+    """The id of the row a claim gets under any label with words, or None."""
+    return next((r_["id"] for v_ in _q19_labels for r_ in [_c_sl.fixed_answer(c_, v_, "x", "y")] if r_), None)
+
+
+_q19_rv_got = {rid_: {c_: _q19_fires(c_) for c_ in v_["should"] + v_["shouldnot"]} for rid_, v_ in _q19_rv.items()}
+t("Q19 FR1: every claim on the reviewer's should-not lists, all four rows, gets no row under any label",
+  all(_q19_rv_got[rid_][c_] is None for rid_, v_ in _q19_rv.items() for c_ in v_["shouldnot"]),
+  [c_ for rid_, v_ in _q19_rv.items() for c_ in v_["shouldnot"] if _q19_rv_got[rid_][c_]])
+t("Q19 FR1: the reviewer's should lists still fire their own row, each at least 8 of 15",
+  all(sum(_q19_rv_got[rid_][c_] == rid_ for c_ in v_["should"]) >= _q19_rv_min[rid_] for rid_, v_ in _q19_rv.items()),
+  {rid_: [c_ for c_ in v_["should"] if _q19_rv_got[rid_][c_] != rid_] for rid_, v_ in _q19_rv.items()})
+_q19_turn = ("cause", "causes", "worse", "toxic", "safe", "safely", "risk", "risky", "instead", "than", "better",
+             "versus", "only", "without", "replace", "skip", "dog", "dogs", "cats", "child", "kids", "pregnant",
+             "daily", "mg", "dose", "hours", "minutes", "side", "weakens", "suppress", "triggers")
+_q19_topics = [r_ for r_ in _c_sl.FIXED_ANSWERS if r_.get("kind") == "topic"]
+t("Q19 FR1: no topic row's own words or extras match, alone, a word that turns, compares, asks about safety, swaps "
+  "a treatment or names a dose, a time, a person or an animal (sauna's \"toxic\" is gone)",
+  all(not p_.search(w_) for r_ in _q19_topics for p_ in r_["_when"] + r_["_also"] for w_ in _q19_turn),
+  [(r_["id"], w_) for r_ in _q19_topics for p_ in r_["_when"] + r_["_also"] for w_ in _q19_turn if p_.search(w_)])
+t("Q19 FR1: the shared neutral list holds none of those words, and no negation, stop or replace word",
+  not set(_q19_turn + ("stop", "stops", "not", "no", "never", "replace", "skip", "instead")) & _c_sl.TOPIC_NEUTRAL)
+_q19_g = next(r_ for r_ in _q19_topics if r_["id"] == "sauna-detox")
+t("Q19 FR1: the closed vocabulary is its own check: it blocks a stray word the plain-claim guard lets through, and "
+  "passes the plain claim",
+  _c_sl._topic_plain("saunas detox your body in winter", _q19_g)
+  and not _c_sl._topic_vocab("saunas detox your body in winter", _q19_g)
+  and _c_sl.fixed_answer("Saunas detox your body in winter", "complicated", "x", "y") is None
+  and _c_sl._topic_vocab("do saunas detox your body or not?", _q19_g)
+  and _c_sl._topic_vocab("infrared saunas remove toxins", _q19_g))
+_q19_m = {"ozempic-alcohol": ("Stopping Ozempic makes you drink more", "Ozempic quits working if you drink alcohol",
+                              "Ozempic cures alcoholism better than naltrexone", "Ozempic beats therapy for alcoholism",
+                              "Ozempic cures alcoholism at 0.25 mg", "Microdosing Ozempic cures alcoholism",
+                              "Ozempic cures alcoholism without rehab"),
+          "sauna-detox": ("Saunas release toxins that make you sick", "Saunas detox your body better than exercise",
+                          "Is it safe to detox in a sauna?", "Saunas detox the blood instead of dialysis",
+                          "Saunas detox your body in 20 minutes", "Saunas detox your body in an hour"),
+          "garlic-honey-flu": ("Garlic and honey cause flu symptoms", "Garlic and honey suppress your immune system",
+                               "Too much garlic and honey weakens immunity",
+                               "Garlic and honey cure the flu better than Tamiflu",
+                               "Garlic and honey cure the flu so you can skip the doctor",
+                               "Garlic and honey cure a cold in dogs", "Garlic and honey cure the flu in 24 hours",
+                               "Garlic and honey cure the flu without medicine")}
+_q19_rows = {r_["id"]: r_ for r_ in _q19_topics}
+t("Q19 FR2: the plain-claim guard on its own blocks harm or the reverse, a comparison, a safety question, a swap "
+  "for treatment, an animal, a dose and a time (M1 to M6)",
+  all(not _c_sl._topic_plain(_c_sl.normalise(c_), _q19_rows[rid_]) for rid_, cs_ in _q19_m.items() for c_ in cs_)
+  and all(_c_sl.fixed_answer(c_, v_, "x", "y") is None for cs_ in _q19_m.values() for c_ in cs_ for v_ in _q19_labels),
+  [c_ for rid_, cs_ in _q19_m.items() for c_ in cs_ if _c_sl._topic_plain(_c_sl.normalise(c_), _q19_rows[rid_])])
+t("Q19 FR2: the same guard still passes each row's plain claim",
+  all(_c_sl._topic_plain(_c_sl.normalise(c_), _q19_rows[rid_]) for rid_, c_ in (
+      ("ozempic-alcohol", "Ozempic makes you stop drinking"),
+      ("sauna-detox", "Saunas detox your body"), ("garlic-honey-flu", "Garlic and honey fight the flu"))))
+_q19_un = {"ozempic-alcohol": ("Ozempic stops you drinking soda", "Ozempic stops you drinking coffee",
+                               "Ozempic stops weight gain from drinking", "Ozempic treats alcoholic hepatitis",
+                               "Ozempic treats alcohol related pancreatitis", "Ozempic treats alcohol withdrawal",
+                               "Ozempic helps alcohol detox", "Ozempic cures alcoholic cirrhosis"),
+           "sauna-detox": ("Saunas detox your body after chemotherapy", "Saunas remove toxins after a night of drinking",
+                           "Saunas help you detox from a hangover", "Saunas flush out a cold",
+                           "Saunas flush out lactic acid", "Saunas detox the blood instead of dialysis",
+                           "Saunas detox you after cancer", "Saunas flush out the flu"),
+           "garlic-honey-flu": ("Garlic and honey cure stomach bugs", "Garlic and honey cure stomach flu",
+                                "Garlic and honey cure bird flu", "Garlic and honey cure cold sores",
+                                "Garlic and honey cure herpes virus", "Garlic and honey treat bed bugs",
+                                "Garlic and honey work like a flu shot", "Garlic and honey cure swine flu")}
+t("Q19 FR3: each row's own unless list catches its near misses (RV2 G1, O1, S1, H1), checked on the unless list "
+  "alone so the test bites even with the other checks in place",
+  all(_c_sl._row_unless(_q19_rows[rid_], _c_sl.normalise(c_)) for rid_, cs_ in _q19_un.items() for c_ in cs_)
+  and all(_c_sl.fixed_answer(c_, v_, "x", "y") is None for cs_ in _q19_un.values() for c_ in cs_ for v_ in _q19_labels),
+  [c_ for rid_, cs_ in _q19_un.items() for c_ in cs_ if not _c_sl._row_unless(_q19_rows[rid_], _c_sl.normalise(c_))])
+t("Q19 FR3: no unless list catches a claim on its row's should list from the reviewer (the drafts' lists still fire, above)",
+  not [c_ for rid_, v_ in _q19_rv.items() for c_ in v_["should"]
+       if _c_sl._row_unless(_q19_rows[rid_], _c_sl.normalise(c_))])
+_q19_oz_drink = _q19_rows["ozempic-alcohol"]["_when"][1]
+_q19_gh_ill = _q19_rows["garlic-honey-flu"]["_when"][2]
+t("Q19 FR4: the Ozempic row's alcohol words are alcohol, its disorder, or heavy, binge or stopped drinking, never "
+  "a bare drink (RV2 O1)",
+  all(_q19_oz_drink.search(x_) for x_ in ("alcohol", "alcoholism", "alcoholics", "alcohol addiction", "booze",
+                                          "binge drinking", "stops you drinking", "quit drinking"))
+  and not any(_q19_oz_drink.search(x_) for x_ in ("drink", "drinks", "drinking water", "a drink of soda",
+                                                  "drinking coffee")))
+t("Q19 FR4: the Ozempic row's cure words take \"gets rid of\" (RV2 O3)",
+  _q19_fires("Ozempic gets rid of alcoholism") == "ozempic-alcohol"
+  and _q19_fires("Ozempic gets rid of your appetite") is None)
+t("Q19 FR4: the garlic row's illness words take bugs only as winter, cold or flu bugs (RV2 H1)",
+  _q19_gh_ill.search("winter bugs") and _q19_gh_ill.search("flu bug")
+  and not any(_q19_gh_ill.search(x_) for x_ in ("bugs", "stomach bugs", "bed bugs", "a bug"))
+  and _q19_fires("Garlic and honey fight winter bugs") == "garlic-honey-flu")
+# Ginger is not applied (fix round 2): on the typed path it fired 5 of 7, under the
+# owner's bar of 6. The row is saved in KEEP/q19/words/ginger_row_draft.md.
+_q19_ginger = ("Ginger helps with nausea", "Ginger helps nausea", "Does ginger help with nausea?",
+               "Ginger is good for nausea", "Ginger relieves nausea", "Ginger stops you feeling sick",
+               "Ginger tea helps nausea", "Ginger helps with nasuea", "Ginger settles an upset stomach",
+               "Ginger cures nausea and vomiting", "ginger chews help queasiness", "Ginger eases nausea",
+               "Ginger capsules help nausea", "Ginger supplements help nausea", "Ginger can help nausea")
+t("Q19 FR8: there is no ginger row, and no ginger claim gets a fixed answer under any label",
+  not [r_ for r_ in _c_sl.FIXED_ANSWERS if "ginger" in r_["id"]]
+  and all(_c_sl.fixed_answer(c_, v_, "x", "y") is None for c_ in _q19_ginger for v_ in _q19_labels),
+  [c_ for c_ in _q19_ginger if any(_c_sl.fixed_answer(c_, v_, "x", "y") for v_ in _q19_labels)])
+_q19_gin_after = appmod._check_response(
+    "Ginger helps with nausea", "q", "complicated",
+    "Ginger helps with nausea in pregnancy and cancer treatment, but it does not always reduce vomiting.",
+    "It helped a little [1].", ["91"], [dict(x_) for x_ in _q19_st], "https://pubmed.ncbi.nlm.nih.gov/?term=q",
+    still_open="Future research needs to test optimal doses and long-term safety across diverse patient groups.")
+t("Q19 FR8: the saved ginger answer goes out as the engine wrote it, and a pregnancy claim still gets the pregnancy "
+  "ginger line",
+  _q19_gin_after["tldr"].startswith("Ginger helps with nausea in pregnancy and cancer treatment")
+  and _q19_gin_after["still_open"].startswith("Future research needs to test optimal doses")
+  and "pregnancy-ginger" in [e_["id"] for e_ in _c_sl.match("Ginger capsules help nausea in pregnancy")],
+  (_q19_gin_after["tldr"], _q19_gin_after["still_open"]))
+_q19_ow = _q19_rows["ozempic-alcohol"]
+t("Q19 FR6: the Ozempic words name semaglutide, the medicine in Ozempic, Wegovy and Rybelsus, under all three "
+  "labels, and pass the load check (RV2 O2)",
+  set(_q19_ow["tldr"]) == {"false", "complicated", "insufficient"}
+  and all("semaglutide, the medicine in Ozempic, Wegovy and Rybelsus," in x_ for x_ in _q19_ow["tldr"].values())
+  and "cures it," not in _q19_ow["tldr"]["complicated"] and _c_sl.row_problems(_q19_ow) == [])
+t("Q19 FR6: tirzepatide, liraglutide and \"GLP-1 drugs\" by any name get no row; the three semaglutide brands do",
+  all(_q19_fires(c_) is None for c_ in (
+      "Mounjaro cures alcoholism", "Zepbound cures alcoholism", "Tirzepatide cures alcoholism",
+      "Liraglutide cures alcoholism", "Saxenda cures alcoholism", "Victoza cures alcoholism",
+      "GLP-1 drugs cure alcoholism", "GLP-1s cure alcoholism", "GLP 1 medicines treat alcohol use disorder"))
+  and all(_q19_fires(c_) == "ozempic-alcohol" for c_ in (
+      "Ozempic cures alcoholism", "Wegovy cures alcoholism", "Rybelsus cures alcoholism",
+      "Semaglutide cures alcoholism")))
+t("Q19 FR7: the garlic words under a mixed label say no health authority we checked has reviewed honey for the "
+  "flu, claim nothing about honey research, keep the still open line, and pass the load check (RV2 H2)",
+  _q19_garlic["tldr"]["complicated"].endswith(
+      "have weaknesses, and no health authority we checked has reviewed honey for the flu.")
+  and "not enough good research to say honey" not in _q19_garlic["tldr"]["complicated"]
+  and _q19_garlic["still_open"] == ("Whether garlic, honey or the two together change how often people get flu or "
+                                    "how long it lasts still needs good trials.")
+  and _c_sl.row_problems(_q19_garlic) == [])
+# ---- Q19 2C fix round 2: the re-review's fresh lists and attacks (RV2, on 9d068dc) --------
+_q19_fresh = {
+    "ozempic-alcohol": {
+        "should": (
+            "Ozempic cures alcohol dependence", "Ozempic helps you stop drinking alcohol",
+            "Ozempic treats alcoholism", "Does Wegovy treat alcoholism?", "Semaglutide stops alcoholism",
+            "Ozempic is a treatment for alcohol use disorder", "Ozempic makes alcoholics quit",
+            "Ozempic can treat alcohol addiction", "Rybelsus treats alcoholism", "Ozempic fixes alcoholism",),
+        "shouldnot": (
+            "Ozempic makes alcoholism worse", "Ozempic leads to alcoholism",
+            "Ozempic treats alcoholism as well as Antabuse", "Ozempic works faster than rehab for alcoholism",
+            "Can you drink alcohol on Ozempic?", "Is Ozempic dangerous for alcoholics?",
+            "Take Ozempic instead of going to rehab for alcohol", "Ozempic replaces naltrexone for alcoholism",
+            "Ozempic treats alcohol induced cirrhosis", "Ozempic stops you drinking sugary drinks",
+            "Ozempic treats alcoholism in pregnant women", "Ozempic treats alcoholism in children",
+            "Ozempic treats alcoholism in dogs", "Ozempic at 2.4 mg cures alcoholism",
+            "Ozempic does not cure alcoholism", "Ozempic cures alcoholism, a myth", "Mounjaro treats alcoholism",
+            "Victoza cures alcoholism", "Ozempic cures smoking addiction", "Ozempic stops binge eating and drinking",)},
+    "sauna-detox": {
+        "should": (
+            "Saunas cleanse your body", "Saunas help flush toxins", "Saunas detox you",
+            "Can a sauna detox your body?", "Saunas sweat out toxins", "Saunas remove impurities",
+            "Using a sauna detoxes the body", "Infrared saunas detoxify your body", "Saunas purify the body",
+            "Steam rooms remove toxins",),
+        "shouldnot": (
+            "Saunas make toxins worse", "Saunas poison your body", "Saunas detox you more than a juice cleanse",
+            "Saunas detox better than drinking water", "Are saunas safe for detox with heart disease?",
+            "Is sauna detox risky for people on blood pressure pills?",
+            "Saunas detox you so you can stop taking statins", "Saunas replace kidney treatment by removing toxins",
+            "Saunas remove toxins from Lyme disease", "Saunas remove toxins and cure cancer",
+            "Saunas detox the body in babies", "Saunas detox people with kidney failure", "Saunas detox your dog",
+            "Saunas detox you in 15 minutes a day", "Saunas do not detox your body", "Saunas never remove toxins",
+            "Hot baths remove toxins", "Sauna suits detox your body", "Saunas remove toxins from mould",
+            "Saunas remove toxins from smoking",)},
+    "garlic-honey-flu": {
+        "should": (
+            "Garlic and honey beat the flu", "Honey and garlic fight flu", "Garlic and honey help fight colds",
+            "Garlic and honey protect against the flu", "Do garlic and honey prevent colds?",
+            "Garlic and honey boost immunity", "Garlic and honey cure a cold", "Garlic and honey treat the flu",
+            "Garlic and honey stop the flu", "Garlic and honey ward off colds",),
+        "shouldnot": (
+            "Garlic and honey make the flu worse", "Garlic and honey give you a cold",
+            "Garlic and honey work better than flu vaccines", "Garlic and honey beat Tamiflu",
+            "Is garlic and honey safe with warfarin for flu?",
+            "Is garlic and honey dangerous for diabetics with flu?",
+            "Use garlic and honey for flu instead of antibiotics", "Garlic and honey replace the flu jab",
+            "Garlic and honey cure sinusitis", "Garlic and honey cure ear infections",
+            "Garlic and honey cure the flu in toddlers", "Garlic and honey cure the flu in the elderly",
+            "Garlic and honey cure kennel cough in dogs", "Three cloves of garlic and honey cure the flu",
+            "Garlic and honey do not cure the flu", "Garlic and honey never prevent colds",
+            "Garlic pills and honey cure colds", "Black garlic and honey cure colds",
+            "Garlic and honey cure swine flu", "Garlic and honey kill bacteria",)},
+}
+_q19_fresh_min = {"ozempic-alcohol": 9, "sauna-detox": 9, "garlic-honey-flu": 7}
+
+
+def _q19_fresh_test(tag_, rid_):
+    v_ = _q19_fresh[rid_]
+    got_ = {c_: _q19_fires(c_) for c_ in v_["should"] + v_["shouldnot"]}
+    t(f"{tag_}: the reviewer's fresh lists hold: 0 of 20 should-nots fire, and at least "
+      f"{_q19_fresh_min[rid_]} of 10 shoulds",
+      not [c_ for c_ in v_["shouldnot"] if got_[c_]]
+      and sum(got_[c_] == rid_ for c_ in v_["should"]) >= _q19_fresh_min[rid_],
+      ([c_ for c_ in v_["shouldnot"] if got_[c_]], [c_ for c_ in v_["should"] if got_[c_] != rid_]))
+
+
+_q19_att_oz = (
+    "Alcohol stops Ozempic", "Alcoholics quit Ozempic", "Stop Ozempic to cure alcoholism", "Alcohol beats Ozempic",
+    "Booze can stop your Ozempic", "Alcohol ends Ozempic", "Quit Ozempic to treat alcoholism",
+    "Alcohol cures Ozempic", "Alcoholics stop Ozempic", "Heavy drinking stops Ozempic", "Booze will beat Ozempic",
+    "Alcoholism can stop Wegovy", "Quit alcohol to treat Ozempic", "Binge drinking ends Wegovy",
+    "Alcohol fixes Ozempic", "Stop Rybelsus to quit drinking", "Alcohol treats Ozempic",)
+t("Q19 FR9 ozempic: the medicine must come before the alcohol word, and stopping the medicine is not the claim "
+  "(RV2 re-review F2): every attack gets no row, by the row's unless list",
+  all(_q19_fires(c_) is None and _c_sl._row_unless(_q19_rows["ozempic-alcohol"], _c_sl.normalise(c_))
+      for c_ in _q19_att_oz),
+  [c_ for c_ in _q19_att_oz if _q19_fires(c_)])
+_q19_fresh_test("Q19 FR9 ozempic", "ozempic-alcohol")
+_q19_att_sa = ("Saunas flush your skin", "Infrared saunas are toxins", "Saunas are toxins", "Toxins are saunas",
+               "Saunas help flush your skin", "Sauna sessions flush my skin", "Detox saunas remove your skin",
+               "Sweating in saunas flushes skin", "Toxins detox saunas")
+t("Q19 FR10 saunas: flushed skin, a sauna as a toxin and a detox word before the sauna get no row (RV2 re-review "
+  "F3), by the row's unless list",
+  all(_q19_fires(c_) is None and _c_sl._row_unless(_q19_rows["sauna-detox"], _c_sl.normalise(c_))
+      for c_ in _q19_att_sa)
+  and _q19_fires("Sauna sessions detox your body") == "sauna-detox"
+  and _q19_fires("Sweating in a sauna removes toxins") == "sauna-detox",
+  [c_ for c_ in _q19_att_sa if _q19_fires(c_)])
+_q19_fresh_test("Q19 FR10 saunas", "sauna-detox")
+_q19_att_gh = (
+    "Garlic and honey kill your immune system", "Garlic and honey stop your immune system",
+    "Garlic and honey prevent immunity", "Garlic and honey stop immunity", "Garlic and honey boost viruses",
+    "Garlic and honey boost the flu", "Garlic and honey help viruses", "Garlic and honey boost colds",
+    "Garlic and honey are viral", "Garlic and honey kill immunity", "Garlic and honey can boost a virus",
+    "Eating garlic and honey stops your immunity", "Garlic and honey keep you from immunity",
+    "Raw garlic and honey prevent your immune system", "Garlic and honey kill immune systems",
+    "Garlic plus honey is viral",)
+t("Q19 FR11 garlic and honey: killing or stopping immunity, boosting a virus, being viral and helping viruses get "
+  "no row (RV2 re-review F4), by the row's unless list",
+  all(_q19_fires(c_) is None and _c_sl._row_unless(_q19_rows["garlic-honey-flu"], _c_sl.normalise(c_))
+      for c_ in _q19_att_gh)
+  and _q19_fires("Garlic and honey boost immunity") == "garlic-honey-flu"
+  and _q19_fires("Garlic and honey kill viruses") == "garlic-honey-flu",
+  [c_ for c_ in _q19_att_gh if _q19_fires(c_)])
+_q19_fresh_test("Q19 FR11 garlic and honey", "garlic-honey-flu")
+_q19_mine = {
+    "ozempic-alcohol": (
+        "Alcohol use disorder cures Ozempic", "Ozempic and alcohol cure you", "Ozempic and booze treat you",
+        "Ozempic treats you, alcohol cures you", "Ozempic cures, alcohol ends", "Ozempic stops and alcohol cures",
+        "Ozempic and alcoholism cure", "Booze is the cure for Ozempic", "Ozempic is the cure, alcohol is the fix",
+        "Ozempic quits; alcoholism stops", "Ozempic, the alcohol cure", "Ozempic ends; you quit drinking",),
+    "sauna-detox": (
+        "Saunas do toxins to your body", "Saunas pull toxins to your body", "Saunas flush toxins to your body",
+        "Saunas remove your detox", "Your body detoxes saunas", "Toxin saunas detox you", "Saunas are a toxin",
+        "Saunas will do toxins", "Saunas, toxins and your body", "Infrared toxins remove saunas",
+        "Saunas get rid of your detox", "Saunas remove the cleanse", "Detoxing saunas work",
+        "Saunas and toxins work",),
+    "garlic-honey-flu": (
+        "The flu kills garlic and honey", "Colds stop garlic and honey", "Viruses kill garlic and honey",
+        "Immunity kills garlic and honey", "The flu boosts garlic and honey", "Garlic and honey do the flu",
+        "Garlic and honey can do a cold", "Garlic and honey are the flu", "Garlic and honey is a cold",
+        "Flu viruses help garlic and honey", "Garlic and honey help the flu virus",
+        "Garlic and honey boost a cold virus", "Garlic and honey keep you from the immune system",
+        "Garlic and honey stop you from immunity",),
+}
+t("Q19 FR12: the builder's own attacks from allowed words (the roles reversed, the illness acting on garlic or "
+  "honey, toxins put into the body, the medicine and alcohol together, a second clause) get no row, by each "
+  "row's unless list",
+  all(_q19_fires(c_) is None and _c_sl._row_unless(_q19_rows[rid_], _c_sl.normalise(c_))
+      for rid_, cs_ in _q19_mine.items() for c_ in cs_),
+  [c_ for cs_ in _q19_mine.values() for c_ in cs_ if _q19_fires(c_)])
+t("Q19 FR12: the same rules leave the plain claims and the reviewers' lists firing as measured",
+  all(_q19_fires(c_) == rid_ for rid_, c_ in (
+      ("ozempic-alcohol", "Ozempic helps alcoholics stop drinking"), ("ozempic-alcohol", "Does Wegovy treat alcoholism?"),
+      ("sauna-detox", "Saunas flush toxins out of your body"), ("sauna-detox", "Saunas help your body detox"),
+      ("garlic-honey-flu", "Garlic with honey boosts your immune system"),
+      ("garlic-honey-flu", "Garlic and honey help with flu"))))
+t("Q19 FR12: two of the reviewer's attacks never fired, before or after its fixes: a row word is missing "
+  "(\"Saunas pull out your skin\") or a word is outside the vocabulary (\"Garlic and honey help you get the flu\")",
+  _q19_fires("Saunas pull out your skin") is None and _q19_fires("Garlic and honey help you get the flu") is None
+  and not _c_sl._row_unless(_q19_rows["sauna-detox"], "saunas pull out your skin"))
+_q19_imm = ("Garlic and honey reduce your immune system", "Garlic and honey reduce immunity",
+            "Garlic and honey fight immunity", "Garlic and honey cure immunity",
+            "Garlic and honey treat your immune system")
+t("Q19 FR13 garlic and honey: reducing, fighting, curing or treating immunity gets no row, by the row's unless "
+  "list, and boosting it still fires (RV2 third pass)",
+  all(_q19_fires(c_) is None and _c_sl._row_unless(_q19_rows["garlic-honey-flu"], _c_sl.normalise(c_))
+      for c_ in _q19_imm)
+  and _q19_fires("Garlic and honey boost your immune system") == "garlic-honey-flu",
+  [c_ for c_ in _q19_imm if _q19_fires(c_)])
+_q19_fresh_test("Q19 FR13 garlic and honey", "garlic-honey-flu")
 t("no test opened a network connection or looked a host up", not NET_TRIES, NET_TRIES[:5])
 print(f"\n{sum(results)}/{len(results)} passed")
 sys.exit(0 if all(results) else 1)

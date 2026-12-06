@@ -1028,10 +1028,12 @@ def settled_false(claim: str) -> dict | None:
 # a medicine (a second exposure), names a second condition or harm besides
 # the one the entry settles (evidence.HARM_WORDS, disorders, damage, injury,
 # death), or names pregnancy (no source on record speaks to it).
-_FIRM_HEDGE = _w(r"some", r"certain", r"rare", r"rarely", r"sometimes", r"a few", r"in rare cases",
-                 r"in (?:children|kids|babies|people|those) with", r"susceptible", r"sensitive", r"vulnerable",
-                 r"predisposed", r"prone", r"genetically", r"can", r"may", r"might",
-                 r"could")
+# The subgroup and degree words are shared with the topic rows' plain-claim
+# test (_topic_plain); the modal verbs are for the firm label only.
+_SUBGROUP_HEDGE = _w(r"some", r"certain", r"rare", r"rarely", r"sometimes", r"a few", r"in rare cases",
+                     r"in (?:children|kids|babies|people|those) with", r"susceptible", r"sensitive", r"vulnerable",
+                     r"predisposed", r"prone", r"genetically")
+_FIRM_HEDGE = _SUBGROUP_HEDGE + "|" + _w(r"can", r"may", r"might", r"could")
 _FIRM_CONDITION = re.compile(SERIOUS + "|" + _w(r"allerg\w*", r"asthma", r"adhd", r"sids", r"eczema")
                              + "|" + _w(evidence.HARM_WORDS, r"disorders?", r"damage", r"injur(?:y|ies|ed)",
                                         r"deaths?", r"died", r"dying"))
@@ -1134,7 +1136,8 @@ def unasked_condition(text: str, claim: str) -> str:
 # such as true, gets no fixed answer and the engine's answer stands) and no
 # surer than the row's source, whose quote is recorded word for word with
 # the date it was read. The safety line for the same claim still joins
-# after the fixed words.
+# after the fixed words. A row marked "kind": "topic" fires on the claim
+# itself instead (topic_answer, below the rows).
 MOUTH_TAPE = _w(r"mouth (?:tap(?:p)?(?:e|es|ed|ing))", r"tap(?:p)?(?:e|es|ed|ing) (?:\w+ ){0,2}mouths?")
 SLEEP_ANY = _w(r"sleep\w*", r"snor\w*", r"apn(?:o)?eas?", r"insomnia")
 _TAPE_RISK = "they warn it could cut off your breathing if your nose is blocked."
@@ -1171,21 +1174,362 @@ FIXED_ANSWERS = [
      "quote": "Other studies showed that mouth taping offered no differences and even discussed potential risks "
               "including asphyxiation in the presence of nasal obstruction.",
      "checked": "2026-12-02"},
+    # Topic rows (q19 2C): each fires on the plain claim itself (topic_answer).
+    # The quote is the authority's sentence, word for word, from the page at
+    # `url`; `pmid` is the study the words rest on.
+    # Ozempic (semaglutide) and alcohol use disorder. NIAAA, September 2026:
+    # trials found fewer heavy drinking days, and trials are still needed to
+    # find out whether these medicines are safe and effective treatments.
+    # A claim about the liver, mixing it with alcohol, safety, or another
+    # medicine is left to the engine.
+    {"id": "ozempic-alcohol", "kind": "topic",
+     "when": [_w(r"ozempic", r"ozempik", r"wegovy", r"rybelsus", r"semaglutide?"),
+              # Alcohol and its use disorder by name; drinking only as heavy,
+              # binge, or stopped (bare "drink" is any drink, RV2 O1).
+              _w(r"alcohol use disorders?", r"alcohol addiction", r"alcohol dependence", r"alcoholism",
+                 r"alcoholics?", r"alcohol", r"booze", r"aud", r"(?:heavy|binge) drinking",
+                 r"(?:stop(?:s|ping)?|quit(?:s|ting)?) (?:you )?drinking"),
+              _w(r"cur\w*", r"treat\w*", r"fix\w*", r"beat\w*", r"ends?", r"stop\w*", r"quit\w*", r"gets? rid of")],
+     "unless": [_w(r"not", r"no", r"never", r"\w+n't", r"cannot", r"myths?"),
+                _w(r"liver", r"fatty", r"non ?alcoholic", r"mix\w*", r"with alcohol", r"while drinking", r"safe\w*"),
+                # Another drink, weight, or a disease of alcohol rather than
+                # the use disorder; withdrawal can be an emergency (RV2 O1).
+                _w(r"soda", r"coffee", r"tea", r"water", r"juice", r"pop", r"weight", r"hepat\w*", r"pancrea\w*",
+                   r"cirrho\w*", r"withdrawal", r"detox\w*"),
+                # Who does what to whom (RV2 re-review F2): stopping the
+                # medicine is not taking it, and the medicine must come
+                # before the alcohol word ("Alcohol stops Ozempic",
+                # "Alcoholics quit Ozempic" are not the claim).
+                _w(r"(?:stop|quit)\w* (?:taking )?(?:ozempic|ozempik|wegovy|rybelsus|semaglutide?)"),
+                r"\b(?:alcohol\w*|booze|aud|drinking)\b.*\b(?:ozempic|ozempik|wegovy|rybelsus|semaglutide?)\b",
+                # The medicine and alcohol together, and a second clause
+                # after a comma, colon or semicolon (q19 2C own attacks:
+                # "Ozempic and alcohol cure you", "Ozempic treats you,
+                # alcohol cures you").
+                _w(r"(?:and|plus|with) (?:alcohol\w*|booze|aud|(?:heavy |binge )?drinking)"), r"[,;:]"],
+     # Harmless extras: "makes you stop / quit" says the same as "stops".
+     "also": [r"\bmakes?(?= you (?:stop|quit))", r"\bmake(?= you (?:stop|quit))"],
+     "tldr": {
+         # The medicine named, not one brand, so a Wegovy or Rybelsus reader
+         # reads an answer to their own question (RV2 O2).
+         "false": "No study shows semaglutide, the medicine in Ozempic, Wegovy and Rybelsus, cures alcohol use "
+                  "disorder, though small trials found it cut heavy drinking days in some people.",
+         "complicated": "Small trials found semaglutide, the medicine in Ozempic, Wegovy and Rybelsus, cut heavy "
+                        "drinking days in some people with alcohol use disorder, but none shows it cures the "
+                        "disorder, and larger trials are still needed.",
+         "insufficient": "There is not enough research to say semaglutide, the medicine in Ozempic, Wegovy and "
+                         "Rybelsus, cures alcohol use disorder: small trials found it cut heavy drinking days in "
+                         "some people, and larger trials are still needed.",
+     },
+     "still_open": "Whether semaglutide is a safe and useful treatment for alcohol use disorder, for whom, and for "
+                   "how long, still needs larger and longer trials.",
+     "pmid": "42522065",
+     "url": "https://www.niaaa.nih.gov/sites/default/files/NIAAA-Council-Directors-Report-September-2026_0.pdf",
+     "page": "NIAAA (US National Institute on Alcohol Abuse and Alcoholism), Director's Report to the 173rd "
+             "National Advisory Council, September 17, 2026 (slides). The words rest on PMID 42522065 (Schacht "
+             "and others 2026, a trial of oral semaglutide in 50 adults), which the report summarises.",
+     "quote": "These findings have strengthened the rationale for randomized clinical trials to determine whether "
+              "GLP-1RAs are safe and effective treatments for alcohol use disorder.",
+     "checked": "2026-12-05"},
+    # Saunas and detox. No authority rules on saunas themselves: NCCIH lists
+    # sauna use among detox approaches and finds few studies of detox
+    # programs, so every label's words say there is not enough good research
+    # to say, never that a study shows it does not work.
+    {"id": "sauna-detox", "kind": "topic",
+     "when": [_w(r"saunas?", r"suanas?", r"steam rooms?", r"sweat lodges?"),
+              _w(r"detox\w*", r"toxins?", r"cleans\w*", r"flush\w*", r"heavy metals?", r"purif\w*",
+                 r"sweat\w* out", r"impurities")],
+     "unless": [_w(r"not", r"no", r"never", r"\w+n't", r"cannot", r"myths?"), CHILD,
+                _w(r"pregnan\w*", r"drugs?", r"withdrawal", r"addiction", r"alcohol\w*"),
+                # Cancer treatment, drink and hangovers, an illness, lactic
+                # acid, kidney treatment, a swap (RV2 S1).
+                _w(r"chemo\w*", r"cancers?", r"drink\w*", r"hangover\w*", r"colds?", r"flu", r"lactic", r"dialysis",
+                   r"instead"),
+                # Flushed skin is redness, not detox; a sauna is not a toxin;
+                # and the sauna must come before the detox word (RV2
+                # re-review F3).
+                _w(r"flush\w* (?:your |my |the )?(?:skin|face|cheeks)", r"(?:is|are) (?:a )?toxins?"),
+                r"\b(?:toxins?|impurities|heavy metals?|detox\w*)\b.*\bsaunas?\b(?! (?:sessions?|sweating))",
+                # The reverse: toxins put into the body, removing the detox
+                # itself, saunas together with toxins (q19 2C own attacks).
+                _w(r"to (?:your |my |the )?body", r"do(?:es)? toxins?",
+                   r"(?:remov\w*|gets? rid of) (?:your |my |the |a )?(?:detox\w*|cleans\w*|purif\w*)",
+                   r"saunas? (?:and|plus|with) (?:toxins?|impurities|heavy metals?)"), r"[,;:]"],
+     # Harmless extras: the kind of sauna and how often (infrared,
+     # sessions), the sweating itself, verbs that say "detox" again (remove,
+     # pull out, get rid of), and where from (your body, your skin).
+     "also": [_w(r"infrared", r"sessions?", r"sweating(?: in)?", r"remov(?:e|es|ing)", r"pull(?:s|ing)?",
+                 r"out(?: of)?", r"skin", r"body", r"gets? rid of")],
+     "tldr": {
+         "complicated": "Saunas make you sweat, and sweat does contain some metals, but there is not enough good "
+                        "research to say sauna sweating removes toxins in amounts that matter for health.",
+         "insufficient": "There is not enough good research to say saunas detox your body: sweat does contain some "
+                         "metals, but it is not known whether sauna sweating removes toxins in amounts that matter "
+                         "for health.",
+         "false": "Saunas make you sweat, but there is not enough good research to say sauna sweating removes "
+                  "toxins from your body in amounts that matter for health.",
+     },
+     "still_open": "Whether sauna sweating lowers the amount of any toxin in the body enough to change health still "
+                   "needs good studies.",
+     "pmid": "35410004",
+     "url": "https://www.nccih.nih.gov/health/detoxes-and-cleanses-what-you-need-to-know",
+     "page": "NCCIH (US National Center for Complementary and Integrative Health), \u201cDetoxes\u201d and "
+             "\u201cCleanses\u201d: What You Need To Know, last updated March 2025. The page lists using a sauna "
+             "among the approaches detox programs use; it does not test saunas and gives no finding on them. "
+             "That sweat contains some metals rests on PMID 35410004 (2022, metals measured in the sweat of 12 "
+             "students running or sitting in a sauna).",
+     "quote": "There have been only a small number of studies on \u201cdetoxification\u201d programs in people.",
+     "checked": "2026-12-05"},
+    # Garlic and honey against the flu. NCCIH: very little research on garlic
+    # for colds and flu, two small weak studies; Cochrane: insufficient trial
+    # evidence. No authority page on honey and flu was read, so the words
+    # claim nothing about the studies a check happens to show. Babies,
+    # vaccines and covid are left to the engine (and the honey line).
+    {"id": "garlic-honey-flu", "kind": "topic",
+     "when": [_w(r"garlic\w*"), _w(r"hon(?:e)?y"),
+              # "bugs" only as winter, cold or flu bugs (RV2 H1: stomach
+              # bugs, bed bugs).
+              _w(r"flu", r"influenza", r"colds?", r"immun\w*", r"virus\w*", r"viral", r"getting sick",
+                 r"(?:winter|cold|flu) bugs?")],
+     "unless": [_w(r"not", r"no", r"never", r"\w+n't", r"cannot", r"myths?"), CHILD,
+                _w(r"vaccin\w*", r"instead", r"covid\w*", r"coronavirus"),
+                # Another illness behind the same words (stomach bugs, bird
+                # flu, cold sores, bed bugs) and a flu shot (RV2 H1, M3).
+                _w(r"stomach", r"bird", r"avian", r"swine", r"cold sores?", r"herpes", r"bed ?bugs?", r"shots?",
+                   r"jabs?"),
+                # The harm direction: killing or stopping immunity, boosting
+                # a virus, being viral, helping a virus (RV2 re-review F4).
+                _w(r"(?:kills?|stops?|prevents?|keeps? (?:you )?from) (?:\w+ ){0,2}?immun\w*",
+                   r"boosts? (?:\w+ ){0,2}?(?:flu|influenza|colds?|virus\w*|viral)", r"(?:is|are) viral",
+                   r"help\w* (?:\w+ ){0,1}?virus\w*"),
+                # Who does what to whom: the illness doing something to
+                # garlic or honey, garlic and honey being or doing the
+                # illness (q19 2C own attacks).
+                _w(r"(?:flu|influenza|colds?|immun\w*|virus\w*|viral) (?:\w+ ){0,2}?(?:kills?|stops?|boosts?|prevents?|"
+                   r"cures?|treats?|fights?|helps?|eases?|reduces?|relieves?|works?|keeps?) (?:\w+ ){0,2}?"
+                   r"(?:(?:raw|fresh|fermented) )?(?:garlic|hon(?:e)?y)",
+                   r"do (?:the |a )?(?:flu|influenza|colds?|virus\w*)", r"(?:is|are) (?:the |a )?(?:flu|influenza|colds?|virus\w*)",
+                   r"help\w* (?:the |a |your )?(?:flu |cold )?virus\w*"), r"[,;:]",
+                # Lowering or fighting immunity is the harm direction too
+                # (RV2 third pass).
+                _w(r"(?:reduc|fight|cur|treat|lower|attack|weak)\w* (?:\w+ ){0,2}?immun\w*")],
+     # Harmless extras: how the two are taken (raw, fresh, fermented,
+     # eaten, garlic in honey, garlic plus honey), verbs in the same sense
+     # as "fight" (boost, prevent, kill, stop, keep you from) and the
+     # "system" of "immune system".
+     "also": [_w(r"raw", r"fresh", r"fermented", r"eating", r"plus", r"boosts?", r"prevents?", r"kills?",
+                 r"stops?", r"keeps? (?:you )?from", r"(?<=immune )systems?"), r"\bin(?= hon(?:e)?y\b)"],
+     "tldr": {
+         # No authority page on honey and the flu was read, so the words say
+         # that, not what the research shows (RV2 H2).
+         "complicated": "Very little research has tested garlic against colds or flu, and the few small studies "
+                        "that suggest it may help have weaknesses, and no health authority we checked has reviewed "
+                        "honey for the flu.",
+         "insufficient": "There is not enough good research to say garlic and honey fight the flu: very little "
+                         "research has tested garlic, and the few small studies have weaknesses.",
+     },
+     "still_open": "Whether garlic, honey or the two together change how often people get flu or how long it lasts "
+                   "still needs good trials.",
+     "pmid": "22280901",
+     "url": "https://www.nccih.nih.gov/health/garlic",
+     "page": "NCCIH (US National Center for Complementary and Integrative Health), Garlic, last updated February "
+             "2025; also Cochrane, Garlic for the common cold (CD006206). The words rest on PMID 22280901 (2012, a "
+             "randomised trial of aged garlic extract and colds and flu).",
+     "quote": "A 2022 review identified only two studies that suggest a possible benefit, and both studies included "
+              "only small numbers of people and had weaknesses in the research.",
+     "checked": "2026-12-05"},
 ]
 for _r in FIXED_ANSWERS:
     _r["_when"] = [re.compile(p) for p in _r["when"]]
     _r["_named"] = re.compile(_r["named"]) if _r.get("named") else None
     _r["_loose"] = [re.compile(p) for p in _r.get("loose_when", ())]
+    # A row's `unless` groups, like a library entry's: a claim that matches
+    # any of them gets no row, by its `when` or its `loose_when` (q19 2C).
+    _r["_unless"] = [re.compile(p) for p in _r.get("unless", ())]
+    # A topic row's harmless extra words, for the closed vocabulary (q19 2C).
+    _r["_also"] = [re.compile(p) for p in _r.get("also", ())]
+
+
+def _row_unless(row: dict, text: str) -> bool:
+    return any(p.search(text) for p in row["_unless"])
+
+
+# ---- Topic rows (q19 2C) -----------------------------------------------------
+# A row with "kind": "topic" fires on the claim itself, not on what the
+# answer says: every `when` group matches, no `unless` group does, the claim
+# is the plain claim the row's source speaks to (_topic_plain), and the row
+# has words for the label the engine gave. A label with no words leaves the
+# engine's answer as it is, and a topic row never has words for true, so it
+# can only stand in under a label that is already as careful as its words.
+# Like the rows above it swaps the short answer and the still open line
+# only: never the label, the citations, the reasoning or the studies, and
+# the safety line for the claim still joins after it.
+#
+# The plain claim, for a topic row. Reused from the firm label's test
+# (plain_claim): the subgroup and degree words (_SUBGROUP_HEDGE, the firm
+# hedge without its modal verbs), a medicine or a named medicine (MEDICINE,
+# NAMED_MEDICINE), pregnancy (_FIRM_PREGNANT), a condition or harm word
+# (_FIRM_CONDITION), the joining words (_FIRM_JOINED's) and "... or not?"
+# (_FIRM_OR_NOT). Different: a medicine or condition word inside a span the
+# row's own `when` groups match is the row's own subject ("Ozempic",
+# "alcohol use disorder", "flu"), not a second one; a joining word must sit
+# between two of the row's own words ("garlic and honey", "nausea and
+# vomiting"), anywhere in the claim, not only after the last of them. Not
+# reused: "can", "may", "might", "could" ("Ozempic can make you quit
+# drinking" asks the plain question, and the words are as careful either
+# way). Added: a negation, a degree word at either end ("slightly", "for
+# good", "every kind"), a named group of people.
+_TOPIC_NOT = re.compile(_w(r"not", r"no", r"never", r"\w+n't", r"cannot", r"nor", r"neither", r"myths?",
+                           r"hoax\w*"), _FLAGS)
+_TOPIC_HEDGE = re.compile(_SUBGROUP_HEDGE + "|" + _w(r"slightly", r"a little", r"a bit", r"somewhat", r"partly",
+                                                     r"partially", r"mildly")
+                          # The other end of the scale: a claim of every
+                          # kind, for good or always asks more than the
+                          # row's words answer.
+                          + "|" + _w(r"every", r"all (?:kinds?|types?|forms?)", r"any (?:kind|type|form)",
+                                     r"for good", r"forever", r"permanently", r"completely", r"totally",
+                                     r"entirely", r"fully", r"always", r"instantly", r"100 ?%", r"100 percent"),
+                          _FLAGS)
+_TOPIC_GROUP = re.compile(CHILD + "|" + BREASTFEEDING + "|" + _w(
+    r"elderly", r"older (?:adults|people|women|men)", r"seniors?", r"women", r"men", r"athletes?"), _FLAGS)
+# Words that ask something else than the row's plain claim, from the
+# independent review (q19 2C fix 2): harm or the reverse (M1), a comparison
+# (M2), a safety question (M3), a swap for treatment (M4), an animal (M5), a
+# dose or a time (M6). The closed vocabulary already keeps them out; this
+# keeps the plain-claim guard blocking them on its own too.
+_TOPIC_OFF = re.compile(
+    _w(r"caus\w*", r"worse", r"trigger\w*", r"makes? (?:you )?(?:feel )?(?:sick|throw up|vomit\w*|drink\w*)",
+       r"suppress\w*", r"weaken\w*", r"side effects?", r"(?:quits?|stops?) working",
+       r"stopping (?:ozempic|semaglutide|wegovy|rybelsus)")
+    + "|" + _w(r"than", r"versus", r"vs", r"compared", r"beats? (?:therapy|rehab|aa|counsel\w*)")
+    + "|" + _w(r"safe\w*", r"dangerous", r"risks?", r"interact\w*", r"blood thinners?", r"anticoagul\w*")
+    + "|" + INSTEAD + "|" + _w(r"instead", r"skip\w*", r"replac\w*", r"rather than", r"in place of", r"without",
+                                r"dialysis")
+    + "|" + _w(r"dogs?", r"puppies", r"cats?", r"kittens?", r"pets?", r"horses?", r"animals?", r"rats?", r"mice")
+    + "|" + r"\d|" + _w(r"dos(?:e|es|age|ing)", r"microdos\w*", r"minutes?", r"hours?"), _FLAGS)
+_TOPIC_MEDICINE = re.compile(MEDICINE + "|" + NAMED_MEDICINE, _FLAGS)
+_TOPIC_JOIN = re.compile(r"\b(?:and|plus|as well as|along with|together with|also|but|or)\b|[&;]")
+
+
+def _topic_plain(text: str, row: dict) -> bool:
+    """Whether the normalised claim `text` is the plain claim `row` speaks
+    to: no negation, no subgroup or degree word, no named group of people,
+    no pregnancy, no harm, comparison, safety, swap, animal, dose or time word
+    (_TOPIC_OFF), no medicine, condition or harm besides the row's own words,
+    and no second claim joined on."""
+    text = _FIRM_OR_NOT.sub("", text).strip()
+    if _TOPIC_NOT.search(text) or _TOPIC_HEDGE.search(text) or _TOPIC_GROUP.search(text) \
+            or _FIRM_PREGNANT.search(text) or _TOPIC_OFF.search(text):
+        return False
+    own = [m.span() for p in row["_when"] for m in p.finditer(text)]
+
+    def inside(m) -> bool:
+        return any(a <= m.start() and m.end() <= b for a, b in own)
+    if any(not inside(m) for pat in (_TOPIC_MEDICINE, _FIRM_CONDITION) for m in pat.finditer(text)):
+        return False
+    for j in _TOPIC_JOIN.finditer(text):
+        before = any(b <= j.start() and not text[b:j.start()].strip() for _a, b in own)
+        after = any(a >= j.end() and not text[j.end():a].strip() for a, _b in own)
+        if not (before and after):
+            return False
+    return True
+
+
+# The closed vocabulary, a second check beside _topic_plain and independent
+# of it: a topic row fires only when every word of the claim is one of the
+# row's own `when` words, one of its `also` extras, or one of these neutral
+# words. A word that turns the claim round (causes, worse), compares (than,
+# better), asks about safety (safe, risk), swaps a treatment (instead, skip,
+# without), or names a dose, a time, a person, an animal, another treatment
+# or another condition is none of these, so the claim goes to the engine.
+# Nothing on this list may change what is claimed: keep it that way.
+TOPIC_NEUTRAL = frozenset((
+    "a", "an", "the", "is", "are", "does", "do", "can", "may", "will", "really", "actually",
+    "help", "helps", "helping", "ease", "eases", "relieve", "relieves", "reduce", "reduces",
+    "cure", "cures", "treat", "treats", "fight", "fights", "good", "work", "works",
+    "for", "with", "to", "you", "your", "my", "and"))
+_TOPIC_TOKEN = re.compile(r"[a-z0-9']+")
+
+
+def _topic_vocab(text: str, row: dict) -> bool:
+    """Whether every word of the normalised claim `text` is accounted for by
+    `row`'s `when` words, its `also` extras or TOPIC_NEUTRAL."""
+    text = _FIRM_OR_NOT.sub("", text)
+    left = list(text)
+    for p in list(row["_when"]) + list(row.get("_also", ())):
+        for m in p.finditer(text):
+            left[m.start():m.end()] = " " * (m.end() - m.start())
+    return all(w in TOPIC_NEUTRAL for w in _TOPIC_TOKEN.findall("".join(left)))
+
+
+def topic_answer(claim: str, verdict: str) -> dict | None:
+    """{id, tldr, still_open} from the first topic row the claim fires,
+    when it has words for `verdict` (never for true); else None."""
+    text = normalise(claim)
+    for row in FIXED_ANSWERS:
+        if row.get("kind") != "topic" or row["id"] in ROW_PROBLEMS:
+            continue
+        if all(p.search(text) for p in row["_when"]) and not _row_unless(row, text) and _topic_plain(text, row) \
+                and _topic_vocab(text, row):
+            words = row["tldr"].get(verdict) if verdict != "true" else None
+            return {"id": row["id"], "tldr": words, "still_open": row["still_open"]} if words else None
+    return None
+
+
+# ---- The rows check themselves on load ----------------------------------------
+# A row whose words could mislead a reader is never used: it is listed in
+# ROW_PROBLEMS (a test fails on any entry) and fixed_answer skips it, so the
+# engine's own answer stands until the row is put right.
+_STRONG_WORDS = re.compile(r"\b(?:works|proven|effective)\b", _FLAGS)
+_LABELS = ("complicated", "insufficient", "false", "true")
+
+
+def row_problems(row: dict) -> list[str]:
+    """What is wrong with a fixed-answer row, or []."""
+    found = []
+    words = [*row.get("tldr", {}).values(), *row.get("named_tldr", {}).values(), row.get("still_open") or ""]
+    for x in words:
+        if not x.strip():
+            found.append("empty words")
+        if re.search("[\u2013\u2014]", x):
+            found.append(f"a dash in: {x}")
+        if benefit_conditions(x):
+            found.append(f"names a condition as helped: {x}")
+        if _STRONG_WORDS.search(x):
+            found.append(f"a strong word in: {x}")
+    if set(row.get("tldr", {})) - set(_LABELS) or not row.get("tldr"):
+        found.append("labels")
+    if row.get("kind") == "topic" and ("true" in row["tldr"] or row.get("named_tldr") or row.get("loose_when")):
+        found.append("a topic row has words for true, or named or loose words")
+    for f in ("pmid", "url", "page", "quote", "checked"):
+        if not str(row.get(f) or "").strip():
+            found.append(f"no {f}")
+    if len(str(row.get("quote") or "").split()) > 30:
+        found.append("quote over 30 words")
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(row.get("checked") or "")):
+        found.append("checked is not a date")
+    return found
+
+
+ROW_PROBLEMS = {r["id"]: row_problems(r) for r in FIXED_ANSWERS if row_problems(r)}
 
 
 def fixed_answer(claim: str, verdict: str, tldr: str, still_open: str = "") -> dict | None:
     """{id, tldr, still_open} when the answer says the claim's subject helps
     a condition the claim did not ask about and a row for the claim has
-    words for `verdict`; else None."""
+    words for `verdict`, or a topic row fires on the claim (topic_answer);
+    else None."""
+    return _condition_answer(claim, verdict, tldr, still_open) or topic_answer(claim, verdict)
+
+
+def _condition_answer(claim: str, verdict: str, tldr: str, still_open: str = "") -> dict | None:
+    rows = [r for r in FIXED_ANSWERS if r.get("kind") != "topic" and r["id"] not in ROW_PROBLEMS]
     text = normalise(claim)
-    row = next((r for r in FIXED_ANSWERS if all(p.search(text) for p in r["_when"])), None)
+    row = next((r for r in rows
+                if all(p.search(text) for p in r["_when"]) and not _row_unless(r, text)), None)
     if not row:
-        loose = next((r for r in FIXED_ANSWERS if r["_loose"] and all(p.search(text) for p in r["_loose"])), None)
+        loose = next((r for r in rows if r["_loose"] and all(p.search(text) for p in r["_loose"])
+                      and not _row_unless(r, text)), None)
         if loose and verdict in loose["loose_labels"] and verdict in loose["tldr"] \
                 and (unasked_condition(tldr, claim) or unasked_condition(still_open, claim)):
             return {"id": loose["id"], "tldr": loose["tldr"][verdict], "still_open": loose["still_open"]}
