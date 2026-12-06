@@ -1583,18 +1583,17 @@ def _follow_guidelines(result: dict, studies: list[dict], claim: str, ahead=None
 
 def _guidance_points(view: dict, claim: str) -> bool:
     """Whether a guidance position may move the stamp on this claim's
-    wording. On a plain claim, always (the self-check above has run). On a
-    claim that says no, the guidance sentence must point the same way as its
-    position, in words code reads for sure: a "false" (the claim's no is
-    wrong) needs a sentence with no denial in it, a "true" needs one that
-    denies. "Vitamin C does not cure colds" with "rejects" and "vitamin C is
-    no cure for colds" is a misread, and the stamp stays. On a claim code
-    cannot read the direction of, guidance never moves the stamp."""
-    direction = negation.claim_direction(claim)
-    if direction == negation.PLAIN:
+    wording. As on main, unless the claim surely says no to its own main
+    statement (negation.surely_denies, two readers and the first clause) and
+    is not a claim that something is safe (says_safe: "won't harm", "no
+    risk" are a yes to safety, read by main's own _plain_not_safe above).
+    There, the guidance sentence must point the same way as its position, in
+    words code reads for sure: a "false" (the claim's no is wrong) needs a
+    sentence with no denial in it, a "true" needs one that denies. "Vitamin
+    C does not cure colds" with "rejects" and "vitamin C is no cure for
+    colds" is a misread, and the stamp stays."""
+    if says_safe(claim) or not negation.surely_denies(claim):
         return True
-    if direction == negation.UNCLEAR:
-        return False
     said = negation.claim_direction(view.get("says") or "")
     return said == (negation.PLAIN if view.get("verdict") == "false" else negation.NEGATED)
 

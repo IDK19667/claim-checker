@@ -104,6 +104,15 @@ for claim, want in DIRECTIONS:
     got = negation.claim_direction(claim)
     t(f"direction: {claim!r} is {want}", got == want, f"got {got}")
 
+# misreads left in the reader cost nothing: the denial is not in the first
+# clause, or the engine's reader does not agree, so no step acts on it
+for claim in ("Vaccines cause autism and doctors won't admit it", "Fluoride is poison and no one should drink it",
+              "Mouth taping fixes snoring and you won't need a CPAP", "Stop your insulin, you don't need it",
+              "Vaccines rarely cause side effects"):
+    t(f"surely_denies: {claim!r} is not surely a no", not negation.surely_denies(claim))
+for claim in ("Saunas do not detox your body", "Garlic and honey do not fight the flu", "You should not stop taking statins",
+              "Vitamin A supplements are not safe in pregnancy", "It's a myth that saunas detox you"):
+    t(f"surely_denies: {claim!r} surely says no", negation.surely_denies(claim))
 for claim, want in (("Nothing in vaccines causes autism", True), ("No vaccine is linked to autism", True),
                     ("None of the vaccines cause autism", True), ("No child needs vaccines", False),
                     ("No vaccine is safe", False), ("No child needs vaccines that cause autism", False),
@@ -328,11 +337,19 @@ out = guided("Antibiotics do not cure colds", "complicated",
              {"verdict": "false", "says": "antibiotics cure colds caused by bacteria."})
 t("guidance: a 'rejects' with no denial in it, on a claim that denies, moves the stamp to false",
   out["verdict"] == "false", (out["verdict"], out["tldr"]))
-# an unclear claim: guidance never moves the stamp
+# an unclear claim: guidance acts as on main (tests/test_negation_main.py pins it)
 out = guided("Nothing cures a cold faster than rest", "complicated",
              {"verdict": "true", "says": "rest and fluids are the main care for a cold."})
-t("guidance: on a claim code cannot read, the stamp and the answer stay", out["verdict"] == "complicated"
-  and out["tldr"] == ENGINE, out)
+t("guidance: on a claim code cannot read, guidance moves the stamp as on main", out["verdict"] == "true", out)
+# RV2 B3: plain harmful claims with a "not" or "no" in them, and a claim that says something is safe: as on main
+for claim, start, view, cited in (
+        ("Vaccines cause autism, not genetics", "true", {"verdict": "false", "says": "Vaccines do not cause autism."}, True),
+        ("Honey is fine for babies under one, nothing to worry about", "true",
+         {"verdict": "false", "says": "Do not give honey to babies under 12 months old."}, True),
+        ("A glass of wine won't harm your baby during pregnancy", "complicated",
+         {"verdict": "false", "says": "No level of alcohol is safe during pregnancy."}, True)):
+    out = guided(claim, start, view, cited)
+    t(f"guidance: {claim!r} with {view['says']!r} moves {start} to false, as on main", out["verdict"] == "false", out)
 # the plain claim behaves exactly as before
 for claim, start, view, want in (
         ("Vitamin C cures colds", "complicated", {"verdict": "false", "says": "vitamin C does not cure colds."}, "false"),

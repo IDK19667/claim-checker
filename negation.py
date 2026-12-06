@@ -4,10 +4,11 @@ Which way a claim points, and whether a shown answer agrees with its label.
 Every code step that writes or chooses words from the claim's own words (the
 fixed-answer rows, the firm "False" label, the settled still open line, the
 guidance rule, the stopping read) needs to know whether the claim says yes
-("Saunas detox your body") or no ("Saunas do not detox your body"). A step
-that cannot tell stays silent, and the engine's own answer shows: fixed words
-written for the plain claim can say the opposite of the label on a claim that
-denies it.
+("Saunas detox your body") or no ("Saunas do not detox your body"): fixed
+words written for the plain claim can say the opposite of the label on a
+claim that denies it. Main's behaviour on every wording is the baseline: a
+step acts differently only on a claim that surely says no (surely_denies,
+no_subject_harm), and where code cannot tell it behaves exactly as on main.
 
 claim_direction(claim) gives one of three answers:
   "plain"    the claim states something, or asks it ("Do saunas detox you?").
@@ -208,6 +209,53 @@ def is_plain(claim) -> bool:
 
 def is_negated(claim) -> bool:
     return claim_direction(claim) == NEGATED
+
+
+# ---- What a code step may act on ---------------------------------------------
+# Main's behaviour on every wording is the baseline, and a step keeps it
+# unless the claim SURELY says no to the thing the step reads. Unclear means
+# main's behaviour. A plain claim with a "no" or "not" somewhere in it
+# ("Vaccines cause autism and doctors won't admit it", "Fluoride is poison and
+# no one should drink it") must reach every step exactly as on main, so a
+# misread here can only ever cost a fix on a claim that says no, never add a
+# change to one that does not.
+#
+# surely_denies needs three things: this reader calls the claim negated, the
+# engine's own reader (breakdown.claim_denies) agrees, and the one denial
+# sits in the claim's first clause, where its main verb is. A later clause
+# that has a verb before it, or that starts a new subject ("you", "doctors",
+# "no one", "there"), is a clause of its own: "Mouth taping fixes snoring and
+# you won't need a CPAP" says yes to mouth taping. "Garlic and honey do not
+# fight the flu" has no verb before its "and", so the denial is in the
+# first clause.
+_CLAUSE_VERB = re.compile(
+    r"\b(?:is|are|was|were|be|been|has|have|had|do|does|did|can|could|will|would|should|must|may|might|"
+    r"causes?|caused|cures?|cured|treats?|stops?|quit|skip|helps?|fix(?:es)?|works?|makes?|needs?|takes?|"
+    r"eats?|drinks?|prevents?|gives?|lowers?|raises?|reduces?|increases?|improves?|boosts?|detox(?:es)?|"
+    r"fights?|kills?|burns?|protects?|heals?|leads?|beats?|avoid)\b|'s\b|'re\b")
+_NEW_SUBJECT = re.compile(r"(?:you|they|we|i|he|she|it|there|doctors?|people|experts?|scientists?|nobody|no one|"
+                          r"nothing|none|everyone|everybody|anyone)\b")
+_BREAK = re.compile(r"\s*[,;:]\s*(?:and |but |so |yet )?|\s+(?:and|but|so|yet|because|or|while)\s+")
+
+
+def _first_clause_end(text: str) -> int:
+    """Where the first clause of the normalised claim `text` ends."""
+    for m in _BREAK.finditer(text):
+        if _CLAUSE_VERB.search(text[:m.start()]) or _NEW_SUBJECT.match(text[m.end():]):
+            return m.start()
+    return len(text)
+
+
+def surely_denies(claim) -> bool:
+    """Whether the claim surely says no to its own main statement (notes
+    above). The one test every code step uses before it acts differently
+    from main on a claim that says no."""
+    import breakdown  # late: breakdown reads this module
+    if claim_direction(claim) != NEGATED or not breakdown.claim_denies(str(claim or "")):
+        return False
+    text = _asked(claim)
+    spans, _unclear = _spans(text)
+    return len(spans) == 1 and spans[0][0] < _first_clause_end(text)
 
 
 # A subject that is a "no", then a harm word as its verb: "Nothing in vaccines
