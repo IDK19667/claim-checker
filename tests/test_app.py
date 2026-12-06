@@ -19221,6 +19221,19 @@ t("Q20 1A F2: a claim naming a place where the WHO recommends vitamin A in pregn
       "Vitamin A supplements are safe in pregnancy in rural Ghana",
       "Vitamin A supplements are good in pregnancy in South East Asia"))
   and not _v_unl.search(_c_sl.normalise("Vitamin A supplements are good to take while pregnant")))
+# ---- Q20 1A round 2, F3: eyesight, and prescribed or supervised use ----------------------
+_v_f3 = {"Vitamin A supplements are good for pregnant women's eyesight": 1,
+         "Vitamin A supplements are good for your eyes in pregnancy": 1,
+         "Vitamin A supplements are good for vision while pregnant": 1,
+         "Vitamin A supplements are good in pregnancy if prescribed by a doctor": 2,
+         "Pregnant women may take vitamin A supplements under medical supervision safely": 2,
+         "Pregnant women should take vitamin A supplements if their doctor says so": 2}
+t("Q20 1A F3: eyesight and vision claims (the WHO night blindness exception) and prescribed or supervised use "
+  "are left to the engine, each stopped by its own unless group",
+  all(_c_sl.stage_avoid(c_) is None and _v_stage["_unless"][g_].search(_c_sl.normalise(c_))
+      and all(_v_resp(c_, v_) == _v_without(c_, v_) for v_ in ("true", "complicated", "insufficient"))
+      for c_, g_ in _v_f3.items())
+  and _c_sl.stage_avoid("Vitamin A supplements are good while pregnant") is _v_stage)
 t("no test opened a network connection or looked a host up", not NET_TRIES, NET_TRIES[:5])
 print(f"\n{sum(results)}/{len(results)} passed")
 sys.exit(0 if all(results) else 1)

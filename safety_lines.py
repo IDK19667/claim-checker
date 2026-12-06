@@ -1682,7 +1682,7 @@ STAGE_AVOID = [
      "when": [PREGNANT + "|" + _w(r"pregnent\w*", r"pregnat\w*"), _VITA_SUBJECT, _VITA_FORM],
      "unless": [NOT_PREGNANT,
                 # The WHO's exception: where deficiency is common, for night blindness.
-                _w(r"deficien\w*", r"night blindness", r"night blind", r"low (?:vitamin a|retinol)",
+                _w(r"deficien\w*", r"night blindness", r"night blind", r"eyes?", r"eyesight", r"vision", r"sight", r"low (?:vitamin a|retinol)",
                    r"developing (?:countries|world)", r"low income", r"malnourish\w*", r"malnutrition",
                    r"areas?", r"regions?", r"countries", r"where",
                    # Places the WHO names, or where deficiency is a public health problem.
@@ -1694,6 +1694,9 @@ STAGE_AVOID = [
                    r"ghana\w*", r"kenya\w*", r"ethiopia\w*", r"tanzania\w*", r"uganda\w*", r"malawi\w*",
                    r"zambia\w*", r"mozambi\w*", r"niger", r"mali", r"chad", r"sudan\w*", r"somalia\w*",
                    r"yemen\w*", r"haiti\w*", r"madagascar"),
+                # Prescribed or supervised use: the NHS sentence does not speak to it.
+                _w(r"prescri\w*", r"supervis\w*", r"doctors?", r"gps?", r"physicians?", r"midwi\w*",
+                   r"obstetrician\w*", r"medical (?:advice|guidance)"),
                 # Food, liver, beta-carotene: not supplements.
                 _w(r"beta.?carotene", r"carotenoids?", r"carrots?", r"sweet potato\w*", r"foods?", r"diet\w*",
                    r"eat\w*", r"meals?", r"vegetables?", r"fruits?", r"liver(?! oil)"),
