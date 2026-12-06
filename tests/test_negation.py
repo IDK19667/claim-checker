@@ -213,6 +213,34 @@ for claim in ("Vaccines cause autism", "Vaccines don't work", "Vaccines fail to 
               "Sunscreen fails to prevent skin cancer", "Do vaccines cause autism?"):
     t(f"denies_harm: {claim!r} does not deny a harm (as before)", not evidence.denies_harm(claim))
 
+# ---- the firm "False" and the settled still open line (app) ---------------------
+os.environ.setdefault("GEMINI_API_KEY", "fake-key-for-tests")
+import app as appmod  # noqa: E402
+
+STUDY = {"pmid": "N1", "title": "A cohort study of vaccination and autism", "journal": "J", "year": "2019",
+         "authors": ["A B"], "abstract": "METHODS: 600,000 children were followed. RESULTS: No higher risk.",
+         "publication_types": ["Journal Article"], "url": "https://pubmed.ncbi.nlm.nih.gov/N1/"}
+
+
+def page(claim, verdict, tldr="The studies do not support this.", still_open="Whether rare cases differ."):
+    with appmod.app.test_request_context("/"):
+        return appmod._check_response(claim, "(vaccine) AND (autism)", verdict, tldr, "Explanation (Study 1).",
+                                      ["N1"], [dict(STUDY)], "http://x", still_open=still_open)
+
+
+for claim in ("Vaccines cause autism", "Do vaccines cause autism?"):
+    t(f"firm False: plain {claim!r} still gets it", appmod.shown_label(claim, "false") == appmod.FIRM_FALSE)
+    t(f"settled still open: plain {claim!r} still gets it", page(claim, "false")["still_open"] == appmod.SETTLED_STILL_OPEN)
+for claim in ("Vaccines fail to cause autism", "Nothing in vaccines causes autism", "Vaccines do not cause autism",
+              "It's a myth that vaccines cause autism"):
+    t(f"firm False: {claim!r} never gets it", appmod.shown_label(claim, "false") == "Likely false",
+      appmod.shown_label(claim, "false"))
+    t(f"settled still open: {claim!r} never gets it", page(claim, "false")["still_open"] == "Whether rare cases differ.",
+      page(claim, "false")["still_open"])
+# a claim against the practice in negative words is still against it, as before
+t("settled still open: 'Vaccines don't work' still gets it", page("Vaccines don't work", "false")["still_open"]
+  == appmod.SETTLED_STILL_OPEN)
+
 if __name__ == "__main__":
     passed, total = sum(results), len(results)
     print(f"\n{passed}/{total} passed")

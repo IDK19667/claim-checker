@@ -34,6 +34,7 @@ import db
 import evidence
 import haikusearch
 import library
+import negation
 import og
 import pubmed
 import nextsteps
@@ -75,15 +76,18 @@ VERDICT_LABELS = {"true": "Likely true", "false": "Likely false", "complicated":
 # holds a sourced authority sentence that itself rejects the claim (an entry
 # marked settles="false", safety_lines.settled_false), and never on a claim
 # that itself denies the harm (evidence.denies_harm), and only for the plain
-# claim the source settles (safety_lines.plain_claim). Display only: the
-# verdict stays "false" everywhere it is stored, counted or styled.
+# claim the source settles (safety_lines.plain_claim), and only on a claim
+# that plainly points the way its words say (negation.is_plain): "Vaccines
+# fail to cause autism" and "Nothing in vaccines causes autism" deny the harm
+# in words the harm readers do not know. Display only: the verdict stays
+# "false" everywhere it is stored, counted or styled.
 FIRM_FALSE = "False"
 
 
 def shown_label(claim, verdict) -> str:
     """The words a reader sees for this verdict on this claim."""
     if verdict == "false" and claim and (evidence.protective_practice(claim) or {}).get("against") \
-            and not evidence.denies_harm(claim) and safety_lines.firm_false(claim):
+            and not evidence.denies_harm(claim) and safety_lines.firm_false(claim) and negation.is_plain(claim):
         return FIRM_FALSE
     return VERDICT_LABELS.get(verdict, verdict)
 
@@ -1782,8 +1786,10 @@ def _check_response(claim, search_query, verdict_value, tldr, explanation, cited
         tldr, still_open = fixed["tldr"], fixed["still_open"]
     # Never on a claim that itself denies the harm (evidence.denies_harm):
     # "Vaccines do not cause autism" is a true statement, whatever verdict.
+    # Nor on a claim code cannot read the direction of ("Nothing in vaccines
+    # causes autism"): there the engine's own still open stands.
     if verdict_value == "false" and (evidence.protective_practice(claim) or {}).get("against") \
-            and not evidence.denies_harm(claim):
+            and not evidence.denies_harm(claim) and negation.claim_direction(claim) != negation.UNCLEAR:
         still_open = SETTLED_STILL_OPEN
     safety = safety_lines.safety(claim)
     # The most serious line also ends the short answer, after every rule
