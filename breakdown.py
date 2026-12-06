@@ -974,12 +974,29 @@ _STOP_WORD_NEAR = re.compile(r"\b(?:stop\w*|quit\w*|skip\w*|discontinu\w*|coming
                              r"giving\s+up|withdraw\w*)\b(?:\W+\w+){0,4}\W*$", re.IGNORECASE)
 
 
+# A claim that says not to stop ("You should not stop taking statins", "Never
+# stop your blood pressure medicine", "Don't skip insulin doses") reads as a
+# claim to stop (verdict.forgoes_treatment reads the words, not the "not").
+# The stopping reads below are written for a claim to stop: on this one a
+# caution agrees with the claim, so they stay out of it and the sentence is
+# read as it plainly stands. "You don't need to take statins" is still a
+# claim to forgo: its "not" is on the need, not on the stopping.
+_STOP_DENIED = re.compile(
+    r"(?:\b(?:not|never|cannot|dont|doesnt|shouldnt|mustnt)|\w+n['’]t)\s+(?:\w+\s+)?(?:ever\s+)?"
+    + _STOP_VERB + r"\b", re.IGNORECASE)
+
+
+def _stop_denied(claim: str) -> bool:
+    import negation  # late: negation reads this module
+    return bool(_STOP_DENIED.search(claim or "")) and not negation.is_plain(claim)
+
+
 def _stopping_guidance(text: str, claim: str) -> str | None:
     """For a claim to stop a treatment: "no", "yes" or "mixed" when the
     first sentence of `text` says whether stopping is fine (see above),
     otherwise None and the sentence is read as it plainly stands."""
     import verdict  # late: verdict imports this module
-    if verdict.forgoes_treatment(claim) != "forgo":
+    if verdict.forgoes_treatment(claim) != "forgo" or _stop_denied(claim):
         return None
     first = (sentences(text or "") or [""])[0]
 
@@ -1008,7 +1025,7 @@ def _keeps_treatment(text: str, claim: str) -> bool:
     """True when `claim` says to stop, skip or replace a treatment or medicine
     and the first sentence of `text` says to keep it up."""
     import verdict  # late: verdict imports this module
-    if verdict.forgoes_treatment(claim) != "forgo":
+    if verdict.forgoes_treatment(claim) != "forgo" or _stop_denied(claim):
         return False
     first = (sentences(text or "") or [""])[0]
     return bool(_KEEPS_TREATMENT.search(first))

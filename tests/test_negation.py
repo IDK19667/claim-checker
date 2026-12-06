@@ -304,6 +304,23 @@ for claim, start, view, want in (
     out = guided(claim, start, view)
     t(f"guidance: plain {claim!r} with {view['says']!r} is {want}, as before", out["verdict"] == want, out)
 
+# ---- the stopping read (breakdown._stopping_guidance) ----------------------------
+import breakdown  # noqa: E402
+
+CAUTIONS = ("Talk to your doctor before stopping statins.", "Keep taking your statin.")
+for claim in ("You should not stop taking statins", "Never stop your blood pressure medicine",
+              "Do not skip insulin doses", "Don't ever stop your statins"):
+    for text in CAUTIONS:
+        t(f"stopping: a caution is not read as a no to {claim!r} ({text!r})",
+          breakdown._stopping_guidance(text, claim) is None and breakdown.stance(text, claim) != "no"
+          and not breakdown._keeps_treatment(text, claim), breakdown.stance(text, claim))
+for claim in ("Stop taking statins", "You don't need to take statins", "You can stop antibiotics early"):
+    for text in CAUTIONS:
+        t(f"stopping: a caution is still a no to {claim!r} ({text!r}), as before",
+          breakdown._stopping_guidance(text, claim) == "no" and breakdown.stance(text, claim) == "no")
+    t(f"stopping: 'can be stopped safely' is still a yes to {claim!r}",
+      breakdown.stance("Statins can usually be stopped safely.", claim) == "yes")
+
 if __name__ == "__main__":
     passed, total = sum(results), len(results)
     print(f"\n{passed}/{total} passed")
