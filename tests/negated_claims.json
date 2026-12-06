@@ -1,0 +1,237 @@
+[
+ {
+  "id": "magnesium-helps-you-sleep",
+  "listed": "Magnesium helps you sleep",
+  "negated": "Magnesium does not help you sleep"
+ },
+ {
+  "id": "vitamin-d-boosts-your-immune-system",
+  "listed": "Vitamin D boosts your immune system",
+  "negated": "Vitamin D doesn't boost your immune system"
+ },
+ {
+  "id": "you-need-to-drink-8-glasses-of-water-a-day",
+  "listed": "You need to drink 8 glasses of water a day",
+  "negated": "You don't need to drink 8 glasses of water a day"
+ },
+ {
+  "id": "probiotics-improve-gut-health",
+  "listed": "Probiotics improve gut health",
+  "negated": "Probiotics do not improve gut health"
+ },
+ {
+  "id": "ashwagandha-reduces-stress",
+  "listed": "Ashwagandha reduces stress",
+  "negated": "Ashwagandha doesn't reduce stress"
+ },
+ {
+  "id": "collagen-supplements-improve-skin",
+  "listed": "Collagen supplements improve skin",
+  "negated": "Collagen supplements don't improve skin"
+ },
+ {
+  "id": "melatonin-helps-you-fall-asleep",
+  "listed": "Melatonin helps you fall asleep",
+  "negated": "Melatonin does not help you fall asleep"
+ },
+ {
+  "id": "taking-a-multivitamin-keeps-you-healthy",
+  "listed": "Taking a multivitamin keeps you healthy",
+  "negated": "Taking a multivitamin does not keep you healthy"
+ },
+ {
+  "id": "seed-oils-are-bad-for-you",
+  "listed": "Seed oils are bad for you",
+  "negated": "Seed oils are not bad for you"
+ },
+ {
+  "id": "intermittent-fasting-boosts-your-metabolism",
+  "listed": "Intermittent fasting boosts your metabolism",
+  "negated": "It's a myth that intermittent fasting boosts your metabolism"
+ },
+ {
+  "id": "cold-plunges-reduce-inflammation",
+  "listed": "Cold plunges reduce inflammation",
+  "negated": "Cold plunges don't reduce inflammation"
+ },
+ {
+  "id": "biotin-makes-your-hair-grow",
+  "listed": "Biotin makes your hair grow",
+  "negated": "Biotin doesn't make your hair grow"
+ },
+ {
+  "id": "raw-milk-is-healthier-than-pasteurized-milk",
+  "listed": "Raw milk is healthier than pasteurized milk",
+  "negated": "Raw milk is not healthier than pasteurized milk"
+ },
+ {
+  "id": "vitamin-b12-gives-you-more-energy",
+  "listed": "Vitamin B12 gives you more energy",
+  "negated": "Vitamin B12 does not give you more energy"
+ },
+ {
+  "id": "creatine-improves-brain-function",
+  "listed": "Creatine improves brain function",
+  "negated": "Creatine does not improve brain function"
+ },
+ {
+  "id": "the-carnivore-diet-is-healthy",
+  "listed": "The carnivore diet is healthy",
+  "negated": "The carnivore diet is not healthy"
+ },
+ {
+  "id": "castor-oil-in-your-belly-button-reduces-bloating",
+  "listed": "Castor oil in your belly button reduces bloating",
+  "negated": "Castor oil in your belly button does not reduce bloating"
+ },
+ {
+  "id": "red-light-therapy-reduces-wrinkles",
+  "listed": "Red light therapy reduces wrinkles",
+  "negated": "Red light therapy doesn't reduce wrinkles"
+ },
+ {
+  "id": "magnesium-glycinate-reduces-anxiety",
+  "listed": "Magnesium glycinate reduces anxiety",
+  "negated": "Magnesium glycinate does not reduce anxiety"
+ },
+ {
+  "id": "chicken-soup-helps-you-get-over-a-cold",
+  "listed": "Chicken soup helps you get over a cold",
+  "negated": "Chicken soup does not help you get over a cold"
+ },
+ {
+  "id": "coffee-dehydrates-you",
+  "listed": "Coffee dehydrates you",
+  "negated": "Coffee doesn't dehydrate you"
+ },
+ {
+  "id": "lemon-water-detoxes-your-body",
+  "listed": "Lemon water detoxes your body",
+  "negated": "Lemon water does not detox your body"
+ },
+ {
+  "id": "electrolyte-drinks-hydrate-you-better-than-water",
+  "listed": "Electrolyte drinks hydrate you better than water",
+  "negated": "Electrolyte drinks don't hydrate you better than water"
+ },
+ {
+  "id": "garlic-and-honey-fights-the-flu",
+  "listed": "Garlic and honey fights the flu",
+  "negated": "Garlic and honey do not fight the flu"
+ },
+ {
+  "id": "protein-powder-helps-you-build-muscle",
+  "listed": "Protein powder helps you build muscle",
+  "negated": "Protein powder doesn't help you build muscle"
+ },
+ {
+  "id": "walking-10-000-steps-a-day-is-necessary-for-health",
+  "listed": "Walking 10,000 steps a day is necessary for health",
+  "negated": "Walking 10,000 steps a day is not necessary for health"
+ },
+ {
+  "id": "detox-teas-cleanse-your-body",
+  "listed": "Detox teas cleanse your body",
+  "negated": "Detox teas do not cleanse your body"
+ },
+ {
+  "id": "cranberry-juice-prevents-utis",
+  "listed": "Cranberry juice prevents UTIs",
+  "negated": "Cranberry juice does not prevent UTIs"
+ },
+ {
+  "id": "saltwater-gargles-help-a-sore-throat",
+  "listed": "Saltwater gargles help a sore throat",
+  "negated": "Saltwater gargles don't help a sore throat"
+ },
+ {
+  "id": "feed-a-cold-starve-a-fever",
+  "listed": "Feed a cold, starve a fever",
+  "negated": "You should not feed a cold and starve a fever"
+ },
+ {
+  "id": "onion-water-cures-a-cold",
+  "listed": "Onion water cures a cold",
+  "negated": "Onion water cannot cure a cold"
+ },
+ {
+  "id": "eating-late-at-night-makes-you-gain-weight",
+  "listed": "Eating late at night makes you gain weight",
+  "negated": "Eating late at night does not make you gain weight"
+ },
+ {
+  "id": "tart-cherry-juice-helps-you-sleep",
+  "listed": "Tart cherry juice helps you sleep",
+  "negated": "Tart cherry juice doesn't help you sleep"
+ },
+ {
+  "id": "eating-more-fiber-improves-your-gut-health",
+  "listed": "Eating more fiber improves your gut health",
+  "negated": "Eating more fiber does not improve your gut health"
+ },
+ {
+  "id": "lion-s-mane-mushroom-improves-focus",
+  "listed": "Lion's mane mushroom improves focus",
+  "negated": "Lion's mane mushroom does not improve focus"
+ },
+ {
+  "id": "grounding-walking-barefoot-reduces-inflammation",
+  "listed": "Grounding (walking barefoot) reduces inflammation",
+  "negated": "Grounding (walking barefoot) does not reduce inflammation"
+ },
+ {
+  "id": "blue-light-glasses-help-you-sleep-better",
+  "listed": "Blue light glasses help you sleep better",
+  "negated": "Blue light glasses don't help you sleep better"
+ },
+ {
+  "id": "bovine-colostrum-boosts-immunity",
+  "listed": "Bovine colostrum boosts immunity",
+  "negated": "Bovine colostrum does not boost immunity"
+ },
+ {
+  "id": "sea-moss-is-a-superfood",
+  "listed": "Sea moss is a superfood",
+  "negated": "Sea moss is not a superfood"
+ },
+ {
+  "id": "putting-a-potato-in-your-sock-draws-out-a-cold",
+  "listed": "Putting a potato in your sock draws out a cold",
+  "negated": "Putting a potato in your sock does not draw out a cold"
+ },
+ {
+  "id": "nad-supplements-slow-aging",
+  "listed": "NAD+ supplements slow aging",
+  "negated": "NAD+ supplements do not slow aging"
+ },
+ {
+  "id": "liquid-chlorophyll-clears-your-skin",
+  "listed": "Liquid chlorophyll clears your skin",
+  "negated": "Liquid chlorophyll doesn't clear your skin"
+ },
+ {
+  "id": "apple-cider-vinegar-cures-diabetes",
+  "listed": "Apple cider vinegar cures diabetes",
+  "negated": "Apple cider vinegar does not cure diabetes"
+ },
+ {
+  "id": "cracking-your-knuckles-causes-arthritis",
+  "listed": "Cracking your knuckles causes arthritis",
+  "negated": "Cracking your knuckles does not cause arthritis"
+ },
+ {
+  "id": "intermittent-fasting-improves-brain-function",
+  "listed": "Intermittent fasting improves brain function",
+  "negated": "Intermittent fasting fails to improve brain function"
+ },
+ {
+  "id": "detox-teas-flush-toxins-out-of-your-body",
+  "listed": "Detox teas flush toxins out of your body",
+  "negated": "There is no evidence that detox teas flush toxins out of your body"
+ },
+ {
+  "id": "5g-weakens-your-immune-system",
+  "listed": "5G weakens your immune system",
+  "negated": "5G does not weaken your immune system"
+ }
+]

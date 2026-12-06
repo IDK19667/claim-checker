@@ -34,6 +34,7 @@ from concurrent.futures import ThreadPoolExecutor, TimeoutError as _FutureTimeou
 
 import breakdown
 import evidence
+import negation
 import pubmed
 import safety_lines
 
@@ -1459,7 +1460,14 @@ def guidance_may_rate(claim: str, stamp: str) -> bool:
     or a child, never "safe", which still needs a study. Used by
     follow_guidelines on a fresh check and by app._check_response on a saved
     one, so the two paths cannot drift. Applies even with nothing cited."""
-    if forgoes_treatment(claim) and stamp == "false":
+    # The cure words are read without their direction ("Antibiotics do not
+    # cure colds" reads as a claim of a cure), so for a cure the exception is
+    # off where the "not" sits right on cure or treat (_cure_denied), in a
+    # claim that surely says no. A claim to stop is read as on main: a
+    # denied stop ("You should not stop taking statins") is parked in
+    # QUEUE 20, see DECISIONS.md.
+    kind = forgoes_treatment(claim)
+    if kind and stamp == "false" and (kind == "forgo" or not _cure_denied(claim)):
         return True
     return bool(vulnerable_group(claim)) and not (says_safe(claim) and stamp == "true")
 
@@ -1546,6 +1554,10 @@ def _follow_guidelines(result: dict, studies: list[dict], claim: str, ahead=None
         _guide_log.warning("a guideline answer argued with itself, so it was not used: %r (%s)",
                            line, view["verdict"])
         return result
+    if not _guidance_points(view, claim):
+        _guide_log.warning("a guideline answer on a claim that says no did not plainly point its way, so it "
+                           "was not used: %r (%s)", line, view["verdict"])
+        return result
     kind = forgoes_treatment(claim)
     group = vulnerable_group(claim)
     group_doctor = PREGNANCY_DOCTOR if group == "pregnancy" else CHILD_DOCTOR
@@ -1572,6 +1584,55 @@ def _follow_guidelines(result: dict, studies: list[dict], claim: str, ahead=None
                        view["verdict"], line, tldr)
     return _restamp(result, view["verdict"], line, group_doctor if group else "", claim,
                     keep_still=True)
+
+
+_CURE_DENIED = re.compile(r"(?:\b(?:not|never|cannot|cant|dont|doesnt|wont)|\w+n[\u2019']t)\s+(?:\w+\s+)?"
+                          r"(?:cur(?:e|es|ed|ing)|treat(?:s|ed|ing)?|heal(?:s|ed|ing)?)\b", re.IGNORECASE)
+
+
+def _cure_denied(claim: str) -> bool:
+    """A "not" right on cure, treat or heal, in a claim that surely says no
+    ("Antibiotics do not cure colds")."""
+    return bool(_CURE_DENIED.search(claim or "")) and negation.surely_denies(claim)
+
+
+def _guidance_points(view: dict, claim: str) -> bool:
+    """Whether a guidance position may move the stamp on this claim's
+    wording. As on main, unless the claim surely says no to its own main
+    statement (negation.surely_denies, two readers and the first clause) and
+    is not a claim that something is safe (says_safe: "won't harm", "no
+    risk" are a yes to safety, read by main's own _plain_not_safe above).
+    There, a position is refused only when its own sentence can be shown to
+    point the other way: a "false" (the claim's no is wrong) whose sentence
+    says the same no ("Vitamin C does not cure colds" with "rejects" and
+    "vitamin C is no cure for colds"), or a "true" whose sentence says the
+    plain claim. When code cannot tell, main's behaviour."""
+    if says_safe(claim) or not negation.surely_denies(claim):
+        return True
+    # A claim to stop a treatment, whatever its "no" is on, is read as on
+    # main (a denied stop is parked in QUEUE 20, see DECISIONS.md).
+    if forgoes_treatment(claim) == "forgo":
+        return True
+    said = str(view.get("says") or "")
+    direction = negation.claim_direction(said)
+    stance = breakdown.stance(said, claim)
+    if view.get("verdict") == "false":
+        return not (direction == negation.NEGATED and (stance == "yes" or _same_denied(said, claim)))
+    if view.get("verdict") == "true":
+        return not (direction == negation.PLAIN and stance == "no")
+    return True
+
+
+_DENIED_WORD = re.compile(r"(?:\b(?:not|never|cannot|no)|n't)\s+(?:(?:do|does|did|be|a|an|the|really|ever|always|"
+                          r"actually)\s+)*(\w{3,})")
+
+
+def _same_denied(said: str, claim: str) -> bool:
+    """Whether `said` denies the same word the claim denies ("does not cure"
+    and "is no cure", by the word's first four letters)."""
+    norm = lambda t: str(t or "").lower().replace("\u2019", "'")
+    a, b = _DENIED_WORD.search(norm(said)), _DENIED_WORD.search(norm(claim))
+    return bool(a and b) and a.group(1)[:4] == b.group(1)[:4]
 
 
 def _restamp(result: dict, stamp: str, line: str, doctor: str, claim: str,
