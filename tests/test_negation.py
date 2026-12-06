@@ -96,6 +96,21 @@ DIRECTIONS = [
     # a "no" that affirms
     ("Vaccines cause autism? No doubt", PLAIN),
     ("Without a doubt, coffee dehydrates you", PLAIN),
+    # RV2 B1 and L2: a "no" or "not" that leaves the claim pointing its way
+    ("Vaccines cause autism, not genetics", PLAIN),
+    ("Autism is caused by vaccines, not genes", PLAIN),
+    ("Vaccines cause autism, there's no denying it", PLAIN),
+    ("Ivermectin cures covid with no side effects", PLAIN),
+    ("Low carb diets cause weight loss with no muscle loss", PLAIN),
+    ("Babies can sleep on their stomachs with no risk", PLAIN),
+    ("Fasting cures cancer, no chemo needed", PLAIN),
+    ("Antibiotics cure colds, no prescription needed", PLAIN),
+    ("Honey is fine for babies under one, nothing to worry about", PLAIN),
+    ("Eat nothing but fruit to detox", PLAIN),
+    ("Stop statins if you have no side effects", PLAIN),
+    ("You can stop your blood thinner if you have no symptoms", PLAIN),
+    ("Is it true that eggs don't raise cholesterol?", NEGATED),
+    ("Coffee is not unhealthy", UNCLEAR),
     # nothing to read
     ("", UNCLEAR),
     ("   ?", UNCLEAR),
@@ -311,7 +326,7 @@ t("settled still open: 'Raw milk is healthier than pasteurized milk' still gets 
 for claim, want in (("Vaccines don't work", "vaccines work"), ("It's a myth that saunas detox you", "saunas detox you"),
                     ("Raw milk is not healthier than pasteurized milk", "raw milk is healthier than pasteurized milk"),
                     ("Saunas detox you", None), ("Nothing cures a cold faster than rest", None),
-                    ("Is it true that vaccines don't work?", None)):
+                    ("Is it true that vaccines don't work?", "vaccines work")):
     t(f"plain_form: {claim!r} gives {want!r}", negation.plain_form(claim) == want, negation.plain_form(claim))
 
 # ---- the guidance rule (verdict.guidance_may_rate, verdict._follow_guidelines) ---

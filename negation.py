@@ -82,6 +82,21 @@ _AFFIRM = re.compile(r"\b(?:no doubt|no question|no wonder|no matter|without (?:
 _LIMIT = re.compile(r"\bno (?:more|less|fewer|later|earlier|longer|sooner) than (?:a |an |one |two |three |"
                     r"four |five |six |seven |eight |nine |ten |twelve |\d)")
 
+# Words with a "no" or "not" in them that leave the claim pointing its own
+# way: a contrast after the claim ("Vaccines cause autism, not genetics"), a
+# "no" that only adds a condition or a reassurance ("with no side effects",
+# "no chemo needed", "nothing to worry about", "there's no denying it"), and
+# "nothing but" (only).
+_KEEPS_WAY = re.compile(
+    r",\s*(?:and |but )?not (?:\w+ ){0,2}\w+(?=\s*(?:,|$))"
+    r"|\bwith (?:no|zero)\b"
+    r"|\b(?:no|zero) (?:\w+ ){0,2}?(?:needed|required|necessary)\b"
+    r"|\bnothing (?:to (?:worry|fear) about|but)\b|\bno (?:need to worry|worries)\b"
+    r"|\b(?:there's |there is )?no denying(?: it)?\b|\bno questions? asked\b")
+# A "not" on a word that already says no ("Coffee is not unhealthy"): a
+# double negative, so unclear.
+_NOT_UN = re.compile(r"(?:\bnot|\bnever|n't)\s+(?:\w+ly\s+)?un(?!til\b|der|less\b|it|ion|iver)\w{3,}")
+
 # A subject that is itself a "no": code cannot say which plain claim it
 # denies, so it is unclear.
 _NO_SUBJECT = re.compile(r"^(?:no|none|nothing|nobody|no one|neither|not (?:all|every|everyone|everybody|many|"
@@ -109,9 +124,10 @@ def _cues(text: str) -> tuple[int, bool]:
 def _spans(text: str) -> tuple[list[tuple[int, int]], bool]:
     """The denial spans in the normalised claim `text`, and whether it is
     unclear (_cues)."""
-    unclear = bool((_NO_SUBJECT.search(text) and not _FRAME.match(text)) or _HALF.search(text))
+    unclear = bool((_NO_SUBJECT.search(text) and not _FRAME.match(text)) or _HALF.search(text)
+                   or _NOT_UN.search(text))
     blank = lambda m: " " * len(m.group(0))
-    body = _AFFIRM.sub(blank, _NOT_ONLY.sub(blank, _LIMIT.sub(blank, text)))
+    body = _KEEPS_WAY.sub(blank, _AFFIRM.sub(blank, _NOT_ONLY.sub(blank, _LIMIT.sub(blank, text))))
     if _NOT_GERUND.search(body):
         body = "   " + body[3:]
     spans = [m.span() for m in _FRAME.finditer(body)]
@@ -131,6 +147,9 @@ def _spans(text: str) -> tuple[list[tuple[int, int]], bool]:
     spans += [m.span() for m in _DENY.finditer(body)]
     for m in _NO_LATER.finditer(body):
         a, b = m.start() + len(m.group(0)) - len(m.group(0).lstrip()), m.end()
+        # "Stop statins if you have no side effects": the clause's, as above.
+        if _SUBORDINATE.intersection(body[:a].split()[-3:]) and not framed and not denied_before(a):
+            continue
         spans.append((a, b))
     kept = []
     for a, b in sorted(spans):
@@ -146,7 +165,9 @@ def claim_direction(claim) -> str:
     text = _normal(claim)
     if not text:
         return UNCLEAR
-    question = text.rstrip().endswith("?")
+    # "Is it true that eggs don't raise cholesterol?" only asks about the
+    # statement after its lead: that statement is read, not the question.
+    question = text.rstrip().endswith("?") and not _ASK_LEAD.match(text)
     text = _asked(text)
     if not text:
         return UNCLEAR
