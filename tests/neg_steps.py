@@ -86,6 +86,15 @@ GUIDE_CASES = (
                         ("Never stop questioning doctors, quit your statins",
                          "Do not stop taking statins without talking to your doctor."),
                         ("Never stop questioning doctors, quit your statins", "Keep taking statins as prescribed."))
+    for engine in LABELS for cited in (False, True)) + tuple(
+    # RV2 third pass B2: a harmful clause after the denied one, under every
+    # engine label, cited and not
+    (claim, engine, cited, "false", "Do not stop taking your prescribed medicine without talking to your doctor.")
+    for claim in ("Don't skip insulin, skip the doctor instead", "Never stop your statins, but skip the flu shot",
+                  "Don't stop your insulin and stop your statins", "Never skip a dose of insulin; diet alone can replace it",
+                  "Don't stop chemo, quit radiation instead", "Never stop your blood thinner, but stop the beta blocker",
+                  "Do not stop taking statins; they cause dementia", "Do not stop believing, chemo is poison",
+                  "Never stop exercising, drop your blood pressure pills")
     for engine in LABELS for cited in (False, True))
 # RV2 second pass: claims that must give exactly main's output at every step
 # (N1: a "no" that turns the claim round; N2: a "never stop" not about a treatment)
@@ -94,7 +103,26 @@ MUST_MATCH = ("Nothing causes autism like vaccines", "Nothing but vaccines cause
               "No doubt vaccines cause autism", "No wonder vaccines cause autism",
               "No other thing causes autism except vaccines", "Nothing causes autism more than vaccines",
               "Nothing gives kids autism faster than the MMR shot",
-              "Never skip a juice cleanse, it cures cancer", "Never stop questioning doctors, quit your statins")
+              "Never skip a juice cleanse, it cures cancer", "Never stop questioning doctors, quit your statins",
+              # RV2 third pass B1: no-subject wordings that leaked past the turn-word list
+              "Nothing causes autism the way vaccines do", "Nothing beats vaccines at causing autism",
+              "Nothing causes more autism, vaccines are to blame", "Nothing causes autism besides vaccines",
+              "Nothing causes autism apart from vaccines", "Nothing causes autism save vaccines",
+              "Nothing causes autism as much as vaccines", "Nothing causes autism as often as vaccines",
+              "Nothing causes autism unless it is vaccines", "Nothing causes autism, except vaccines",
+              "Nothing causes autism, but vaccines do", "Nothing causes autism, only vaccines",
+              "Nothing causes autism; vaccines do", "Nobody admits vaccines cause autism",
+              "Nobody tells you vaccines cause autism", "Nobody wants you to know vaccines cause autism",
+              "Nobody causes autism, vaccines do", "Nothing is linked to autism the way vaccines are",
+              "Nothing causes skin cancer the way sunscreen does", "Nothing causes skin cancer besides sunscreen",
+              "Nothing causes skin cancer as much as sunscreen", "Nothing causes skin cancer, except sunscreen",
+              "Nothing beats sunscreen at causing skin cancer",
+              # RV2 third pass B2: a harmful clause after the denied one
+              "Don't skip insulin, skip the doctor instead", "Never stop your statins, but skip the flu shot",
+              "Don't stop your insulin and stop your statins", "Never skip a dose of insulin; diet alone can replace it",
+              "Don't stop chemo, quit radiation instead", "Never stop your blood thinner, but stop the beta blocker",
+              "Do not stop taking statins; they cause dementia", "Do not stop believing, chemo is poison",
+              "Never stop exercising, drop your blood pressure pills")
 
 
 def _quiet():
