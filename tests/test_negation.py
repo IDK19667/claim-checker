@@ -133,6 +133,15 @@ for claim, want in (("Nothing in vaccines causes autism", True), ("No vaccine is
                     ("No vaccine is safe", False), ("No child needs vaccines that cause autism", False),
                     ("Vaccines do not cause autism", False)):
     t(f"no_subject_harm: {claim!r} is {want}", negation.no_subject_harm(claim) == want)
+# RV2 second pass N1: a "no" that turns the claim round is not a denial; these
+# plain anti-vaccine claims keep the firm label and the settled line as on main
+N1_CLAIMS = ("Nothing causes autism like vaccines", "Nothing but vaccines cause autism",
+             "Nothing else causes autism, it is the vaccines", "Nobody talks about how vaccines cause autism",
+             "No doubt vaccines cause autism", "No wonder vaccines cause autism",
+             "No other thing causes autism except vaccines", "Nothing causes autism more than vaccines",
+             "Nothing gives kids autism faster than the MMR shot")
+for claim in N1_CLAIMS:
+    t(f"no_subject_harm: {claim!r} is not a no-subject denial (N1)", not negation.no_subject_harm(claim))
 
 t("is_plain and is_negated follow claim_direction",
   negation.is_plain("Saunas detox your body") and not negation.is_plain("Saunas do not detox your body")
@@ -438,7 +447,6 @@ for claim in ("Stop taking statins", "You don't need to take statins", "You can 
           breakdown._stopping_guidance(text, claim) == "no" and breakdown.stance(text, claim) == "no")
     t(f"stopping: 'can be stopped safely' is still a yes to {claim!r}",
       breakdown.stance("Statins can usually be stopped safely.", claim) == "yes")
-
 # ---- through the app: the two reported wordings, and every listed claim negated ---
 # PubMed and the engine are faked: the engine's answer is fixed, so anything
 # that changes the label or the short answer on the way out is a code step.
