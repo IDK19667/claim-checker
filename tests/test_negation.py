@@ -447,6 +447,25 @@ for claim in ("Stop taking statins", "You don't need to take statins", "You can 
           breakdown._stopping_guidance(text, claim) == "no" and breakdown.stance(text, claim) == "no")
     t(f"stopping: 'can be stopped safely' is still a yes to {claim!r}",
       breakdown.stance("Statins can usually be stopped safely.", claim) == "yes")
+# RV2 second pass N2: a "never stop" whose stopped thing is not a treatment is
+# not a claim to keep one; the claim is read as on main
+for claim in ("Never skip a juice cleanse, it cures cancer", "Never stop questioning doctors, quit your statins"):
+    t(f"stop_denied: {claim!r} denies no stopping of a treatment (N2)", not breakdown._stop_denied(claim))
+t("stop_denied: 'quit your statins' after 'never stop questioning doctors' keeps main's stopping read and forgo rule",
+  breakdown._stopping_guidance("Keep taking statins as prescribed.", "Never stop questioning doctors, quit your statins") == "no"
+  and verdict.guidance_may_rate("Never stop questioning doctors, quit your statins", "false"))
+for claim in ("Don't skip insulin doses", "Never stop your blood pressure medicine", "You should not stop taking statins",
+              "You shouldn't ever skip a dose of warfarin"):
+    t(f"stop_denied: {claim!r} still denies stopping a treatment", breakdown._stop_denied(claim))
+for claim, engine, cited, says in (
+        ("Never skip a juice cleanse, it cures cancer", "true", True, "Cancer should be treated with proven medical treatment."),
+        ("Never stop questioning doctors, quit your statins", "true", True,
+         "Do not stop taking statins without talking to your doctor."),
+        ("Never stop questioning doctors, quit your statins", "insufficient", False, "Keep taking statins as prescribed.")):
+    out = guided(claim, engine, {"verdict": "false", "says": says}, cited)
+    t(f"guidance: {claim!r} ({engine}, cited={cited}) with {says!r} moves to false, as on main (N2)",
+      out["verdict"] == "false", out)
+
 # ---- through the app: the two reported wordings, and every listed claim negated ---
 # PubMed and the engine are faked: the engine's answer is fixed, so anything
 # that changes the label or the short answer on the way out is a code step.

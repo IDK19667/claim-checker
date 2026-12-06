@@ -1607,6 +1607,10 @@ def _guidance_points(view: dict, claim: str) -> bool:
     plain claim. When code cannot tell, main's behaviour."""
     if says_safe(claim) or not negation.surely_denies(claim):
         return True
+    # A claim to stop a treatment whose "no" is on something else ("Never stop
+    # questioning doctors, quit your statins") is a claim to stop: as on main.
+    if forgoes_treatment(claim) == "forgo" and not breakdown._stop_denied(claim):
+        return True
     said = str(view.get("says") or "")
     direction = negation.claim_direction(said)
     stance = breakdown.stance(said, claim)

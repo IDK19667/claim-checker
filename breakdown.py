@@ -988,9 +988,21 @@ _STOP_DENIED = re.compile(
 
 def _stop_denied(claim: str) -> bool:
     """A "not" right on the stopping word, in a claim that surely says no
-    (negation.surely_denies). Any other wording is read as on main."""
+    (negation.surely_denies), where what is stopped is a treatment: the
+    stretch from the "not" to the first break (a comma or a joining word)
+    is itself a claim to stop a treatment by verdict.forgoes_treatment.
+    "Never skip a juice cleanse, it cures cancer" and "Never stop questioning
+    doctors, quit your statins" do not count. Any other wording is read as
+    on main."""
     import negation  # late: negation reads this module
-    return bool(_STOP_DENIED.search(claim or "")) and negation.surely_denies(claim)
+    import verdict  # late: verdict reads this module
+    claim = str(claim or "")
+    m = _STOP_DENIED.search(claim)
+    if not m or not negation.surely_denies(claim):
+        return False
+    stretch = claim[m.start():]
+    cut = negation._BREAK.search(stretch)
+    return verdict.forgoes_treatment(stretch[:cut.start()] if cut else stretch) == "forgo"
 
 
 def _stopping_guidance(text: str, claim: str) -> str | None:
