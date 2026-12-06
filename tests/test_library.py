@@ -539,6 +539,89 @@ with open(LIB, "w") as f:
     f.write('[{"claim": "x", "served": {"studies": [{"pmid": 1, "publication_types": 1}]}}, 5, null, "text", [1]]')
 t("F4: a file of odd rows is an empty library, no exception", _ok(library.entries) == {})
 
+# ---- F5: the engine's own resolutions of a typed wording reach the lock --------------------------------
+# Tripwires on PubMed (above), the verdict call and the model. The spelling correction itself is how the engine
+# learns what was typed, so extract_search_terms may still run (recorded apart in EXTRACTS, never in CALLS).
+EXTRACTS = []
+_TYPO = "Magnesum helps you sleep"
+
+
+def _extract_stub(claim_text):
+    EXTRACTS.append(claim_text)
+    if claim_text == _TYPO:
+        return ("magnesium AND sleep", None, MAG)
+    return (claim_text, None, claim_text)
+
+
+_real_weigh = verdict.weigh_evidence
+verdict.extract_search_terms = _extract_stub
+verdict.weigh_evidence = _trip("verdict.weigh_evidence")
+F5_INPUTS = ("Does magnesium help you sleep?", _TYPO, '"Magnesium helps you sleep"', "\uff2dagnesium helps you sleep")
+setting(True)
+for _kind, _ent in (("database-shaped", entry(MAG)), ("live-page", _good_served)):
+    write_lib([_ent])
+    _tl = library.row(_ent)["tldr"]
+    for _rowstate in ("fresh differing row", "row older than 24 hours"):
+        db.put_cached_verdict(MAG, "other", "true", "Cache explanation.", ["P1"], copy.deepcopy(STUDIES),
+                              tldr="Cache short answer says yes.", still_open="Cache still open.")
+        if _rowstate.startswith("row older"):
+            set_cache_age(MAG, "2020-01-01T00:00:00+00:00")
+        _before = cache_row(MAG)
+        for _inp in F5_INPUTS:
+            EXTRACTS.clear()
+            _lbl = f"F5 [{_kind}, {_rowstate}] {_inp!r}"
+            r, n = calls_during(lambda: api(_inp))
+            j = r.get_json() or {}
+            t(f"{_lbl}: the locked answer, the checked line, the typed note", r.status_code == 200
+              and j.get("checked", {}).get("authority_name") and j.get("tldr") == _tl
+              and j.get("typed") == _inp.strip() and j.get("typed_reason") in ("wording", "spelling"), j.get("typed"))
+            t(f"{_lbl}: zero PubMed calls and zero verdict calls", n == 0, CALLS)
+            t(f"{_lbl}: the saved answer row is unchanged", cache_row(MAG) == _before, cache_row(MAG))
+            evs, n = calls_during(lambda: stream(_inp))
+            t(f"{_lbl}: the stream ends on the locked answer with the note, zero calls",
+              n == 0 and evs and evs[-1]["stage"] == "done" and evs[-1]["result"].get("checked")
+              and evs[-1]["result"].get("typed") == _inp.strip(), (n, evs[-1:]))
+            t(f"{_lbl}: the row is still unchanged after the stream", cache_row(MAG) == _before)
+        # the page route, for the wording the engine itself folds (the same lookup it already does)
+        html, n = calls_during(lambda: page("Does magnesium help you sleep?"))
+        t(f"F5 [{_kind}, {_rowstate}]: the page route serves the locked answer with the checked line and the typed note",
+          n == 0 and _tl in html and 'id="checked-line"' in html and "Does magnesium help you sleep?" in visible(html)
+          and "Cache short answer" not in html)
+        t(f"F5 [{_kind}, {_rowstate}]: the page route left the row alone", cache_row(MAG) == _before)
+# the typo costs the one correction call and nothing else
+EXTRACTS.clear()
+_, n = calls_during(lambda: api(_TYPO))
+t("F5: the spelling correction call may happen (it is how the engine learns what was typed); nothing else does",
+  EXTRACTS in ([_TYPO], []) and n == 0, (EXTRACTS, CALLS))
+# the last guard: a check that reaches the write for a locked claim serves the lock and writes nothing
+write_lib([entry(MAG)])
+db.put_cached_verdict(MAG, "other", "true", "Cache explanation.", ["P1"], copy.deepcopy(STUDIES),
+                      tldr="Cache short answer says yes.", still_open="Cache still open.")
+_before = cache_row(MAG)
+appmod._save_and_log(MAG, "q", {"verdict": "false", "explanation": "Fresh.", "cited_studies": ["P1"], "tldr": "Fresh tldr.",
+                                "still_open": "x"}, copy.deepcopy(STUDIES))
+t("F5 last guard: the save for a live locked claim writes no saved answer row", cache_row(MAG) == _before, cache_row(MAG))
+setting(False)
+appmod._save_and_log(MAG, "q", {"verdict": "false", "explanation": "Fresh.", "cited_studies": ["P1"], "tldr": "Fresh tldr.",
+                                "still_open": "x"}, copy.deepcopy(STUDIES))
+t("F5 last guard: off, the same save writes as it always did", cache_row(MAG)[1] == "Fresh tldr.", cache_row(MAG))
+setting(True)
+# no new matching: a hidden claim, an unlisted curated claim and a near miss still get no lock
+write_lib([entry(MAG)])
+for _near in ("Magnesium helps you sleep better", "Zinc shortens a cold", "Seed oils are bad for you"):
+    _, n = calls_during(lambda: api(_near))
+    t(f"F5: {_near!r} gets no lock", "checked" not in (api(_near).get_json() or {}))
+# off: unchanged (the engine folds the wording to the saved row as before, no lock, no checked block)
+setting(False)
+db.put_cached_verdict(MAG, "other", "true", "Cache explanation.", ["P1"], copy.deepcopy(STUDIES),
+                      tldr="Cache short answer says yes.", still_open="Cache still open.")
+r, n = calls_during(lambda: api("Does magnesium help you sleep?"))
+t("F5 off: the wording goes to the saved row as before, no checked block", n == 0 and "checked" not in (r.get_json() or {})
+  and "Cache short answer" in r.get_data(as_text=True))
+verdict.extract_search_terms = _trip("verdict.extract_search_terms")
+verdict.weigh_evidence = _real_weigh
+setting(True)
+
 passed, total = sum(results), len(results)
 print(f"\n{passed}/{total} passed")
 sys.exit(0 if passed == total else 1)
