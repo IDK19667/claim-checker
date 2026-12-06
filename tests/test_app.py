@@ -19244,6 +19244,26 @@ t("Q20 1A F5: \"vitamine A day\" and \"vitamine A week\" get no vitamin A line, 
   and _c_sl.stage_avoid("Vitamine A week supplements are good in pregnancy") is None
   and _c_sl.lines_for("Vitamine A supplements are good in pregnancy")[:1] == [_c_sl.BY_ID["pregnancy-vitamin-a"]["line"]],
   _c_sl.lines_for("Vitamine A day is good for pregnant women"))
+# ---- Q20 1A round 2, F5: a capital "A" after a word is a name, not an article -----------
+_an_keep = ["Studies show vitamin A is essential for growth.", "Vitamin A is needed in small amounts.",
+            "Hepatitis A infection is rare.", "Group A and group B did as well.",
+            "Vitamin B is fine, vitamin C is fine, vitamin D is fine, vitamin E is fine, vitamin K is fine.",
+            "They took a vitamin E pill.", "Type A individuals were older."]
+_an_fix = {"It is a effect.": "It is an effect.", "A apple a day.": "An apple a day.",
+           "The result: a open trial.": "The result: an open trial.", "Then. A open trial helped.":
+           "Then. An open trial helped.", "(A open trial)": "(An open trial)", "an vitamin": "a vitamin",
+           "An big trial.": "A big trial.", "It found a increase.": "It found an increase."}
+t("Q20 1A F5: the a/an fixer leaves \"vitamin A is\" and other single capital names alone, and still fixes "
+  "\"a apple\", \"a effect\", \"an vitamin\" and a capital article at the head of a sentence",
+  all(breakdown._fix_articles(x_) == x_ for x_ in _an_keep)
+  and all(breakdown._fix_articles(k_) == v_ for k_, v_ in _an_fix.items()),
+  [(x_, breakdown._fix_articles(x_)) for x_ in _an_keep + list(_an_fix) if breakdown._fix_articles(x_) not in (x_, _an_fix.get(x_))])
+t("Q20 1A F5: an explanation saying \"vitamin A is\" reaches the page as written",
+  appmod._check_response("Vitamin A helps growth", "q", "complicated", "It may help.",
+                             "Studies show vitamin A is essential for growth (Study 1).", ["81"],
+                             [dict(x_) for x_ in _c_st], "https://pubmed.ncbi.nlm.nih.gov/?term=q",
+                             still_open="Dose.")["explanation"]
+  == "Studies show vitamin A is essential for growth (Study 1).")
 t("no test opened a network connection or looked a host up", not NET_TRIES, NET_TRIES[:5])
 print(f"\n{sum(results)}/{len(results)} passed")
 sys.exit(0 if all(results) else 1)
