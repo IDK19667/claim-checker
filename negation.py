@@ -284,9 +284,11 @@ SIDES = ("true", "false")
 
 
 def fixed_words_fit(verdict: str, claim) -> bool:
-    """Whether words written for the plain claim under `verdict` agree with
-    that label on `claim`."""
-    return verdict not in SIDES or is_plain(claim)
+    """Whether words written for the plain claim under `verdict` may stand
+    beside that label on `claim`: always, unless the label takes a side and
+    the claim surely says no to its own main statement, the row's subject
+    and verb (surely_denies). Any other wording is read as on main."""
+    return verdict not in SIDES or not surely_denies(claim)
 
 
 # ---- Does a shown answer agree with its label? --------------------------------

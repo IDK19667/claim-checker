@@ -178,11 +178,15 @@ t("reads_opposite: not on the plain claim, not on other labels, not on a no", no
 import safety_lines  # noqa: E402
 
 LABELS = ("true", "false", "complicated", "insufficient")
-t("fixed_words_fit: a side label needs a plain claim; an open label fits any wording",
+t("fixed_words_fit: a side label is refused only on a claim that surely says no; an open label fits any wording",
   negation.fixed_words_fit("false", "Saunas detox your body") and not negation.fixed_words_fit("false", "Saunas do not detox your body")
-  and not negation.fixed_words_fit("true", "Nothing cures a cold faster than rest")
   and negation.fixed_words_fit("complicated", "Saunas do not detox your body")
   and negation.fixed_words_fit("insufficient", "Nothing cures a cold faster than rest"))
+# unclear, or a "no" outside the main clause: as on main
+for claim in ("Nothing cures a cold faster than rest", "Mouth taping fixes snoring and you won't need a CPAP",
+              "Mouth taping helps you sleep with no side effects", "Vaccines cause autism and doctors won't admit it"):
+    t(f"fixed_words_fit: {claim!r} is read as on main under a side label",
+      negation.fixed_words_fit("true", claim) and negation.fixed_words_fit("false", claim))
 
 
 def old_fixed(claim, verdict, tldr, still_open=""):
@@ -216,11 +220,26 @@ for row_id, (plains, negs) in ROW_CLAIMS.items():
     for claim in negs:
         for label in ("true", "false"):
             got = safety_lines.fixed_answer(claim, label, TAPE_TLDR)
-            t(f"row {row_id}: negated {claim!r} under {label} gets no fixed words", got is None, got)
+            if negation.surely_denies(claim):
+                t(f"row {row_id}: negated {claim!r} under {label} gets no fixed words", got is None, got)
+            else:
+                # the engine's reader does not see this denial, so it is not
+                # sure: the row reads it as on main
+                t(f"row {row_id}: {claim!r} under {label} is not surely a no, so as on main",
+                  got == old_fixed(claim, label, TAPE_TLDR), got)
         for label in ("complicated", "insufficient"):
             got = safety_lines.fixed_answer(claim, label, TAPE_TLDR)
             t(f"row {row_id}: negated {claim!r} under {label} gets only open words, or none",
               got is None or got == old_fixed(claim, label, TAPE_TLDR), got)
+t("rows: the negated wordings left as on main are the ones the engine's reader does not see",
+  sorted(c for _p, negs in ROW_CLAIMS.values() for c in negs if not negation.surely_denies(c))
+  == sorted(["Mouth taping fails to help sleep", "There is no evidence that mouth taping helps sleep",
+             "Saunas fail to detox your body", "Ozempic fails to cure alcoholism"]))
+# M1: a plain claim with a "no" outside its main clause gets the row as on main
+for claim in ("Mouth taping helps you sleep with no side effects", "Mouth taping fixes snoring and you won't need a CPAP"):
+    for label in LABELS:
+        t(f"row mouth-taping: plain {claim!r} under {label} is exactly as on main",
+          old_fixed(claim, label, TAPE_TLDR) == safety_lines.fixed_answer(claim, label, TAPE_TLDR))
 # the reported case, plainly: the false words never sit beside "Likely false" on a claim that says no
 t("row mouth-taping: 'Mouth taping does not help you sleep' no longer shows 'Studies have not shown a clear benefit'",
   old_fixed("Mouth taping does not help you sleep", "false", TAPE_TLDR) is not None
