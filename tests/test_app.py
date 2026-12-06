@@ -19006,6 +19006,16 @@ t("Q19 FR12: two of the reviewer's attacks never fired, before or after its fixe
   "(\"Saunas pull out your skin\") or a word is outside the vocabulary (\"Garlic and honey help you get the flu\")",
   _q19_fires("Saunas pull out your skin") is None and _q19_fires("Garlic and honey help you get the flu") is None
   and not _c_sl._row_unless(_q19_rows["sauna-detox"], "saunas pull out your skin"))
+_q19_imm = ("Garlic and honey reduce your immune system", "Garlic and honey reduce immunity",
+            "Garlic and honey fight immunity", "Garlic and honey cure immunity",
+            "Garlic and honey treat your immune system")
+t("Q19 FR13 garlic and honey: reducing, fighting, curing or treating immunity gets no row, by the row's unless "
+  "list, and boosting it still fires (RV2 third pass)",
+  all(_q19_fires(c_) is None and _c_sl._row_unless(_q19_rows["garlic-honey-flu"], _c_sl.normalise(c_))
+      for c_ in _q19_imm)
+  and _q19_fires("Garlic and honey boost your immune system") == "garlic-honey-flu",
+  [c_ for c_ in _q19_imm if _q19_fires(c_)])
+_q19_fresh_test("Q19 FR13 garlic and honey", "garlic-honey-flu")
 t("no test opened a network connection or looked a host up", not NET_TRIES, NET_TRIES[:5])
 print(f"\n{sum(results)}/{len(results)} passed")
 sys.exit(0 if all(results) else 1)

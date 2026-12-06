@@ -1309,7 +1309,10 @@ FIXED_ANSWERS = [
                    r"cures?|treats?|fights?|helps?|eases?|reduces?|relieves?|works?|keeps?) (?:\w+ ){0,2}?"
                    r"(?:(?:raw|fresh|fermented) )?(?:garlic|hon(?:e)?y)",
                    r"do (?:the |a )?(?:flu|influenza|colds?|virus\w*)", r"(?:is|are) (?:the |a )?(?:flu|influenza|colds?|virus\w*)",
-                   r"help\w* (?:the |a |your )?(?:flu |cold )?virus\w*"), r"[,;:]"],
+                   r"help\w* (?:the |a |your )?(?:flu |cold )?virus\w*"), r"[,;:]",
+                # Lowering or fighting immunity is the harm direction too
+                # (RV2 third pass).
+                _w(r"(?:reduc|fight|cur|treat|lower|attack|weak)\w* (?:\w+ ){0,2}?immun\w*")],
      # Harmless extras: how the two are taken (raw, fresh, fermented,
      # eaten, garlic in honey, garlic plus honey), verbs in the same sense
      # as "fight" (boost, prevent, kill, stop, keep you from) and the
