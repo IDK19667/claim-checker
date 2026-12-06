@@ -177,18 +177,25 @@ def entries(path=None) -> dict:
             rows = json.load(f)
         if not isinstance(rows, list):
             raise ValueError("the file is not a list")
-    except (OSError, ValueError) as e:
+    except Exception as e:  # noqa: BLE001 — any failure, RecursionError and MemoryError included, is an empty library
         log.warning("Checked library not read (%s): %s", path, type(e).__name__)
         rows = []
     for i, row in enumerate(rows):
-        bad = problems(row)
-        if not bad:
-            form = display._claim_form(row["claim"])
-            if form in found:
-                bad = ["duplicate_claim"]
+        form = None
+        try:
+            bad = problems(row)
+            if not bad:
+                form = display._claim_form(row["claim"])
+                if form in found:
+                    bad = ["duplicate_claim"]
+        except Exception as e:  # noqa: BLE001 — a wrongly typed row is refused, never a crash
+            bad = [f"unreadable_entry_{type(e).__name__}"]
         if bad:
-            log.warning("Checked library entry %d refused (%s): %s", i,
-                        (row.get("claim") if isinstance(row, dict) else None) or "no claim", ", ".join(bad))
+            try:
+                name = (row.get("claim") if isinstance(row, dict) else None) or "no claim"
+            except Exception:  # noqa: BLE001
+                name = "no claim"
+            log.warning("Checked library entry %d refused (%s): %s", i, str(name)[:80], ", ".join(bad))
             continue
         found[form] = row
     _loaded.update(key=key, entries=found)

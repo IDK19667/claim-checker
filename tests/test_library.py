@@ -485,6 +485,60 @@ _bad[0]["served"]["verdict"] = "complicated"; _bad[0]["locked"] = {}
 write_lib(_bad)
 t("an entry with both served and locked is refused at load", library.entries() == {})
 
+# ======================================================================================
+# Q19 4F: fixes after the independent review. Each block names its finding.
+# ======================================================================================
+def _ok(fn):
+    """Run fn; an exception is a failure, not a crash of the whole file."""
+    try:
+        return fn()
+    except BaseException as ex:  # noqa: BLE001
+        return f"RAISED {type(ex).__name__}"
+
+
+# ---- F4: a wrongly typed entry never crashes ----------------------------------------
+setting(True)
+_good_served = fixture_entry("magnesium-helps-you-sleep.html", MAG)[1]
+_cold_bad_types = entry(COLD)
+_cold_bad_types["locked"]["studies"][0]["publication_types"] = 1
+_cold_bad_pmid = entry("Probiotics improve gut health")
+_cold_bad_pmid["locked"]["studies"][0]["pmid"] = [1]
+_cold_bad_pmid["locked"]["cited_studies"] = [[1]]
+for _name, _rows in (("a study with publication_types: 1", [_cold_bad_types, _good_served]),
+                     ("a study with pmid: [1]", [_cold_bad_pmid, _good_served]),
+                     ("a served study with publication_types: 1", None)):
+    if _rows is None:
+        _s = copy.deepcopy(_good_served)
+        _s["served"]["studies"][0]["publication_types"] = 1
+        _rows = [_s]
+    write_lib(_rows)
+    _got = _ok(library.entries)
+    t(f"F4: {_name}: the file loads and the bad row is refused", isinstance(_got, dict)
+      and all(e["claim"] != COLD and e["claim"] != "Probiotics improve gut health" for e in _got.values())
+      and (len(_got) == 1 if len(_rows) == 2 else len(_got) == 0), _got)
+    _r = _ok(lambda: api(MAG))
+    t(f"F4: {_name}: /api/check answers with a defined JSON body", not isinstance(_r, str) and _r.get_json(silent=True) is not None, _r)
+    _ev = _ok(lambda: stream(MAG))
+    t(f"F4: {_name}: the stream answers", isinstance(_ev, list) and _ev and _ev[-1]["stage"] in ("done", "error"), _ev)
+    _pg = _ok(lambda: c.get("/", query_string={"q": MAG}))
+    t(f"F4: {_name}: the curated page answers 200", not isinstance(_pg, str) and _pg.status_code == 200, _pg)
+    for _k in (db.normalize_claim(MAG), "no-such-claim"):
+        _cd = _ok(lambda: c.get("/og/" + _k + ".png"))
+        t(f"F4: {_name}: the card for {_k!r} is a PNG", not isinstance(_cd, str) and _cd.status_code == 200 and _cd.data[:4] == b"\x89PNG", _cd)
+# a file nested far too deep, and a file of the wrong shape, are an empty library
+with open(LIB, "w") as f:
+    f.write("[" * 100000 + "]" * 100000)
+library.PATH = LIB
+_got = _ok(library.entries)
+t("F4: a very deeply nested file is an empty library, no exception", _got == {}, _got)
+t("F4: with that file the curated page, the API and a card all answer",
+  _ok(lambda: c.get("/", query_string={"q": MAG}).status_code) == 200
+  and _ok(lambda: c.get("/og/" + db.normalize_claim(MAG) + ".png").status_code) == 200
+  and not isinstance(_ok(lambda: api("no such claim at all")), str))
+with open(LIB, "w") as f:
+    f.write('[{"claim": "x", "served": {"studies": [{"pmid": 1, "publication_types": 1}]}}, 5, null, "text", [1]]')
+t("F4: a file of odd rows is an empty library, no exception", _ok(library.entries) == {})
+
 passed, total = sum(results), len(results)
 print(f"\n{passed}/{total} passed")
 sys.exit(0 if passed == total else 1)
