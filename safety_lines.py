@@ -1211,11 +1211,19 @@ def _row_unless(row: dict, text: str) -> bool:
 # vomiting"), anywhere in the claim, not only after the last of them. Not
 # reused: "can", "may", "might", "could" ("Ozempic can make you quit
 # drinking" asks the plain question, and the words are as careful either
-# way). Added: a negation, a degree word, a named group of people.
+# way). Added: a negation, a degree word at either end ("slightly", "for
+# good", "every kind"), a named group of people.
 _TOPIC_NOT = re.compile(_w(r"not", r"no", r"never", r"\w+n't", r"cannot", r"nor", r"neither", r"myths?",
                            r"hoax\w*"), _FLAGS)
 _TOPIC_HEDGE = re.compile(_SUBGROUP_HEDGE + "|" + _w(r"slightly", r"a little", r"a bit", r"somewhat", r"partly",
-                                                     r"partially", r"mildly"), _FLAGS)
+                                                     r"partially", r"mildly")
+                          # The other end of the scale: a claim of every
+                          # kind, for good or always asks more than the
+                          # row's words answer.
+                          + "|" + _w(r"every", r"all (?:kinds?|types?|forms?)", r"any (?:kind|type|form)",
+                                     r"for good", r"forever", r"permanently", r"completely", r"totally",
+                                     r"entirely", r"fully", r"always", r"instantly", r"100 ?%", r"100 percent"),
+                          _FLAGS)
 _TOPIC_GROUP = re.compile(CHILD + "|" + BREASTFEEDING + "|" + _w(
     r"elderly", r"older (?:adults|people|women|men)", r"seniors?", r"women", r"men", r"athletes?"), _FLAGS)
 _TOPIC_MEDICINE = re.compile(MEDICINE + "|" + NAMED_MEDICINE, _FLAGS)

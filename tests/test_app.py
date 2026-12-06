@@ -18535,6 +18535,10 @@ t("Q19 2C2: a row the load check lists is never used: the engine's answer stands
 t("Q19 2C2: every shipped row passes its own load check, the mouth taping row included",
   _c_sl.ROW_PROBLEMS == {} and _c_sl.row_problems(_c_row) == [],
   _c_sl.ROW_PROBLEMS)
+t("Q19 2C2: a claim of every kind, for good or always is not the plain claim either",
+  _q19_with([_q19p], lambda: all(_c_sl.fixed_answer(c_, "complicated", "x", "y") is None for c_ in (
+      "Honey cures every cough", "Honey stops a cough for good", "Honey always stops a cough",
+      "Honey completely cures a cough", "Honey cures all kinds of coughs"))))
 t("Q19 2C2: the firm label's hedge is still the subgroup words and the modal verbs, unchanged in effect",
   all(re.search(_c_sl._FIRM_HEDGE, x_) for x_ in ("vaccines can cause autism", "some children", "it may",
                                                    "in rare cases", "genetically predisposed"))
