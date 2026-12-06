@@ -744,7 +744,8 @@ def _render_home():
             noindex = not display.indexable_claim(cached["claim_text"]) or bool(display.indexing_problems(
                 cached["claim_text"], cached["verdict"], cached["cited_studies"], cached["studies"],
                 cached.get("breakdown"), cached.get("search_query"), cached.get("cached_at")))
-            cached = _check_response(
+            served = library.served(entry, _base_url()) if entry else None
+            cached = served if served is not None else _check_response(
                 cached["claim_text"], cached.get("search_query") or "", cached["verdict"],
                 cached["tldr"], cached["explanation"], cached["cited_studies"], cached["studies"],
                 _base_url(), cached_at=cached["cached_at"], still_open=cached.get("still_open", ""),
@@ -1121,11 +1122,13 @@ def og_image(key):
         # If the gate cannot run on an old or odd row, the card still renders,
         # with the stored short answer: a link preview must never be a 500.
         try:
-            page = _check_response(
-                cached["claim_text"], cached.get("search_query") or "", cached["verdict"],
-                cached["tldr"], cached["explanation"], cached["cited_studies"], cached["studies"],
-                _base_url(), cached_at=cached["cached_at"], still_open=cached.get("still_open", ""),
-                breakdown=cached.get("breakdown"))
+            page = library.served(entry, _base_url()) if entry else None
+            if page is None:
+                page = _check_response(
+                    cached["claim_text"], cached.get("search_query") or "", cached["verdict"],
+                    cached["tldr"], cached["explanation"], cached["cited_studies"], cached["studies"],
+                    _base_url(), cached_at=cached["cached_at"], still_open=cached.get("still_open", ""),
+                    breakdown=cached.get("breakdown"))
             short, stamp, still = page["tldr"], page["verdict"], page.get("still_open") or ""
             label = page["label"]
             # A short answer the safety line joined keeps, beside it, the
@@ -1543,6 +1546,11 @@ def _locked_result(entry, base_url, typed=None, typed_reason=None):
     built by the same display-side steps as any saved answer, with the checked
     block added. No PubMed call, no model call and nothing written to the cache.
     """
+    result = library.served(entry, base_url)
+    if result is not None:
+        # Locked from the live page's own payload: already past every display step.
+        result["checked"] = library.checked_block(entry)
+        return result
     locked = library.row(entry)
     result = _check_response(
         locked["claim_text"], locked["search_query"], locked["verdict"], locked["tldr"], locked["explanation"],
@@ -2005,8 +2013,7 @@ def _run_check_stages(claim: str, client_ip: str, base_url: str):
         except Exception as e:  # noqa: BLE001
             app.logger.warning("Checked answer for %r not served, checking as usual: %s", entry["claim"], type(e).__name__)
         else:
-            _log_check_safe(entry["claim"], entry["locked"]["verdict"], entry["locked"]["explanation"],
-                            entry["locked"]["studies"], cached=True)
+            _log_check_safe(entry["claim"], result["verdict"], result["explanation"], result["studies"], cached=True)
             yield {"stage": "done", "result": result}
             return
 

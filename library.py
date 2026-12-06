@@ -13,11 +13,13 @@ exactly 1, true or yes. Off, nothing in this module is consulted by the app.
 An entry that fails any test below is refused when the file is read: it is
 logged and left out, and the app starts and serves as it does with no entry.
 """
+import copy
 import json
 import logging
 import os
 import re
 from datetime import date, datetime, timedelta, timezone
+from urllib.parse import quote
 
 import display
 
@@ -87,6 +89,11 @@ def problems(entry) -> list:
     by = entry.get("checked_by", DEFAULT_CHECKED_BY)
     if not isinstance(by, str) or not _worded(by):
         out.append("bad_checked_by")
+    has_served, has_locked = "served" in entry, "locked" in entry
+    if has_served == has_locked:
+        return out + ["need_exactly_one_of_served_or_locked"]
+    if has_served:
+        return out + _served_problems(claim, entry["served"])
     locked = entry.get("locked")
     if not isinstance(locked, dict):
         return out + ["no_locked_answer"]
@@ -105,6 +112,48 @@ def problems(entry) -> list:
         out += display.indexing_problems(
             claim, locked["verdict"], locked["cited_studies"], locked["studies"],
             locked.get("breakdown"), locked["search_query"], locked["cached_at"])
+    return out
+
+
+# What the live result page's own JSON ("server-result") must carry for a claim locked from it. That payload is
+# the answer AFTER the display-side steps (safety line joined to the short answer, shown label, fixed answer), so
+# it is stored and served as it stands: nothing is run on it a second time.
+_SERVED_TEXT = ("claim", "label", "tldr", "explanation", "still_open", "cached_at", "search_query_used",
+                "share_url", "review_line")
+
+
+def cited_of(served) -> list:
+    """The PMIDs the served answer relied on, as its studies mark them."""
+    return [s["pmid"] for s in served.get("studies") or [] if isinstance(s, dict) and s.get("cited_in_verdict")]
+
+
+def _served_problems(claim, sv) -> list:
+    if not isinstance(sv, dict):
+        return ["served_not_an_object"]
+    out = []
+    for k in _SERVED_TEXT:
+        if not isinstance(sv.get(k), str):
+            out.append(f"served_{k}_not_text")
+    if sv.get("claim") != claim:
+        out.append("served_claim_differs")
+    if sv.get("verdict") not in VERDICTS:
+        out.append("unknown_verdict")
+    if not _worded(sv.get("tldr")) or not _worded(sv.get("still_open")) or not _worded(sv.get("label")):
+        out.append("served_answer_not_whole")
+    if sv.get("typed") is not None:
+        out.append("served_is_to_other_words")
+    if "checked" in sv:
+        out.append("served_already_checked")
+    if not isinstance(sv.get("studies"), list) or not all(isinstance(s, dict) and s.get("pmid") for s in sv["studies"]):
+        return out + ["served_studies_unreadable"]
+    for k in ("evidence", "review_when"):
+        if not isinstance(sv.get(k), dict):
+            out.append(f"served_{k}_missing")
+    if sv.get("breakdown") is not None and not isinstance(sv.get("breakdown"), dict):
+        out.append("served_breakdown_unreadable")
+    if not out:
+        out += display.indexing_problems(claim, sv["verdict"], cited_of(sv), sv["studies"], sv.get("breakdown"),
+                                         sv["search_query_used"], sv["cached_at"])
     return out
 
 
@@ -178,8 +227,29 @@ def live(today=None, path=None) -> list:
     return [e for e in entries(path).values() if not lapsed(e, today)]
 
 
+def served(entry, base_url) -> dict | None:
+    """The stored served payload, ready to send, or None for an entry locked from a database row.
+    Only share_url is worked out again, because it carries this server's own address."""
+    sv = entry.get("served")
+    if sv is None:
+        return None
+    out = copy.deepcopy(sv)
+    out["share_url"] = f"{base_url}/?q={quote(out['claim'])}"
+    return out
+
+
 def row(entry) -> dict:
-    """The locked answer as db.get_cached_by_key returns a saved answer."""
+    """The locked answer as db.get_cached_by_key returns a saved answer. For an entry locked from a served
+    payload this is a stand-in with the payload's own words, used for the page's link preview and markup
+    (the answer itself is served by `served`)."""
+    sv = entry.get("served")
+    if sv is not None:
+        return {
+            "claim_text": entry["claim"], "search_query": sv["search_query_used"], "verdict": sv["verdict"],
+            "tldr": sv["tldr"], "explanation": sv["explanation"], "still_open": sv["still_open"],
+            "breakdown": sv.get("breakdown"), "cited_studies": cited_of(sv), "studies": list(sv["studies"]),
+            "cached_at": sv["cached_at"], "method_stamp": None,
+        }
     k = entry["locked"]
     return {
         "claim_text": entry["claim"],

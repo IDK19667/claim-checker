@@ -15,6 +15,7 @@ import pathlib
 import re
 import sqlite3
 import subprocess
+import urllib.parse
 import sys
 import tempfile
 from datetime import date, timedelta
@@ -380,11 +381,105 @@ t("snapshot: it wrote nothing to the database", _sha(db_file) == h0)
 out_file = os.path.join(_tmp, "built.json")
 with open(os.path.join(_tmp, "drafts.json"), "w") as f:
     json.dump(drafts, f)
-rc = snap.main([os.path.join(_tmp, "drafts.json"), "--db", db_file, "--out", out_file])
+rc = snap.main([os.path.join(_tmp, "drafts.json"), "--source", "db", "--db", db_file, "--out", out_file])
 t("snapshot: the file it writes loads, and an incomplete batch exits 1",
   rc == 1 and len(json.load(open(out_file))) == 2 and len(library.entries(out_file)) == 2)
 t("snapshot: it refuses to write over a database",
-  snap.main([os.path.join(_tmp, "drafts.json"), "--db", db_file, "--out", os.path.join(_tmp, "x.db")]) == 2)
+  snap.main([os.path.join(_tmp, "drafts.json"), "--source", "db", "--db", db_file, "--out", os.path.join(_tmp, "x.db")]) == 2)
+
+# ---- locked from the live page's own payload (served) -------------------------------
+# Two pages saved from real plain GETs of the live site (tests/fixtures/library_pages/): one whose short
+# answer carries a joined safety line (raw milk) and one without (magnesium). The snapshot stores the page's
+# server-result as it stands; the app must send it back field for field.
+FIX = ROOT / "tests" / "fixtures" / "library_pages"
+RESULT_RE = re.compile(r'<script id="server-result" type="application/json"[^>]*>(.*?)</script>', re.S)
+LD_RE = re.compile(r'<script type="application/ld\+json"[^>]*>(.*?)</script>', re.S)
+# Volatile by nature: share_url carries the server's own address, so it is worked out again at serve time.
+# Everything else (cached, cached_at, first_checked_at, review_line, review_when) is the saved answer's own
+# record and is kept as the page had it. The only field added is "checked".
+VOLATILE = {"share_url"}
+
+
+def fixture_entry(name, claim, **over):
+    html = (FIX / name).read_text()
+    draft = {"claim": claim, "authority_name": "Fixture Health Institute", "authority_url": "https://example.org/fixture",
+             "authority_sentence": "Fixture sentence.", "read_on": "2026-12-05", "plain_answer": "Fixture plain answer here."}
+    draft.update(over)
+    e, why = snap.entry_from_page(draft, html, "saved page (fixture)")
+    return html, e, why
+
+
+for fname, claim, has_safety in (("raw-milk-is-healthier-than-pasteurized-milk.html", "Raw milk is healthier than pasteurized milk", True),
+                                 ("magnesium-helps-you-sleep.html", "Magnesium helps you sleep", False)):
+    html0, e, why = fixture_entry(fname, claim)
+    want = json.loads(RESULT_RE.search(html0).group(1))
+    t(f"served snapshot [{claim}]: the saved page makes a valid entry", e is not None and library.problems(e) == [], why)
+    t(f"served snapshot [{claim}]: the case is the one intended (safety line {'joined' if has_safety else 'absent'})",
+      bool(want.get("safety")) is has_safety and (not has_safety or want["tldr"].endswith(want["safety"][0]["shown"])))
+    write_lib([e])
+    setting(True)
+    got_api, n1 = calls_during(lambda: api(claim))
+    got_api = got_api.get_json()
+    evs, n2 = calls_during(lambda: stream(claim))
+    got_stream = evs[0]["result"]
+    pg, n3 = calls_during(lambda: page(claim))
+    got_page = json.loads(RESULT_RE.search(pg).group(1))
+    t(f"served snapshot [{claim}]: no provider and no PubMed call on the API, stream and page", n1 == n2 == n3 == 0)
+    for how, got in (("/api/check", got_api), ("the stream", got_stream), ("the page", got_page)):
+        extra = set(got) - set(want)
+        diff = [k for k in want if k not in VOLATILE and got.get(k) != want[k]]
+        t(f"served snapshot [{claim}]: {how} equals the live page's server-result field for field (but share_url)",
+          extra == {"checked"} and not diff and set(want) - set(got) == set(), (extra, diff))
+        t(f"served snapshot [{claim}]: {how} has the checked block and the share_url of this server",
+          got["checked"]["authority_name"] == "Fixture Health Institute" and got["share_url"].endswith("/?q=" + urllib.parse.quote(claim)))
+    # The safety line is not joined twice: the short answer has it exactly once.
+    if has_safety:
+        t(f"served snapshot [{claim}]: the safety line appears once in the short answer",
+          got_api["tldr"].count(want["safety"][0]["line"]) == 1 and got_api["tldr"] == want["tldr"])
+    # Page: the same words in the HTML, and the same ClaimReview as the live page printed.
+    m = re.search(r'id="tldr">(.*?)</p>', pg, re.S)
+    import html as _html
+    t(f"served snapshot [{claim}]: the page's short answer and stamp are the live page's",
+      m and _html.unescape(m.group(1)) == want["tldr"]
+      and re.search(r'id="stamp"[^>]*>' + re.escape(_html.escape(want["label"], quote=False).replace("'", "&#39;")) + "<", pg) is not None)
+    ld_want = json.loads(LD_RE.search(html0).group(1))
+    ld_got = json.loads(LD_RE.search(pg).group(1))
+    for d_ in (ld_want, ld_got):
+        d_.pop("url", None); d_["author"].pop("url", None)  # both carry this server's own address
+    t(f"served snapshot [{claim}]: the ClaimReview markup equals the live page's (but its url)", ld_got == ld_want,
+      [k for k in ld_want if ld_want[k] != ld_got.get(k)])
+    # The card is drawn from the same payload.
+    card = c.get("/og/" + db.normalize_claim(claim) + ".png")
+    t(f"served snapshot [{claim}]: the link card renders from it", card.status_code == 200 and card.data[:4] == b"\x89PNG")
+
+# Refusals from a page: another claim's page, a changed live answer, a page with no payload, an already-checked page.
+html0 = (FIX / "magnesium-helps-you-sleep.html").read_text()
+t("snapshot from a page: another claim's page is refused", fixture_entry("magnesium-helps-you-sleep.html", "Probiotics improve gut health")[1] is None)
+t("snapshot from a page: a changed live answer is refused", fixture_entry("magnesium-helps-you-sleep.html", "Magnesium helps you sleep", live_label="Likely true")[1] is None)
+t("snapshot from a page: a page without the payload is refused", snap.entry_from_page({"claim": MAG}, "<html></html>", "x")[0] is None)
+t("snapshot from a page: a refused read stops the run and writes nothing",
+  snap.main([os.path.join(_tmp, "drafts.json"), "--from-pages", os.path.join(_tmp, "nowhere"), "--out", os.path.join(_tmp, "none.json")]) == 1
+  and json.load(open(os.path.join(_tmp, "none.json"))) == [])
+
+
+def _refusing(claim, base):
+    raise snap.Refused(snap.page_url(claim, base), 403)
+
+
+try:
+    snap.build_live([{"claim": MAG}], fetch=_refusing)
+    _stopped = False
+except snap.Refused as ex:
+    _stopped = ex.status == 403
+t("snapshot from live: a 403 raises Refused at once (no retry)", _stopped)
+write_lib([fixture_entry("magnesium-helps-you-sleep.html", MAG)[1]])
+_bad = json.load(open(LIB))
+_bad[0]["served"]["verdict"] = "mostly true"
+write_lib(_bad)
+t("a served entry with an unknown verdict is refused at load", library.entries() == {})
+_bad[0]["served"]["verdict"] = "complicated"; _bad[0]["locked"] = {}
+write_lib(_bad)
+t("an entry with both served and locked is refused at load", library.entries() == {})
 
 passed, total = sum(results), len(results)
 print(f"\n{passed}/{total} passed")
