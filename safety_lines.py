@@ -1684,7 +1684,16 @@ STAGE_AVOID = [
                 # The WHO's exception: where deficiency is common, for night blindness.
                 _w(r"deficien\w*", r"night blindness", r"night blind", r"low (?:vitamin a|retinol)",
                    r"developing (?:countries|world)", r"low income", r"malnourish\w*", r"malnutrition",
-                   r"areas?", r"regions?", r"countries"),
+                   r"areas?", r"regions?", r"countries", r"where",
+                   # Places the WHO names, or where deficiency is a public health problem.
+                   r"africa\w*", r"asia\w*", r"sub saharan", r"south east asia\w*", r"latin america\w*",
+                   r"south america\w*", r"central america\w*", r"global south", r"third world",
+                   r"low and middle income", r"poor (?:countries|nations|regions|areas)", r"rural",
+                   r"india\w*", r"nepal\w*", r"bangladesh\w*", r"pakistan\w*", r"afghan\w*", r"indonesia\w*",
+                   r"myanmar", r"cambodia\w*", r"laos", r"philippines", r"filipin\w*", r"nigeria\w*",
+                   r"ghana\w*", r"kenya\w*", r"ethiopia\w*", r"tanzania\w*", r"uganda\w*", r"malawi\w*",
+                   r"zambia\w*", r"mozambi\w*", r"niger", r"mali", r"chad", r"sudan\w*", r"somalia\w*",
+                   r"yemen\w*", r"haiti\w*", r"madagascar"),
                 # Food, liver, beta-carotene: not supplements.
                 _w(r"beta.?carotene", r"carotenoids?", r"carrots?", r"sweet potato\w*", r"foods?", r"diet\w*",
                    r"eat\w*", r"meals?", r"vegetables?", r"fruits?", r"liver(?! oil)"),

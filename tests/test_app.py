@@ -19205,6 +19205,22 @@ t("Q20 1A F1: the shapes are shared: the claim is read with the subject, the peo
   == "PERSON should take multivitamins without SUBJ"
   and all(st_ in _c_sl._STAGE_WORDS for st_ in _c_sl.STAGES)
   and _c_sl.stage_problems(dict(_v_stage, subject="")) == ["no subject"])
+# ---- Q20 1A round 2, F2: a place where the WHO does recommend it -------------------------
+_v_places = ("Pregnant women in Africa should take vitamin A supplements",
+             "Vitamin A supplements are good for pregnant women in Bangladesh",
+             "Pregnant women in Nepal benefit from vitamin A supplements and they are good")
+_v_unl = _v_stage["_unless"][1]
+t("Q20 1A F2: a claim naming a place where the WHO recommends vitamin A in pregnancy is left to the engine, "
+  "and the WHO exception group alone would stop it",
+  all(_c_sl.stage_avoid(c_) is None and _v_unl.search(_c_sl.normalise(c_))
+      and all(_v_resp(c_, v_) == _v_without(c_, v_) for v_ in ("true", "complicated", "insufficient"))
+      for c_ in _v_places)
+  and all(_v_unl.search(_c_sl.normalise(c_)) for c_ in (
+      "Vitamin A supplements are good in pregnancy where deficiency is common",
+      "Vitamin A supplements are good for pregnant women in India",
+      "Vitamin A supplements are safe in pregnancy in rural Ghana",
+      "Vitamin A supplements are good in pregnancy in South East Asia"))
+  and not _v_unl.search(_c_sl.normalise("Vitamin A supplements are good to take while pregnant")))
 t("no test opened a network connection or looked a host up", not NET_TRIES, NET_TRIES[:5])
 print(f"\n{sum(results)}/{len(results)} passed")
 sys.exit(0 if all(results) else 1)
