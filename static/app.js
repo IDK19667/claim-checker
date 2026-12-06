@@ -737,12 +737,14 @@ function renderResult(data, replay, keepTyped) {
   setReviewLine(data);
   const note = $("cached-note");
   note.hidden = !(data.cached || data.restored);
+  // A locked answer (data.checked) is never re-checked, so it does not say it is.
+  const again = data.checked ? "" : " Claims are re-checked after a day.";
   note.textContent = data.restored
     ? "From your history on this device."
-    : !hasDate(data.cached_at) ? "Result from an earlier check. Claims are re-checked after a day."
+    : !hasDate(data.cached_at) ? `Result from an earlier check.${again}`
     : hasDate(data.first_checked_at)
-      ? `First checked on ${fmtDate(data.first_checked_at)}. Last re-checked on ${fmtDate(data.cached_at)}. Claims are re-checked after a day.`
-      : `Result from a check on ${fmtDate(data.cached_at)}. Claims are re-checked after a day.`;
+      ? `First checked on ${fmtDate(data.first_checked_at)}. Last re-checked on ${fmtDate(data.cached_at)}.${again}`
+      : `Result from a check on ${fmtDate(data.cached_at)}.${again}`;
   $("toast").textContent = "";
   renderFeedbackState(data.claim);
   resetReport();

@@ -622,6 +622,60 @@ verdict.extract_search_terms = _trip("verdict.extract_search_terms")
 verdict.weigh_evidence = _real_weigh
 setting(True)
 
+# ---- F2: a locked answer's note does not say it is re-checked; F8: renderResult calls showChecked ----------------
+_RR_HARNESS = r"""
+const fs = require("fs"), vm = require("vm");
+const nop = new Proxy(function () {}, { get(t, k) { if (k === Symbol.iterator) return function* () {}; if (k === Symbol.toPrimitive) return () => "";
+  if (k === "then") return undefined; if (k === "length") return 0; return nop; }, apply() { return nop; }, construct() { return nop; }, set() { return true; }, has() { return true; } });
+const rec = {};
+function el(id) {
+  if (rec[id]) return rec[id].proxy;
+  const store = { writes: [] };
+  const proxy = new Proxy(function () {}, {
+    get(t, k) { if (k === "insertAdjacentHTML") return (w, h) => { store.writes.push(h); }; if (k in store && k !== "writes") return store[k];
+      if (k === "textContent" || k === "innerHTML") return ""; if (k === Symbol.toPrimitive) return () => ""; if (k === "then") return undefined; return nop; },
+    set(t, k, v) { store[k] = v; if (k === "textContent" || k === "innerHTML") store.writes.push(String(v)); return true; }, apply() { return nop; }, has() { return true; } });
+  rec[id] = { store, proxy }; return proxy;
+}
+const document = new Proxy(function () {}, { get(t, k) { if (k === "getElementById") return el; if (k === "then") return undefined; if (k === Symbol.toPrimitive) return () => ""; return nop; },
+  set() { return true; }, apply() { return nop; }, has() { return true; } });
+const ctx = { console, URL, URLSearchParams, JSON, Math, Date, Intl, Set, Map, Promise, setTimeout() {}, clearTimeout() {}, document, navigator: nop,
+  localStorage: nop, sessionStorage: nop, history: nop, location: { search: "", pathname: "/", href: "http://localhost/" }, matchMedia: () => nop,
+  requestAnimationFrame() {}, fetch: () => new Promise(() => {}), CustomEvent: function () {}, visualViewport: nop, addEventListener() {},
+  IntersectionObserver: nop, ResizeObserver: nop, getComputedStyle: () => nop, scrollTo() {}, innerWidth: 390, innerHeight: 844 };
+ctx.window = ctx; vm.createContext(ctx); ctx.__d = JSON.parse(fs.readFileSync(0, "utf8")); ctx.__calls = [];
+vm.runInContext(fs.readFileSync(process.argv[process.argv.length - 1], "utf8") +
+  "\n;showChecked = function (c) { __calls.push(c === undefined ? null : c); };\nrenderResult(__d, false);", ctx);
+const note = rec["cached-note"];
+process.stdout.write(JSON.stringify({ note: note ? note.store.writes : null, hidden: note ? note.store.hidden : null, calls: ctx.__calls }));
+"""
+
+
+def _rr(data):
+    out = subprocess.run(["node", "-e", _RR_HARNESS, str(ROOT / "static" / "app.js")], input=json.dumps(data),
+                         capture_output=True, text=True, timeout=60)
+    return json.loads(out.stdout) if out.returncode == 0 else {"err": out.stderr[-300:]}
+
+
+_f2_page = (FIX / "magnesium-helps-you-sleep.html").read_text()
+_f2_plain = json.loads(RESULT_RE.search(_f2_page).group(1))
+_f2_locked = dict(_f2_plain, checked={"plain_answer": "P.", "authority_name": "NCCIH", "authority_url": "https://example.org/x",
+                                      "read_on": "2026-12-05", "read_on_text": "5 Dec 2026", "checked_by": "the site owner"})
+_f2_a, _f2_b = _rr(_f2_plain), _rr(_f2_locked)
+t("F2: an ordinary saved answer still says claims are re-checked after a day",
+  any("Result from a check on" in w and "Claims are re-checked after a day." in w for w in _f2_a.get("note") or []), _f2_a)
+t("F2: a locked answer keeps the date sentence and drops the re-check sentence",
+  any(re.fullmatch(r"Result from a check on [A-Z][a-z]{2} \d{1,2}, \d{4}\.", w) for w in _f2_b.get("note") or [])
+  and not any("re-checked after a day" in w for w in _f2_b.get("note") or []), _f2_b)
+_f2_c = _rr(dict(_f2_locked, first_checked_at="2026-11-20T10:00:00+00:00"))
+t("F2: a locked answer with two dates keeps both dates and drops the re-check sentence",
+  any(w.startswith("First checked on") and "Last re-checked on" in w and "after a day" not in w for w in _f2_c.get("note") or []), _f2_c)
+t("F2: the template writes no such note itself (the script is the only source)", "re-checked after a day" not in
+  (ROOT / "templates" / "index.html").read_text())
+# F8: renderResult hands the result's checked block to showChecked, and clears it when there is none
+t("F8: renderResult calls showChecked with the checked block", _f2_b.get("calls") == [_f2_locked["checked"]], _f2_b)
+t("F8: renderResult calls showChecked with nothing for an ordinary result", _f2_a.get("calls") == [None], _f2_a)
+
 passed, total = sum(results), len(results)
 print(f"\n{passed}/{total} passed")
 sys.exit(0 if passed == total else 1)
