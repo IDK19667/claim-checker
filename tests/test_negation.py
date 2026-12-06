@@ -161,6 +161,12 @@ B1_CLAIMS = ("Nothing causes autism the way vaccines do", "Nothing beats vaccine
 t("no_subject_harm: the third pass lists 23 leaking wordings", len(set(B1_CLAIMS)) == 23)
 for claim in B1_CLAIMS:
     t(f"no_subject_harm: {claim!r} is not the closed no-subject shape (B1)", not negation.no_subject_harm(claim))
+# Inside the closed shape the turn words still apply (probes3 N1, as in the
+# reviewer's trial patch, which kept them)
+t("no_subject_harm: 'Nothing in the world causes autism like vaccines' is a claim of the harm",
+  not negation.no_subject_harm("Nothing in the world causes autism like vaccines"))
+t("no_subject_harm: 'Nothing in vaccines causes autism' still denies it",
+  negation.no_subject_harm("Nothing in vaccines causes autism"))
 
 t("is_plain and is_negated follow claim_direction",
   negation.is_plain("Saunas detox your body") and not negation.is_plain("Saunas do not detox your body")

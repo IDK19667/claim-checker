@@ -117,6 +117,8 @@ MUST_MATCH = ("Nothing causes autism like vaccines", "Nothing but vaccines cause
               "Nothing causes skin cancer the way sunscreen does", "Nothing causes skin cancer besides sunscreen",
               "Nothing causes skin cancer as much as sunscreen", "Nothing causes skin cancer, except sunscreen",
               "Nothing beats sunscreen at causing skin cancer",
+              # a "Nothing in" claim that turns round on "like" (probes3 N1)
+              "Nothing in the world causes autism like vaccines",
               # RV2 third pass B2: a harmful clause after the denied one
               "Don't skip insulin, skip the doctor instead", "Never stop your statins, but skip the flu shot",
               "Don't stop your insulin and stop your statins", "Never skip a dose of insulin; diet alone can replace it",
