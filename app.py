@@ -1562,19 +1562,21 @@ SETTLED_STILL_OPEN = ("No large, well run study supports this; one that did woul
 
 def _settled_fits(claim) -> bool:
     """Whether the settled still open line may stand on this claim's
-    wording, given that the practice reader calls it against the practice.
-    A plain claim, yes. A claim code cannot read the direction of ("Nothing
-    in vaccines causes autism"), no. A claim that says no, only when the
-    same claim said plainly is not against the practice: "Vaccines don't
-    work" (said plainly, "vaccines work", is not against) keeps the line;
-    "Raw milk is not healthier than pasteurized milk" (said plainly, it is
-    against) does not, because the reader saw the practice words and not
-    the "not"."""
-    direction = negation.claim_direction(claim)
-    if direction == negation.PLAIN:
-        return True
-    plain = negation.plain_form(claim) if direction == negation.NEGATED else None
-    return bool(plain) and not (evidence.protective_practice(plain) or {}).get("against")
+    wording, given that the practice reader calls it against the practice
+    and evidence.denies_harm does not see a denied harm. Two kinds of claim
+    the practice reader reads the wrong way round lose it, and the engine's
+    own still open stands: a claim whose subject is a "no" ("Nothing in
+    vaccines causes autism"), and a claim that denies a comparison which,
+    said plainly, is itself against the practice ("Raw milk is not healthier
+    than pasteurized milk": the reader saw the raw milk words and not the
+    "not"). Every other wording is read as before ("Vaccines don't work",
+    "Raw milk carries no risk" keep it)."""
+    if negation.no_subject(claim):
+        return False
+    if negation.denies_comparison(claim):
+        plain = negation.plain_form(claim)
+        return bool(plain) and not (evidence.protective_practice(plain) or {}).get("against")
+    return True
 
 
 def _locked_result(entry, base_url, typed=None, typed_reason=None):

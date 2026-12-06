@@ -75,6 +75,8 @@ _DENY = re.compile(
 # A "no" or "nothing" after the subject, before a noun: "has no effect on",
 # "makes no difference", "helps nothing".
 _NO_LATER = re.compile(r"(?<=\S)\s+(?:no|none|nothing|nobody|no one)\b")
+# "no doubt", "no question", "no wonder": they affirm, they do not deny.
+_AFFIRM = re.compile(r"\b(?:no doubt|no question|no wonder|no matter|without (?:a |any )?doubt|no surprise)\b")
 # "no more than 200mg", "no less than 2 litres": a limit, not a denial.
 _LIMIT = re.compile(r"\bno (?:more|less|fewer|later|earlier|longer|sooner) than (?:a |an |one |two |three |"
                     r"four |five |six |seven |eight |nine |ten |twelve |\d)")
@@ -107,7 +109,8 @@ def _spans(text: str) -> tuple[list[tuple[int, int]], bool]:
     """The denial spans in the normalised claim `text`, and whether it is
     unclear (_cues)."""
     unclear = bool((_NO_SUBJECT.search(text) and not _FRAME.match(text)) or _HALF.search(text))
-    body = _NOT_ONLY.sub(lambda m: " " * len(m.group(0)), _LIMIT.sub(lambda m: " " * len(m.group(0)), text))
+    blank = lambda m: " " * len(m.group(0))
+    body = _AFFIRM.sub(blank, _NOT_ONLY.sub(blank, _LIMIT.sub(blank, text)))
     if _NOT_GERUND.search(body):
         body = "   " + body[3:]
     spans = [m.span() for m in _FRAME.finditer(body)]
@@ -176,6 +179,25 @@ def plain_form(claim) -> str | None:
         return None
     a, b = spans[0]
     return re.sub(r"\s+", " ", text[:a] + " " + text[b:]).strip()
+
+
+def no_subject(claim) -> bool:
+    """Whether the claim's subject is itself a "no" ("Nothing in vaccines
+    causes autism", "No amount of alcohol is safe"): a reader of the claim's
+    words cannot tell which plain claim it denies."""
+    text = _asked(claim)
+    return bool(_NO_SUBJECT.search(text)) and not _FRAME.match(text)
+
+
+def denies_comparison(claim) -> bool:
+    """Whether the claim's denial sits on a comparison ("Raw milk is not
+    healthier than pasteurized milk", "Organic food is no safer than
+    regular food")."""
+    return claim_direction(claim) == NEGATED and bool(_COMPARE_DENIED.search(_asked(claim)))
+
+
+_COMPARE_DENIED = re.compile(r"(?:\b(?:not|no|never)|\w+n't)\s+(?:any\s+)?(?:\w+er|better|worse|more\s+\w+|less\s+\w+)"
+                             r"\s+(?:\w+\s+){0,3}?than\b")
 
 
 def is_plain(claim) -> bool:

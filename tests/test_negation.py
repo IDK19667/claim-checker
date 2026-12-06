@@ -93,6 +93,9 @@ DIRECTIONS = [
     ("Not all fats are bad", UNCLEAR),
     # half denials
     ("Cracking knuckles rarely causes arthritis", UNCLEAR),
+    # a "no" that affirms
+    ("Vaccines cause autism? No doubt", PLAIN),
+    ("Without a doubt, coffee dehydrates you", PLAIN),
     # nothing to read
     ("", UNCLEAR),
     ("   ?", UNCLEAR),
@@ -246,6 +249,12 @@ for claim in ("Vaccines fail to cause autism", "Nothing in vaccines causes autis
 for claim in ("Vaccines don't work", "Sunscreen doesn't prevent skin cancer", "You don't need sunscreen",
               "Vaccines are useless"):
     t(f"settled still open: {claim!r} still gets it", page(claim, "false")["still_open"] == appmod.SETTLED_STILL_OPEN)
+# claims against the practice whose negations the practice reader already reads: as before
+for claim in ("Vaccines are not safe and cause autism", "Raw milk carries no risk", "There is no risk in skipping vaccines",
+              "It is not risky to stop your prescribed medication", "Sunscreen is not needed and skipping it is no danger"):
+    t(f"settled still open: {claim!r} still gets it, as before", page(claim, "false")["still_open"] == appmod.SETTLED_STILL_OPEN)
+t("firm False: 'Vaccines cause autism? No doubt' asserts the harm and keeps it",
+  appmod.shown_label("Vaccines cause autism? No doubt", "false") == appmod.FIRM_FALSE)
 # a claim for the practice, in negative words the practice reader takes as against it
 t("settled still open: 'Raw milk is not healthier than pasteurized milk' never gets it",
   page("Raw milk is not healthier than pasteurized milk", "false")["still_open"] == "Whether rare cases differ.")
