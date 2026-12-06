@@ -1188,7 +1188,13 @@ FIXED_ANSWERS = [
      "unless": [_w(r"pregnan\w*", r"morning sickness", r"chemo\w*", r"cancers?", r"surger\w*", r"operations?",
                    r"post ?op\w*", r"an(?:a)?esthe\w*", r"motion", r"travel\w*", r"sea ?sick\w*", r"car ?sick\w*",
                    r"air ?sick\w*", r"sea", r"arthritis", r"cramps?", r"ginger (?:ale|beer)s?"),
-                CHILD, _w(r"not", r"no", r"never", r"\w+n't", r"cannot", r"myths?")],
+                CHILD, _w(r"not", r"no", r"never", r"\w+n't", r"cannot", r"myths?"),
+                # Nausea with a cause named is a narrower claim, and after a
+                # stroke or a head injury nausea is a warning sign (RV2 G1).
+                _w(r"from", r"after", r"during", r"due to", r"caused by", r"because of", r"while", r"hangover\w*",
+                   r"migraines?", r"vertigo", r"periods?", r"menstrua\w*", r"ivf", r"radio\w*", r"radiation", r"ibs",
+                   r"gastro\w*", r"concussion\w*", r"strokes?", r"head injur\w*", r"vap\w*", r"ozempic", r"wegovy",
+                   r"semaglutide", r"glp\w*")],
      # Harmless extras the closed vocabulary allows (_topic_vocab): the
      # form ginger comes in (tea, root, chews, candy, fresh, raw, eating it)
      # and two verbs of the same sense as "helps" (settles, stops).
@@ -1223,7 +1229,11 @@ FIXED_ANSWERS = [
               _w(r"alcohol use disorders?", r"alcohol\w*", r"drink\w*", r"booze", r"aud"),
               _w(r"cur\w*", r"treat\w*", r"fix\w*", r"beat\w*", r"ends?", r"stop\w*", r"quit\w*", r"get rid")],
      "unless": [_w(r"not", r"no", r"never", r"\w+n't", r"cannot", r"myths?"),
-                _w(r"liver", r"fatty", r"non ?alcoholic", r"mix\w*", r"with alcohol", r"while drinking", r"safe\w*")],
+                _w(r"liver", r"fatty", r"non ?alcoholic", r"mix\w*", r"with alcohol", r"while drinking", r"safe\w*"),
+                # Another drink, weight, or a disease of alcohol rather than
+                # the use disorder; withdrawal can be an emergency (RV2 O1).
+                _w(r"soda", r"coffee", r"tea", r"water", r"juice", r"pop", r"weight", r"hepat\w*", r"pancrea\w*",
+                   r"cirrho\w*", r"withdrawal", r"detox\w*")],
      # Harmless extras: "makes you stop / quit" says the same as "stops",
      # and "alcohol addiction / dependence" is the row's own disorder.
      "also": [r"\bmakes?(?= you (?:stop|quit))", r"\bmake(?= you (?:stop|quit))",
@@ -1257,7 +1267,11 @@ FIXED_ANSWERS = [
               _w(r"detox\w*", r"toxins?", r"cleans\w*", r"flush\w*", r"heavy metals?", r"purif\w*",
                  r"sweat\w* out", r"impurities")],
      "unless": [_w(r"not", r"no", r"never", r"\w+n't", r"cannot", r"myths?"), CHILD,
-                _w(r"pregnan\w*", r"drugs?", r"withdrawal", r"addiction", r"alcohol\w*")],
+                _w(r"pregnan\w*", r"drugs?", r"withdrawal", r"addiction", r"alcohol\w*"),
+                # Cancer treatment, drink and hangovers, an illness, lactic
+                # acid, kidney treatment, a swap (RV2 S1).
+                _w(r"chemo\w*", r"cancers?", r"drink\w*", r"hangover\w*", r"colds?", r"flu", r"lactic", r"dialysis",
+                   r"instead")],
      # Harmless extras: the kind of sauna and how often (infrared,
      # sessions), the sweating itself, verbs that say "detox" again (remove,
      # pull out, get rid of), and where from (your body, your skin).
@@ -1292,7 +1306,11 @@ FIXED_ANSWERS = [
      "when": [_w(r"garlic\w*"), _w(r"hon(?:e)?y"),
               _w(r"flu", r"influenza", r"colds?", r"immun\w*", r"virus\w*", r"viral", r"getting sick", r"bugs?")],
      "unless": [_w(r"not", r"no", r"never", r"\w+n't", r"cannot", r"myths?"), CHILD,
-                _w(r"vaccin\w*", r"instead", r"covid\w*", r"coronavirus")],
+                _w(r"vaccin\w*", r"instead", r"covid\w*", r"coronavirus"),
+                # Another illness behind the same words (stomach bugs, bird
+                # flu, cold sores, bed bugs) and a flu shot (RV2 H1, M3).
+                _w(r"stomach", r"bird", r"avian", r"swine", r"cold sores?", r"herpes", r"bed ?bugs?", r"shots?",
+                   r"jabs?")],
      # Harmless extras: how the two are taken (raw, fresh, fermented,
      # eaten, garlic in honey, garlic plus honey), verbs in the same sense
      # as "fight" (boost, prevent, kill, stop, keep you from) and the

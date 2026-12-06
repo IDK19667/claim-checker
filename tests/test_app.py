@@ -18834,6 +18834,32 @@ t("Q19 FR2: the same guard still passes each row's plain claim",
   all(_c_sl._topic_plain(_c_sl.normalise(c_), _q19_rows[rid_]) for rid_, c_ in (
       ("ginger-nausea", "Ginger helps with nausea"), ("ozempic-alcohol", "Ozempic makes you stop drinking"),
       ("sauna-detox", "Saunas detox your body"), ("garlic-honey-flu", "Garlic and honey fight the flu"))))
+_q19_un = {"ginger-nausea": ("Ginger helps nausea after a stroke", "Ginger helps nausea from a concussion",
+                              "Ginger helps hangover nausea", "Ginger helps vertigo nausea", "Ginger helps period nausea",
+                              "Ginger helps nausea during radiotherapy", "Ginger helps nausea from IVF",
+                              "Ginger helps nausea in IBS", "Ginger helps nausea from Ozempic",
+                              "Ginger helps nausea from migraines", "Ginger helps nausea from gastroenteritis",
+                              "Ginger helps nausea from vaping", "Ginger helps nausea while travelling"),
+           "ozempic-alcohol": ("Ozempic stops you drinking soda", "Ozempic stops you drinking coffee",
+                               "Ozempic stops weight gain from drinking", "Ozempic treats alcoholic hepatitis",
+                               "Ozempic treats alcohol related pancreatitis", "Ozempic treats alcohol withdrawal",
+                               "Ozempic helps alcohol detox", "Ozempic cures alcoholic cirrhosis"),
+           "sauna-detox": ("Saunas detox your body after chemotherapy", "Saunas remove toxins after a night of drinking",
+                           "Saunas help you detox from a hangover", "Saunas flush out a cold",
+                           "Saunas flush out lactic acid", "Saunas detox the blood instead of dialysis",
+                           "Saunas detox you after cancer", "Saunas flush out the flu"),
+           "garlic-honey-flu": ("Garlic and honey cure stomach bugs", "Garlic and honey cure stomach flu",
+                                "Garlic and honey cure bird flu", "Garlic and honey cure cold sores",
+                                "Garlic and honey cure herpes virus", "Garlic and honey treat bed bugs",
+                                "Garlic and honey work like a flu shot", "Garlic and honey cure swine flu")}
+t("Q19 FR3: each row's own unless list catches its near misses (RV2 G1, O1, S1, H1), checked on the unless list "
+  "alone so the test bites even with the other checks in place",
+  all(_c_sl._row_unless(_q19_rows[rid_], _c_sl.normalise(c_)) for rid_, cs_ in _q19_un.items() for c_ in cs_)
+  and all(_c_sl.fixed_answer(c_, v_, "x", "y") is None for cs_ in _q19_un.values() for c_ in cs_ for v_ in _q19_labels),
+  [c_ for rid_, cs_ in _q19_un.items() for c_ in cs_ if not _c_sl._row_unless(_q19_rows[rid_], _c_sl.normalise(c_))])
+t("Q19 FR3: no unless list catches a claim on its row's should list from the reviewer (the drafts' lists still fire, above)",
+  not [c_ for rid_, v_ in _q19_rv.items() for c_ in v_["should"]
+       if _c_sl._row_unless(_q19_rows[rid_], _c_sl.normalise(c_))])
 t("no test opened a network connection or looked a host up", not NET_TRIES, NET_TRIES[:5])
 print(f"\n{sum(results)}/{len(results)} passed")
 sys.exit(0 if all(results) else 1)
