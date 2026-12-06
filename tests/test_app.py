@@ -19234,6 +19234,16 @@ t("Q20 1A F3: eyesight and vision claims (the WHO night blindness exception) and
       and all(_v_resp(c_, v_) == _v_without(c_, v_) for v_ in ("true", "complicated", "insufficient"))
       for c_, g_ in _v_f3.items())
   and _c_sl.stage_avoid("Vitamin A supplements are good while pregnant") is _v_stage)
+# ---- Q20 1A round 2, F5: "vitamine A day" is not vitamin A, as "vitamin A day" is not -----
+t("Q20 1A F5: \"vitamine A day\" and \"vitamine A week\" get no vitamin A line, as with \"vitamin A\"",
+  not {_c_sl.BY_ID["pregnancy-vitamin-a"]["line"], _c_sl.BY_ID["vitamin-a-limit"]["line"]}
+  & set(_c_sl.lines_for("Vitamine A day is good for pregnant women")
+        + _c_sl.lines_for("Vitamin A day is good for pregnant women")
+        + _c_sl.lines_for("Vitamine A week supplements in pregnancy")
+        + _c_sl.lines_for("Vitamine A month tablets every day"))
+  and _c_sl.stage_avoid("Vitamine A week supplements are good in pregnancy") is None
+  and _c_sl.lines_for("Vitamine A supplements are good in pregnancy")[:1] == [_c_sl.BY_ID["pregnancy-vitamin-a"]["line"]],
+  _c_sl.lines_for("Vitamine A day is good for pregnant women"))
 t("no test opened a network connection or looked a host up", not NET_TRIES, NET_TRIES[:5])
 print(f"\n{sum(results)}/{len(results)} passed")
 sys.exit(0 if all(results) else 1)

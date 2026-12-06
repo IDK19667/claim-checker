@@ -177,7 +177,7 @@ ASTHMA = _w(r"asthma\w*")
 ANTIBIOTIC = _w(r"antibiotics?", r"amoxicillin", r"penicillin", r"antibiotic course")
 IRON = _w(r"iron (?:tablets?|supplements?|supplementation|pills?|drops?|capsules?|syrups?)", r"ferrous \w+",
           r"tak(?:e|es|ing) iron(?! rich)(?! levels?)", r"oral iron")
-VITAMIN_A = _w(r"vitamin a(?! (?:day|week|month|night|morning|year))", r"vitamine a", r"retinol", r"cod liver oil",
+VITAMIN_A = _w(r"vitamin a(?! (?:day|week|month|night|morning|year))", r"vitamine a(?! (?:day|week|month|night|morning|year))", r"retinol", r"cod liver oil",
                r"fish liver oil", r"beta.carotene")
 VITAMIN_D = _w(r"vitamin d\d?", r"vit d", r"cholecalciferol", r"colecalciferol", r"vitamin d3")
 # Words that make a vitamin D claim one about taking it, not about lacking it.
@@ -1657,7 +1657,7 @@ _STAGE_SHAPES = [re.compile(x) for x in (
 # Vitamin A by the names the authority sentence uses, and the forms it is
 # taken in: a vitamin A claim with no supplement or taking word ("Vitamin A
 # is good in pregnancy", which can mean food) is not the sentence's claim.
-_VITA_SUBJECT = _w(r"vitamin a(?! (?:day|week|month|night|morning|year))", r"vitamine a", r"retinol",
+_VITA_SUBJECT = _w(r"vitamin a(?! (?:day|week|month|night|morning|year))", r"vitamine a(?! (?:day|week|month|night|morning|year))", r"retinol",
                    r"cod liver oil", r"fish liver oil")
 _VITA_FORM = _w(r"supplement\w*", r"sup+l[ei]?m[ae]nt\w*", r"pills?", r"tablets?", r"capsules?", r"gumm(?:y|ies)",
                 r"multivitamins?", r"take", r"takes", r"taking", r"cod liver oil", r"fish liver oil")
