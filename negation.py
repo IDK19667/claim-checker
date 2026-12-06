@@ -265,6 +265,11 @@ def surely_denies(claim) -> bool:
         return False
     text = _asked(claim)
     spans, _unclear = _spans(text)
+    # Nothing may follow the denied clause: a second clause after the denial
+    # ("Don't skip insulin, skip the doctor instead", "Do not stop taking
+    # statins; they cause dementia") can carry the claim's real point.
+    if len(spans) == 1 and _BREAK.search(text[spans[0][0]:].rstrip(" .!?")):
+        return False
     return len(spans) == 1 and spans[0][0] < _first_clause_end(text)
 
 

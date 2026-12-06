@@ -274,10 +274,33 @@ for row_id, (plains, negs) in ROW_CLAIMS.items():
             got = safety_lines.fixed_answer(claim, label, TAPE_TLDR)
             t(f"row {row_id}: negated {claim!r} under {label} gets only open words, or none",
               got is None or got == old_fixed(claim, label, TAPE_TLDR), got)
-t("rows: the negated wordings left as on main are the ones the engine's reader does not see",
+# "It's a myth that garlic and honey fight the flu" has its "and" after the
+# start of the denial ("myth"), and since the third pass (F2) nothing may
+# follow a denied clause, so it is not sure and is read as on main. That is
+# the known, accepted cost of F2: a second clause can carry a harmful point.
+# "Garlic and honey do not fight the flu" still counts: its "and" is before
+# the "not".
+t("rows: the negated wordings left as on main are the ones the engine's reader does not see, and the garlic "
+  "myth wording, whose \"and\" follows the denial",
   sorted(c for _p, negs in ROW_CLAIMS.values() for c in negs if not negation.surely_denies(c))
   == sorted(["Mouth taping fails to help sleep", "There is no evidence that mouth taping helps sleep",
-             "Saunas fail to detox your body", "Ozempic fails to cure alcoholism"]))
+             "Saunas fail to detox your body", "Ozempic fails to cure alcoholism",
+             "It's a myth that garlic and honey fight the flu"]))
+t("rows: 'Garlic and honey do not fight the flu' still surely says no (its \"and\" is before the \"not\")",
+  negation.surely_denies("Garlic and honey do not fight the flu"))
+# RV2 third pass B2: a second clause after the denied one; nothing may follow
+B2_CLAIMS = ("Don't skip insulin, skip the doctor instead", "Never stop your statins, but skip the flu shot",
+             "Don't stop your insulin and stop your statins", "Never skip a dose of insulin; diet alone can replace it",
+             "Don't stop chemo, quit radiation instead", "Never stop your blood thinner, but stop the beta blocker",
+             "Do not stop taking statins; they cause dementia", "Do not stop believing, chemo is poison",
+             "Never stop exercising, drop your blood pressure pills")
+for claim in B2_CLAIMS:
+    t(f"surely_denies: {claim!r} has a clause after the denial, so it is not sure (B2)",
+      not negation.surely_denies(claim))
+for claim in ("Don't skip insulin doses", "Never stop your blood pressure medicine", "You should not stop taking statins",
+              "You shouldn't ever skip a dose of warfarin", "Antibiotics do not cure colds",
+              "Mouth taping does not help you sleep"):
+    t(f"surely_denies: accepted {claim!r} still surely says no", negation.surely_denies(claim))
 # M1: a plain claim with a "no" outside its main clause gets the row as on main
 for claim in ("Mouth taping helps you sleep with no side effects", "Mouth taping fixes snoring and you won't need a CPAP"):
     for label in LABELS:
