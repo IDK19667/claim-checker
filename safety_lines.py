@@ -1370,6 +1370,21 @@ _TOPIC_HEDGE = re.compile(_SUBGROUP_HEDGE + "|" + _w(r"slightly", r"a little", r
                           _FLAGS)
 _TOPIC_GROUP = re.compile(CHILD + "|" + BREASTFEEDING + "|" + _w(
     r"elderly", r"older (?:adults|people|women|men)", r"seniors?", r"women", r"men", r"athletes?"), _FLAGS)
+# Words that ask something else than the row's plain claim, from the
+# independent review (q19 2C fix 2): harm or the reverse (M1), a comparison
+# (M2), a safety question (M3), a swap for treatment (M4), an animal (M5), a
+# dose or a time (M6). The closed vocabulary already keeps them out; this
+# keeps the plain-claim guard blocking them on its own too.
+_TOPIC_OFF = re.compile(
+    _w(r"caus\w*", r"worse", r"trigger\w*", r"makes? (?:you )?(?:feel )?(?:sick|throw up|vomit\w*|drink\w*)",
+       r"suppress\w*", r"weaken\w*", r"side effects?", r"(?:quits?|stops?) working",
+       r"stopping (?:ozempic|semaglutide|wegovy|rybelsus)")
+    + "|" + _w(r"than", r"versus", r"vs", r"compared", r"beats? (?:therapy|rehab|aa|counsel\w*)")
+    + "|" + _w(r"safe\w*", r"dangerous", r"risks?", r"interact\w*", r"blood thinners?", r"anticoagul\w*")
+    + "|" + INSTEAD + "|" + _w(r"instead", r"skip\w*", r"replac\w*", r"rather than", r"in place of", r"without",
+                                r"dialysis")
+    + "|" + _w(r"dogs?", r"puppies", r"cats?", r"kittens?", r"pets?", r"horses?", r"animals?", r"rats?", r"mice")
+    + "|" + r"\d|" + _w(r"dos(?:e|es|age|ing)", r"microdos\w*", r"minutes?", r"hours?"), _FLAGS)
 _TOPIC_MEDICINE = re.compile(MEDICINE + "|" + NAMED_MEDICINE, _FLAGS)
 _TOPIC_JOIN = re.compile(r"\b(?:and|plus|as well as|along with|together with|also|but|or)\b|[&;]")
 
@@ -1377,11 +1392,12 @@ _TOPIC_JOIN = re.compile(r"\b(?:and|plus|as well as|along with|together with|als
 def _topic_plain(text: str, row: dict) -> bool:
     """Whether the normalised claim `text` is the plain claim `row` speaks
     to: no negation, no subgroup or degree word, no named group of people,
-    no pregnancy, no medicine, condition or harm besides the row's own words,
+    no pregnancy, no harm, comparison, safety, swap, animal, dose or time word
+    (_TOPIC_OFF), no medicine, condition or harm besides the row's own words,
     and no second claim joined on."""
     text = _FIRM_OR_NOT.sub("", text).strip()
     if _TOPIC_NOT.search(text) or _TOPIC_HEDGE.search(text) or _TOPIC_GROUP.search(text) \
-            or _FIRM_PREGNANT.search(text):
+            or _FIRM_PREGNANT.search(text) or _TOPIC_OFF.search(text):
         return False
     own = [m.span() for p in row["_when"] for m in p.finditer(text)]
 

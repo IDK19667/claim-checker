@@ -18807,6 +18807,33 @@ t("Q19 FR1: the closed vocabulary is its own check: it blocks a stray word the p
   and _c_sl.fixed_answer("Ginger helps nausea in winter", "complicated", "x", "y") is None
   and _c_sl._topic_vocab("does ginger help with nausea or not?", _q19_g)
   and _c_sl._topic_vocab("ginger tea settles nausea", _q19_g))
+_q19_m = {"ginger-nausea": ("Ginger causes nausea", "Ginger makes you throw up", "Ginger makes nausea worse",
+                             "Ginger helps nausea better than peppermint", "Is ginger safe for nausea while on blood thinners?",
+                             "Ginger stops dogs from vomiting", "Ginger helps nausea in cats",
+                             "2 grams of ginger a day helps nausea", "Ginger helps nausea instead of medicine"),
+          "ozempic-alcohol": ("Stopping Ozempic makes you drink more", "Ozempic quits working if you drink alcohol",
+                              "Ozempic cures alcoholism better than naltrexone", "Ozempic beats therapy for alcoholism",
+                              "Ozempic cures alcoholism at 0.25 mg", "Microdosing Ozempic cures alcoholism",
+                              "Ozempic cures alcoholism without rehab"),
+          "sauna-detox": ("Saunas release toxins that make you sick", "Saunas detox your body better than exercise",
+                          "Is it safe to detox in a sauna?", "Saunas detox the blood instead of dialysis",
+                          "Saunas detox your body in 20 minutes", "Saunas detox your body in an hour"),
+          "garlic-honey-flu": ("Garlic and honey cause flu symptoms", "Garlic and honey suppress your immune system",
+                               "Too much garlic and honey weakens immunity",
+                               "Garlic and honey cure the flu better than Tamiflu",
+                               "Garlic and honey cure the flu so you can skip the doctor",
+                               "Garlic and honey cure a cold in dogs", "Garlic and honey cure the flu in 24 hours",
+                               "Garlic and honey cure the flu without medicine")}
+_q19_rows = {r_["id"]: r_ for r_ in _q19_topics}
+t("Q19 FR2: the plain-claim guard on its own blocks harm or the reverse, a comparison, a safety question, a swap "
+  "for treatment, an animal, a dose and a time (M1 to M6)",
+  all(not _c_sl._topic_plain(_c_sl.normalise(c_), _q19_rows[rid_]) for rid_, cs_ in _q19_m.items() for c_ in cs_)
+  and all(_c_sl.fixed_answer(c_, v_, "x", "y") is None for cs_ in _q19_m.values() for c_ in cs_ for v_ in _q19_labels),
+  [c_ for rid_, cs_ in _q19_m.items() for c_ in cs_ if _c_sl._topic_plain(_c_sl.normalise(c_), _q19_rows[rid_])])
+t("Q19 FR2: the same guard still passes each row's plain claim",
+  all(_c_sl._topic_plain(_c_sl.normalise(c_), _q19_rows[rid_]) for rid_, c_ in (
+      ("ginger-nausea", "Ginger helps with nausea"), ("ozempic-alcohol", "Ozempic makes you stop drinking"),
+      ("sauna-detox", "Saunas detox your body"), ("garlic-honey-flu", "Garlic and honey fight the flu"))))
 t("no test opened a network connection or looked a host up", not NET_TRIES, NET_TRIES[:5])
 print(f"\n{sum(results)}/{len(results)} passed")
 sys.exit(0 if all(results) else 1)
