@@ -1331,9 +1331,11 @@ FIXED_ANSWERS = [
      "also": [_w(r"raw", r"fresh", r"fermented", r"eating", r"plus", r"boosts?", r"prevents?", r"kills?",
                  r"stops?", r"keeps? (?:you )?from", r"(?<=immune )systems?"), r"\bin(?= hon(?:e)?y\b)"],
      "tldr": {
+         # No authority page on honey and the flu was read, so the words say
+         # that, not what the research shows (RV2 H2).
          "complicated": "Very little research has tested garlic against colds or flu, and the few small studies "
-                        "that suggest it may help have weaknesses; there is not enough good research to say honey "
-                        "helps fight the flu.",
+                        "that suggest it may help have weaknesses, and no health authority we checked has reviewed "
+                        "honey for the flu.",
          "insufficient": "There is not enough good research to say garlic and honey fight the flu: very little "
                          "research has tested garlic, and the few small studies have weaknesses.",
      },

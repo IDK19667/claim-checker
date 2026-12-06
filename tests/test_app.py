@@ -18903,6 +18903,14 @@ t("Q19 FR6: tirzepatide, liraglutide and \"GLP-1 drugs\" by any name get no row;
   and all(_q19_fires(c_) == "ozempic-alcohol" for c_ in (
       "Ozempic cures alcoholism", "Wegovy cures alcoholism", "Rybelsus cures alcoholism",
       "Semaglutide cures alcoholism")))
+t("Q19 FR7: the garlic words under a mixed label say no health authority we checked has reviewed honey for the "
+  "flu, claim nothing about honey research, keep the still open line, and pass the load check (RV2 H2)",
+  _q19_garlic["tldr"]["complicated"].endswith(
+      "have weaknesses, and no health authority we checked has reviewed honey for the flu.")
+  and "not enough good research to say honey" not in _q19_garlic["tldr"]["complicated"]
+  and _q19_garlic["still_open"] == ("Whether garlic, honey or the two together change how often people get flu or "
+                                    "how long it lasts still needs good trials.")
+  and _c_sl.row_problems(_q19_garlic) == [])
 t("no test opened a network connection or looked a host up", not NET_TRIES, NET_TRIES[:5])
 print(f"\n{sum(results)}/{len(results)} passed")
 sys.exit(0 if all(results) else 1)
