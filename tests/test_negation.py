@@ -203,6 +203,16 @@ t("row mouth-taping: 'Mouth taping does not help you sleep' no longer shows 'Stu
   old_fixed("Mouth taping does not help you sleep", "false", TAPE_TLDR) is not None
   and safety_lines.fixed_answer("Mouth taping does not help you sleep", "false", TAPE_TLDR) is None)
 
+# ---- a claim that denies a harm (evidence.denies_harm) ---------------------------
+import evidence  # noqa: E402
+
+for claim in ("Vaccines fail to cause autism", "Vaccines failed to cause autism in any trial",
+              "The MMR vaccine fails to cause autism"):
+    t(f"denies_harm: {claim!r} denies the harm", evidence.denies_harm(claim))
+for claim in ("Vaccines cause autism", "Vaccines don't work", "Vaccines fail to protect children",
+              "Sunscreen fails to prevent skin cancer", "Do vaccines cause autism?"):
+    t(f"denies_harm: {claim!r} does not deny a harm (as before)", not evidence.denies_harm(claim))
+
 if __name__ == "__main__":
     passed, total = sum(results), len(results)
     print(f"\n{passed}/{total} passed")

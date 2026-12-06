@@ -2298,11 +2298,12 @@ def protective_practice(claim: str) -> dict | None:
 # so "Vaccines don't work" and "You don't need sunscreen" stay claims
 # against the practice.
 _DENIES_HARM = re.compile(
-    # a negation, or "unlikely to", right before a cause word ("do not cause",
-    # "can't give", "never cause", "unlikely to cause")
+    # a negation, "unlikely to" or "fails to", right before a cause word ("do
+    # not cause", "can't give", "never cause", "unlikely to cause", "fail to
+    # cause")
     r"\b(?:(?:do(?:es)?|did|could|would|wo|ca|is|are|was|were)n[\u2019']?t|"
     r"(?:do(?:es)?|did|could|would|will|can|is|are|was|were)\s+not|cannot|never|not|"
-    r"(?:un|not )likely to)\s+"
+    r"(?:un|not )likely to|fail(?:s|ed)? to)\s+"
     r"(?:\w+\s+)?(?:cause[sd]?|causing|lead(?:s|ing)? to|led to|give[sn]?|gave|trigger(?:s|ed)?|"
     r"linked|connected|associated|tied|related|responsible|a cause)\b"
     r"|\bno\s+(?:\w+\s+)?(?:links?|connections?|associations?|relationship|evidence|proof)\b"
