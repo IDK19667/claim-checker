@@ -1,0 +1,157 @@
+"""
+Which way a claim points (negation.py), and every code step that writes or
+chooses words from the claim's own words, on claims that say no. No network,
+no key. Run:
+
+    .venv/bin/python tests/test_negation.py
+"""
+import os
+import pathlib
+import sys
+import tempfile
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+for k in ("ANTHROPIC_API_KEY", "GEMINI_API_KEY", "MISTRAL_API_KEY", "LLM_PROVIDER", "TURSO_DATABASE_URL",
+          "TURSO_AUTH_TOKEN", "CHECKED_LIBRARY"):
+    os.environ.pop(k, None)
+os.environ["TURSO_DATABASE_URL"] = ""
+os.environ["TURSO_AUTH_TOKEN"] = ""
+_tmp = tempfile.mkdtemp(prefix="negation-")
+os.environ["DB_PATH"] = os.path.join(_tmp, "t.db")
+
+import dotenv  # noqa: E402
+dotenv.load_dotenv = lambda *a, **k: None
+
+import negation  # noqa: E402
+from negation import NEGATED, PLAIN, UNCLEAR  # noqa: E402
+
+results = []
+
+
+def t(label, cond, extra=""):
+    results.append(bool(cond))
+    print(f"{'PASS' if cond else 'FAIL'} {label} {extra if not cond else ''}")
+
+
+# ---- the detector -------------------------------------------------------------
+DIRECTIONS = [
+    # plain
+    ("Saunas detox your body", PLAIN),
+    ("Garlic and honey fight the flu", PLAIN),
+    ("Stop taking statins", PLAIN),
+    ("Seed oils are unsafe", PLAIN),
+    # questions only ask: they point the way their words do
+    ("Do saunas detox your body?", PLAIN),
+    ("Is it true that saunas detox your body?", PLAIN),
+    ("Saunas detox your body or not", PLAIN),
+    ("True or false: saunas detox your body", PLAIN),
+    # the reported wordings and every cue in the brief
+    ("Saunas do not detox your body", NEGATED),
+    ("Garlic and honey do not fight the flu", NEGATED),
+    ("Saunas don't detox you", NEGATED),
+    ("Saunas don’t detox you", NEGATED),
+    ("Saunas dont detox you", NEGATED),
+    ("Saunas never detox your body", NEGATED),
+    ("Vitamin C cannot cure colds", NEGATED),
+    ("Ozempic won't cure alcoholism", NEGATED),
+    ("Mouth taping doesn't improve sleep", NEGATED),
+    ("Vaccines do not cause autism", NEGATED),
+    ("It's a myth that saunas detox you", NEGATED),
+    ("Saunas detoxing you is a myth", NEGATED),
+    ("The idea that vaccines cause autism is a myth", NEGATED),
+    ("It is false that saunas detox your body", NEGATED),
+    ("It's not true that saunas detox you", NEGATED),
+    ("Saunas fail to detox your body", NEGATED),
+    ("Vaccines fail to cause autism", NEGATED),
+    ("There is no evidence that saunas detox your body", NEGATED),
+    ("No evidence that saunas detox you", NEGATED),
+    ("Vitamin D has no effect on depression", NEGATED),
+    ("Organic food is no healthier than regular food", NEGATED),
+    ("Acupuncture is useless for back pain", NEGATED),
+    ("You should not stop taking statins", NEGATED),
+    ("Never stop your blood pressure medicine", NEGATED),
+    # double negatives and negated questions: unclear
+    ("It is not true that saunas don't detox you", UNCLEAR),
+    ("Saunas do not fail to detox you", UNCLEAR),
+    ("Don't saunas detox your body?", UNCLEAR),
+    ("Is it a myth that saunas detox you?", UNCLEAR),
+    # traps: a "not" or "no" that is not a denial of the claim
+    ("Not eating breakfast causes weight gain", PLAIN),
+    ("Non-stick pans cause cancer", PLAIN),
+    ("People who don't sleep gain weight", PLAIN),
+    ("Coffee is not only safe but also healthy", PLAIN),
+    ("Drink no more than 400mg of caffeine a day", PLAIN),
+    # a subject that is itself a "no": code cannot say which plain claim it denies
+    ("No amount of alcohol is safe in pregnancy", UNCLEAR),
+    ("Nothing cures a cold faster than rest", UNCLEAR),
+    ("Not all fats are bad", UNCLEAR),
+    # half denials
+    ("Cracking knuckles rarely causes arthritis", UNCLEAR),
+    # nothing to read
+    ("", UNCLEAR),
+    ("   ?", UNCLEAR),
+]
+for claim, want in DIRECTIONS:
+    got = negation.claim_direction(claim)
+    t(f"direction: {claim!r} is {want}", got == want, f"got {got}")
+
+t("is_plain and is_negated follow claim_direction",
+  negation.is_plain("Saunas detox your body") and not negation.is_plain("Saunas do not detox your body")
+  and negation.is_negated("Saunas do not detox your body") and not negation.is_negated("Nothing cures a cold faster than rest")
+  and not negation.is_plain("Nothing cures a cold faster than rest"))
+t("None and non-strings do not crash", negation.claim_direction(None) == UNCLEAR and negation.claim_direction(12) == PLAIN)
+
+# ---- the agreement check ------------------------------------------------------
+AGREE = [
+    # (label, claim, shown answer, expected)
+    ("true", "Saunas detox your body", "Saunas do detox your body.", "agrees"),
+    ("false", "Saunas detox your body", "Saunas do not detox your body.", "agrees"),
+    ("false", "Saunas detox your body", "Saunas do detox your body.", "contradicts"),
+    ("true", "Saunas detox your body", "Saunas do not detox your body.", "contradicts"),
+    # on a claim that says no, yes and no swap places
+    ("false", "Saunas do not detox your body", "Saunas do detox your body.", "agrees"),
+    ("true", "Saunas do not detox your body", "Saunas do not detox your body.", "agrees"),
+    ("false", "Mouth taping does not help you sleep", "Mouth taping does not help you sleep.", "contradicts"),
+    # a hedge agrees with every label
+    ("false", "Saunas detox your body", "Saunas may help some people relax.", "agrees"),
+    # saying less than the label is weaker, never a contradiction
+    ("false", "Saunas detox your body", "No studies have tested whether saunas detox your body.", "weaker"),
+    ("insufficient", "Saunas detox your body", "No studies have tested whether saunas detox your body.", "agrees"),
+    # a plain yes or no under a hedged label is surer than the label
+    ("insufficient", "Saunas detox your body", "Saunas do detox your body.", "surer"),
+    ("complicated", "Saunas detox your body", "Saunas do not detox your body.", "surer"),
+    # code cannot tell which way an unclear claim points, so it cannot say
+    ("false", "Nothing cures a cold faster than rest", "Something cures a cold faster than rest.", "unknown"),
+    # nothing to read
+    ("false", "Saunas detox your body", "", "unknown"),
+    ("maybe", "Saunas detox your body", "Saunas do detox your body.", "unknown"),
+]
+for label, claim, text, want in AGREE:
+    got = negation.agreement(label, claim, text)
+    t(f"agreement: {label} on {claim!r} with {text!r} is {want}", got == want, f"got {got}")
+t("contradicts() is agreement == contradicts",
+  negation.contradicts("false", "Saunas detox your body", "Saunas do detox your body.")
+  and not negation.contradicts("false", "Saunas do not detox your body", "Saunas do detox your body."))
+
+# reads_opposite: the double negative the owner saw, reported only
+t("reads_opposite: the reported sauna answer", negation.reads_opposite(
+    "false", "Saunas do not detox your body", "Studies show saunas do help remove some toxins from your body."))
+t("reads_opposite: the reported garlic answer", negation.reads_opposite(
+    "false", "Garlic and honey do not fight the flu",
+    "Garlic and honey do fight the flu and cold symptoms, contrary to the claim."))
+t("reads_opposite: not on the plain claim, not on other labels, not on a no", not any([
+    negation.reads_opposite("false", "Saunas detox your body", "Saunas do detox your body."),
+    negation.reads_opposite("true", "Saunas do not detox your body", "Saunas do detox your body."),
+    negation.reads_opposite("false", "Saunas do not detox your body", "Saunas do not detox your body."),
+    negation.reads_opposite("false", "Saunas do not detox your body", ""),
+    negation.reads_opposite("false", "Saunas do not detox your body",
+                            "No studies have tested whether saunas detox your body."),
+    negation.reads_opposite("false", "Saunas do not detox your body", "Coffee is a popular drink."),
+    negation.reads_opposite("false", "Nothing cures a cold faster than rest", "Something cures a cold faster than rest."),
+]))
+
+if __name__ == "__main__":
+    passed, total = sum(results), len(results)
+    print(f"\n{passed}/{total} passed")
+    sys.exit(0 if passed == total else 1)
