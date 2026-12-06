@@ -10976,7 +10976,7 @@ _shell3_set = set(re.findall(r'"([^"]+)"', _shell3))
 t("the service worker's SHELL is what the home page needs to paint offline (the page, its stylesheet, its two scripts, "
   "its four faces) and nothing else: other pages, style.css, icons and the 3D files are kept when first used",
   _shell3_set == _paint3 and len(_paint3) == 8 and "three-r128" not in _shell3 and "wood" not in _shell3
-  and 'const CACHE = "evident-v142";' in _sw3, (sorted(_shell3_set ^ _paint3)))
+  and 'const CACHE = "evident-v143";' in _sw3, (sorted(_shell3_set ^ _paint3)))
 t("the service worker gives the home page a 2.5 s time limit when a copy is kept, and a first visit waits for the network",
   "const SHELL_WAIT_MS = 2500;" in _sw3 and "if (!kept) return net" in _sw3 and "event.waitUntil(net" in _sw3
   and 'cache.put("/", res.clone())' in _sw3)
@@ -16753,11 +16753,11 @@ def _q12_save(claim, at=None):
 
 
 t("Q12: the curated list is the owner's 44 claims in the owner's wording (51 less elderberry and olive oil shots, LT, less the five of CR), less saunas and ginger (CR), then the site's first examples that are left (CR took vaccines and Ozempic)",
-  len(_dsp.CURATED_CLAIMS) == 47 and len(set(_dsp.CURATED_CLAIMS)) == 47
-  and _dsp.CURATED_CLAIMS[0] == "Magnesium helps you sleep" and _dsp.CURATED_CLAIMS[41] == "Liquid chlorophyll clears your skin"
+  len(_dsp.CURATED_CLAIMS) == 46 and len(set(_dsp.CURATED_CLAIMS)) == 46
+  and _dsp.CURATED_CLAIMS[0] == "Magnesium helps you sleep" and _dsp.CURATED_CLAIMS[40] == "Liquid chlorophyll clears your skin"
   and "Grounding (walking barefoot) reduces inflammation" in _dsp.CURATED_CLAIMS
   and "Walking 10,000 steps a day is necessary for health" in _dsp.CURATED_CLAIMS
-  and _dsp.CURATED_CLAIMS[42:] == ("Apple cider vinegar cures diabetes", "Cracking your knuckles causes arthritis",
+  and _dsp.CURATED_CLAIMS[41:] == ("Apple cider vinegar cures diabetes", "Cracking your knuckles causes arthritis",
                                    "Intermittent fasting improves brain function", "Detox teas flush toxins out of your body",
                                    "5G weakens your immune system"))
 t("Q12: no curated claim looks personal", not any(_dsp.looks_personal(x) for x in _dsp.CURATED_CLAIMS))
@@ -16833,7 +16833,7 @@ t("Q12 chips: with no saved curated answer left to offer, curated claims in list
 _q12_js = (ROOT / "static" / "app.js").read_text()
 t("Q12 chips: app.js keeps chips the server sent and falls back to EXAMPLES only when there are none",
   'if (!$("chips").querySelector(".chip")) $("chips").innerHTML = EXAMPLES.slice(0, 3)' in _q12_js)
-t("Q12: the service worker cache was raised for the changed shell", 'const CACHE = "evident-v142";' in (ROOT / "static" / "sw.js").read_text())
+t("Q12: the service worker cache was raised for the changed shell", 'const CACHE = "evident-v143";' in (ROOT / "static" / "sw.js").read_text())
 # Round 2: the sitemap names a curated claim in the list's own wording, once, even when the save was a variant.
 _q12_var = "melatonin   HELPS you fall asleep."
 with db.get_conn() as _q12c:
@@ -16959,6 +16959,36 @@ for _cr_x in _cr_off:
     _cr_r = P(_cr_x, ip="17.0.0.9")
     t(f"CR: {_cr_x!r} is still checkable through /api/check", _cr_r.status_code == 200 and (_cr_r.get_json() or {}).get("verdict"), _cr_r.status_code)
 # ===== END CR =====
+
+# ===== Q20-4L: "Magnesium glycinate reduces anxiety" is off every list, still checkable when typed =====
+_ml_claim = "Magnesium glycinate reduces anxiety"
+_ml_reword = "Does magnesium glycinate reduce anxiety"
+_q12_save(_ml_claim, at="2026-11-30T00:00:00+00:00")
+appmod._sitemap_memo["stamp"] = None
+appmod._home_lists.clear()
+_ml_sm = urllib.parse.unquote(c.get("/sitemap.xml").get_data(as_text=True))
+_ml_home = c.get("/").get_data(as_text=True)
+_ml_js = (ROOT / "static" / "app.js").read_text()
+t("Q20-4L: the claim is in HIDDEN_CLAIMS, not curated, not indexable",
+  _ml_claim in _dsp.HIDDEN_CLAIMS and _ml_claim not in _dsp.CURATED_CLAIMS
+  and not _dsp.is_curated_claim(_ml_claim) and not _dsp.indexable_claim(_ml_claim))
+t("Q20-4L: it is not in the sitemap, the home page HTML or EXAMPLES in app.js",
+  "agnesium glycinate" not in _ml_sm and "agnesium glycinate" not in _ml_home and "agnesium glycinate" not in _ml_js)
+_ml_pub = appmod._public_claims([{"claim_text": _ml_claim}, {"claim_text": "Magnesium helps you sleep"}], 20)
+t("Q20-4L: the public-list screen drops it", [r["claim_text"] for r in _ml_pub] == ["Magnesium helps you sleep"], _ml_pub)
+_ml_sg = [x["claim_text"] for x in c.get("/api/suggest", query_string={"q": "Magnesium glycin"}).get_json()["suggestions"]]
+t("Q20-4L: type-ahead and trending do not offer it", _ml_claim not in _ml_sg and _ml_claim not in json.dumps(c.get("/api/trending").get_json()), _ml_sg)
+_ml_pg = c.get("/", query_string={"q": _ml_claim}).get_data(as_text=True)
+t("Q20-4L: its page still opens by link, noindex", 'id="server-result"' in _ml_pg and '<meta name="robots" content="noindex" />' in _ml_pg and 'content="index, follow' not in _ml_pg)
+db.put_cached_verdict(_ml_claim, "ml AND test", "complicated", "Trials are mixed (Study 1).", ["MLS1"],
+                      [dict(_q12_gs, pmid="MLS1", title=_ml_claim, abstract=_ml_claim)],
+                      tldr="Studies are mixed.", still_open="Doses vary.", method_stamp=verdict.METHOD_STAMP)
+fg.models.script = [Resp("magnesium glycinate AND anxiety"), Resp(VJ("complicated", [1]))]
+for _ml_i, _ml_x in enumerate((_ml_claim, _ml_reword)):
+    _ml_r = P(_ml_x, ip=f"20.0.0.{_ml_i + 1}")
+    _ml_j = _ml_r.get_json() or {}
+    t(f"Q20-4L: {_ml_x!r} typed still runs through /api/check with a normal answer", _ml_r.status_code == 200 and _ml_j.get("verdict"), (_ml_r.status_code, _ml_j))
+# ===== END Q20-4L =====
 
 # Latest checks fills "as before" only when fewer than n curated answers are saved: then a non-curated whole answer may appear.
 _lt_nc = len(appmod._curated_saved())
@@ -17306,7 +17336,7 @@ for _q14_x in _q14_off + (_q14_alt,):
     for _q14_ip in ("14.0.0.1", "14.0.0.2", "14.0.0.3"):
         P(_q14_x, ip=_q14_ip)
 t("Q14-HIDE: the list starts with the two claims as the owner wrote them (CR appended five more after them)",
-  tuple(_dsp.HIDDEN_CLAIMS[:2]) == _q14_off and len(_dsp.HIDDEN_CLAIMS) == 11)
+  tuple(_dsp.HIDDEN_CLAIMS[:2]) == _q14_off and len(_dsp.HIDDEN_CLAIMS) == 12)
 _q14_tr = [x["claim"] for x in c.get("/api/trending").get_json()]
 t("Q14-HIDE: neither claim is in trending although each was checked three times, a differently worded one is",
   not any(x in _q14_tr for x in _q14_off) and _q14_alt in _q14_tr, _q14_tr)

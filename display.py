@@ -821,7 +821,6 @@ CURATED_CLAIMS = (
     "The carnivore diet is healthy",
     "Castor oil in your belly button reduces bloating",
     "Red light therapy reduces wrinkles",
-    "Magnesium glycinate reduces anxiety",
     "Chicken soup helps you get over a cold",
     "Coffee dehydrates you",
     "Lemon water detoxes your body",
@@ -868,6 +867,7 @@ HIDDEN_CLAIMS = (
     "Ginger helps with nausea",
     "Vaccines cause autism",
     "Ozempic cures alcoholism",
+    "Magnesium glycinate reduces anxiety",
 )
 
 
