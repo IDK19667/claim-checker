@@ -1269,6 +1269,33 @@ FIXED_ANSWERS = [
              "students running or sitting in a sauna).",
      "quote": "There have been only a small number of studies on \u201cdetoxification\u201d programs in people.",
      "checked": "2026-12-05"},
+    # Garlic and honey against the flu. NCCIH: very little research on garlic
+    # for colds and flu, two small weak studies; Cochrane: insufficient trial
+    # evidence. No authority page on honey and flu was read, so the words
+    # claim nothing about the studies a check happens to show. Babies,
+    # vaccines and covid are left to the engine (and the honey line).
+    {"id": "garlic-honey-flu", "kind": "topic",
+     "when": [_w(r"garlic\w*"), _w(r"hon(?:e)?y"),
+              _w(r"flu", r"influenza", r"colds?", r"immun\w*", r"virus\w*", r"viral", r"getting sick", r"bugs?")],
+     "unless": [_w(r"not", r"no", r"never", r"\w+n't", r"cannot", r"myths?"), CHILD,
+                _w(r"vaccin\w*", r"instead", r"covid\w*", r"coronavirus")],
+     "tldr": {
+         "complicated": "Very little research has tested garlic against colds or flu, and the few small studies "
+                        "that suggest it may help have weaknesses; there is not enough good research to say honey "
+                        "helps fight the flu.",
+         "insufficient": "There is not enough good research to say garlic and honey fight the flu: very little "
+                         "research has tested garlic, and the few small studies have weaknesses.",
+     },
+     "still_open": "Whether garlic, honey or the two together change how often people get flu or how long it lasts "
+                   "still needs good trials.",
+     "pmid": "22280901",
+     "url": "https://www.nccih.nih.gov/health/garlic",
+     "page": "NCCIH (US National Center for Complementary and Integrative Health), Garlic, last updated February "
+             "2025; also Cochrane, Garlic for the common cold (CD006206). The words rest on PMID 22280901 (2012, a "
+             "randomised trial of aged garlic extract and colds and flu).",
+     "quote": "A 2022 review identified only two studies that suggest a possible benefit, and both studies included "
+              "only small numbers of people and had weaknesses in the research.",
+     "checked": "2026-12-05"},
 ]
 for _r in FIXED_ANSWERS:
     _r["_when"] = [re.compile(p) for p in _r["when"]]

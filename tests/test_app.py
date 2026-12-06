@@ -18651,7 +18651,27 @@ t("Q19 2C5 saunas: every label's words say there is not enough good research to 
 t("Q19 2C5 saunas: the source line says plainly that NCCIH lists sauna use and does not test saunas",
   "lists using a sauna among the approaches detox programs use" in _q19_sauna["page"]
   and "it does not test saunas" in _q19_sauna["page"])
-# _Q19_ROWS_HERE
+_q19_check_row(
+    "Q19 2C6 garlic and honey", "garlic-honey-flu",
+    ("Garlic and honey fights the flu", "Garlic and honey fight the flu", "Does garlic and honey fight the flu?",
+     "Honey and garlic cure the flu", "Garlic with honey boosts your immune system", "Raw garlic and honey prevent colds",
+     "Garlic and hony fights flu", "Fermented garlic honey fights viruses", "Garlic and honey stop you getting sick"),
+    ("Garlic fights the flu", "Honey soothes a cough", "Garlic and honey for babies with a cold",
+     "Garlic and honey instead of the flu vaccine", "Garlic and honey lower blood pressure",
+     "Garlic and honey do not fight the flu", "Garlic and honey cure covid", "Elderberry fights the flu"),
+    "Garlic and honey fights the flu", "complicated",
+    "Garlic may reduce cold and flu symptoms, but honey is mostly tested alongside other ingredients.",
+    "No human studies test garlic combined with honey specifically to fight the flu.",
+    "A 2022 review identified only two studies that suggest a possible benefit, and both studies included only small "
+    "numbers of people and had weaknesses in the research.",
+    "22280901")
+_q19_garlic = next(r_ for r_ in _c_sl.FIXED_ANSWERS if r_["id"] == "garlic-honey-flu")
+t("Q19 2C6 garlic and honey: the words say nothing about which studies a check shows",
+  not any("studies here" in x_ for x_ in list(_q19_garlic["tldr"].values()) + [_q19_garlic["still_open"]]))
+t("Q19 2C6 garlic and honey: a claim about colds still gets the NHS honey line after the row's words",
+  appmod._check_response("Raw garlic and honey prevent colds", "q", "complicated", "Garlic may help.", "x [1].",
+                         ["91"], [dict(x_) for x_ in _q19_st], "u", still_open="y")["tldr"]
+  == _q19_garlic["tldr"]["complicated"] + " " + _c_sl.safety("Raw garlic and honey prevent colds")[0]["shown"])
 t("no test opened a network connection or looked a host up", not NET_TRIES, NET_TRIES[:5])
 print(f"\n{sum(results)}/{len(results)} passed")
 sys.exit(0 if all(results) else 1)
