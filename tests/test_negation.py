@@ -257,6 +257,53 @@ t("guidance_may_rate: the pregnancy and child exception is unchanged",
   and verdict.guidance_may_rate("No amount of alcohol is safe in pregnancy", "true")
   and not verdict.guidance_may_rate("Melatonin is safe for children", "true"))
 
+_real_view = verdict.guideline_view
+
+
+def guided(claim, verdict_value, view, cited=True):
+    """_follow_guidelines with a faked guidance answer."""
+    verdict.guideline_view = lambda c: dict(view, bodies=["WHO"])
+    try:
+        result = {"verdict": verdict_value, "tldr": "The engine's own answer.", "explanation": "Explained (Study 1).",
+                  "cited_studies": ["N1"] if cited else [], "still_open": "Whether larger trials agree."}
+        return verdict._follow_guidelines(result, [dict(STUDY)], claim)
+    finally:
+        verdict.guideline_view = _real_view
+
+
+ENGINE = "The engine's own answer."
+# a misread: the guidance answered the plain claim, its sentence says no, and its position "rejects"
+for claim, says in (("Vitamin C does not cure colds", "vitamin C is no cure for colds."),
+                    ("Vitamin C does not cure colds", "no vitamin cures the common cold."),
+                    ("Vitamin C does not cure colds", "vitamin C may shorten colds a little but does not cure them."),
+                    ("Garlic and honey do not fight the flu", "garlic and honey do not prevent or treat the flu."),
+                    ("Garlic and honey do not fight the flu", "there is no proof garlic or honey fights the flu.")):
+    for start in ("complicated", "true"):
+        out = guided(claim, start, {"verdict": "false", "says": says})
+        t(f"guidance: a misread 'rejects' on {claim!r} ({says!r}) does not move {start}",
+          out["verdict"] == start and out["tldr"] == ENGINE, (out["verdict"], out["tldr"]))
+# guidance that plainly points the claim's way still moves the stamp
+out = guided("Garlic and honey do not fight the flu", "complicated",
+             {"verdict": "true", "says": "garlic and honey do not prevent or treat the flu."})
+t("guidance: a 'supports' that denies, on a claim that denies, moves the stamp to true",
+  out["verdict"] == "true" and out["tldr"].startswith(verdict.GUIDELINE_LEAD), (out["verdict"], out["tldr"]))
+out = guided("Antibiotics do not cure colds", "complicated",
+             {"verdict": "false", "says": "antibiotics cure colds caused by bacteria."})
+t("guidance: a 'rejects' with no denial in it, on a claim that denies, moves the stamp to false",
+  out["verdict"] == "false", (out["verdict"], out["tldr"]))
+# an unclear claim: guidance never moves the stamp
+out = guided("Nothing cures a cold faster than rest", "complicated",
+             {"verdict": "true", "says": "rest and fluids are the main care for a cold."})
+t("guidance: on a claim code cannot read, the stamp and the answer stay", out["verdict"] == "complicated"
+  and out["tldr"] == ENGINE, out)
+# the plain claim behaves exactly as before
+for claim, start, view, want in (
+        ("Vitamin C cures colds", "complicated", {"verdict": "false", "says": "vitamin C does not cure colds."}, "false"),
+        ("Garlic and honey fight the flu", "true", {"verdict": "false", "says": "garlic and honey do not prevent or treat the flu."}, "false"),
+        ("Vitamin C cures colds", "complicated", {"verdict": "false", "says": "vitamin C cures colds."}, "complicated")):
+    out = guided(claim, start, view)
+    t(f"guidance: plain {claim!r} with {view['says']!r} is {want}, as before", out["verdict"] == want, out)
+
 if __name__ == "__main__":
     passed, total = sum(results), len(results)
     print(f"\n{passed}/{total} passed")

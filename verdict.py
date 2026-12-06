@@ -1549,6 +1549,10 @@ def _follow_guidelines(result: dict, studies: list[dict], claim: str, ahead=None
         _guide_log.warning("a guideline answer argued with itself, so it was not used: %r (%s)",
                            line, view["verdict"])
         return result
+    if not _guidance_points(view, claim):
+        _guide_log.warning("a guideline answer on a claim that says no did not plainly point its way, so it "
+                           "was not used: %r (%s)", line, view["verdict"])
+        return result
     kind = forgoes_treatment(claim)
     group = vulnerable_group(claim)
     group_doctor = PREGNANCY_DOCTOR if group == "pregnancy" else CHILD_DOCTOR
@@ -1575,6 +1579,24 @@ def _follow_guidelines(result: dict, studies: list[dict], claim: str, ahead=None
                        view["verdict"], line, tldr)
     return _restamp(result, view["verdict"], line, group_doctor if group else "", claim,
                     keep_still=True)
+
+
+def _guidance_points(view: dict, claim: str) -> bool:
+    """Whether a guidance position may move the stamp on this claim's
+    wording. On a plain claim, always (the self-check above has run). On a
+    claim that says no, the guidance sentence must point the same way as its
+    position, in words code reads for sure: a "false" (the claim's no is
+    wrong) needs a sentence with no denial in it, a "true" needs one that
+    denies. "Vitamin C does not cure colds" with "rejects" and "vitamin C is
+    no cure for colds" is a misread, and the stamp stays. On a claim code
+    cannot read the direction of, guidance never moves the stamp."""
+    direction = negation.claim_direction(claim)
+    if direction == negation.PLAIN:
+        return True
+    if direction == negation.UNCLEAR:
+        return False
+    said = negation.claim_direction(view.get("says") or "")
+    return said == (negation.PLAIN if view.get("verdict") == "false" else negation.NEGATED)
 
 
 def _restamp(result: dict, stamp: str, line: str, doctor: str, claim: str,
