@@ -719,6 +719,107 @@ import inspect  # noqa: E402
 t("the two time limits are named constants near the top of the module, in seconds",
   inspect.getsource(hs).index("CALL_SECONDS = 12") < inspect.getsource(hs).index("def enabled"))
 
+# ---- merged with the checked library: the lock comes before any search ---------------------------
+import copy  # noqa: E402
+import library  # noqa: E402
+
+LOCK_CLAIM = "Magnesium helps you sleep"
+LOCK_WORDING = "Does magnesium help you sleep"
+
+
+def _lib_entry():
+    st = [{"pmid": f"P{i}", "title": f"T{i}", "abstract": "magnesium sleep", "journal": "J", "year": "2020",
+           "publication_types": ["Randomized Controlled Trial"], "authors": ["A B"], "data_banks": None,
+           "url": f"u{i}"} for i in (1, 2)]
+    return {"claim": LOCK_CLAIM, "authority_name": "Fixture Health Institute",
+            "authority_url": "https://example.org/fixture", "authority_sentence": "Fixture sentence about the claim.",
+            "read_on": "2026-11-12", "checked_by": "the site owner",
+            "plain_answer": "Fixture plain answer: small studies point both ways.",
+            "locked": {"search_query": "magnesium AND sleep", "verdict": "complicated",
+                       "tldr": "Fixture short answer: the studies are small and mixed.",
+                       "explanation": "Fixture explanation of the two small trials.",
+                       "still_open": "Fixture still open: long term effects.", "breakdown": None,
+                       "cited_studies": ["P1"], "studies": copy.deepcopy(st),
+                       "cached_at": "2026-11-12T10:00:00+00:00"}}
+
+
+_lib_dir = tempfile.mkdtemp()
+_lib_path = os.path.join(_lib_dir, "lib.json")
+with open(_lib_path, "w") as _f:
+    json.dump([_lib_entry()], _f)
+_real_lib_path = library.PATH
+_real_find_equivalent = db.find_equivalent
+_extract_calls = []
+_pm_calls = []
+
+
+def _count_extract(claim):
+    _extract_calls.append(claim)
+    return ENGINE_QUERY, "", claim
+
+
+def _count_search(q, n=8):
+    _pm_calls.append(q)
+    return fake_search_pubmed(q, n)
+
+
+def combo(lib_on, haiku_on, claim, script=()):
+    reset(script, env_on=haiku_on)
+    _extract_calls.clear(); _pm_calls.clear()
+    library.PATH = _lib_path
+    if lib_on:
+        os.environ["CHECKED_LIBRARY"] = "1"
+    else:
+        os.environ.pop("CHECKED_LIBRARY", None)
+    verdict.extract_search_terms = _count_extract
+    pubmed.search_pubmed = _count_search
+    db.find_equivalent = lambda cl: LOCK_CLAIM if cl == LOCK_WORDING else None
+    try:
+        r, _ = check(claim)
+    finally:
+        library.PATH = _real_lib_path
+        os.environ.pop("CHECKED_LIBRARY", None)
+        db.find_equivalent = _real_find_equivalent
+        verdict.extract_search_terms = lambda claim: (ENGINE_QUERY, "", claim)
+        pubmed.search_pubmed = fake_search_pubmed
+    return r
+
+
+for label, claim in (("a locked claim", LOCK_CLAIM), ("a wording the engine resolves to it", LOCK_WORDING)):
+    r = combo(True, True, claim, [queries_msg("a"), choose_msg(1)])
+    PUBMED["a"] = [1, 2, 3]
+    body = r.get_data(as_text=True)
+    t(f"both on, {label}: served from the library, no Haiku call, no client made, no PubMed call, no reading call, no extraction, no spend",
+      r.status_code == 200 and "Fixture short answer" in body and not FAKE.calls and not MADE and not _pm_calls
+      and not SEEN and not ENGINE_CALLS and not _extract_calls and total_micro() == 0,
+      (r.status_code, FAKE.calls, MADE, _pm_calls, SEEN, ENGINE_CALLS, _extract_calls, total_micro()))
+
+reset([queries_msg("a"), choose_msg(2, 1)])
+PUBMED["a"] = [1, 2, 3]
+_extract_calls.clear(); _pm_calls.clear()
+library.PATH = _lib_path
+os.environ["CHECKED_LIBRARY"] = "1"
+pubmed.search_pubmed = _count_search
+r, _ = check("An unlocked claim about zinc and colds")
+library.PATH = _real_lib_path
+os.environ.pop("CHECKED_LIBRARY", None)
+pubmed.search_pubmed = fake_search_pubmed
+t("both on, an unlocked claim still uses Haiku search (two Haiku calls, PubMed searched, studies are Haiku's choice, spend counted)",
+  r.status_code == 200 and len(FAKE.calls) == 2 and _pm_calls and not ENGINE_CALLS
+  and SEEN and SEEN[0]["studies"] == ["2", "1"] and total_micro() > 0, (FAKE.calls and len(FAKE.calls), _pm_calls, SEEN))
+
+# both off: the merged path is main's path (engine search, no Haiku, no library)
+reset(env_on=False)
+_extract_calls.clear()
+library.PATH = _lib_path
+os.environ.pop("CHECKED_LIBRARY", None)
+r, _ = check(LOCK_CLAIM)
+library.PATH = _real_lib_path
+j = r.get_json()
+t("both off: even a claim in the library file takes the engine's own search and is not locked",
+  r.status_code == 200 and len(ENGINE_CALLS) == 1 and not FAKE.calls and not MADE and "Fixture" not in r.get_data(as_text=True)
+  and [s["pmid"] for s in j["studies"]] == ["900", "901", "902"] and total_micro() == 0, (ENGINE_CALLS, j.get("tldr")))
+
 t("no test opened a network connection", not NET_TRIES, NET_TRIES[:5])
 print(f"\n{sum(results)}/{len(results)} passed")
 sys.exit(0 if all(results) else 1)
