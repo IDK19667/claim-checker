@@ -407,7 +407,7 @@ VOLATILE = {"share_url"}
 def fixture_entry(name, claim, **over):
     html = (FIX / name).read_text()
     draft = {"claim": claim, "authority_name": "Fixture Health Institute", "authority_url": "https://example.org/fixture",
-             "authority_sentence": "Fixture sentence.", "read_on": "2026-12-05", "plain_answer": "Fixture plain answer here."}
+             "authority_sentence": "Fixture sentence.", "read_on": "2026-11-30", "plain_answer": "Fixture plain answer here."}
     draft.update(over)
     e, why = snap.entry_from_page(draft, html, "saved page (fixture)")
     return html, e, why
@@ -675,6 +675,19 @@ t("F2: the template writes no such note itself (the script is the only source)",
 # F8: renderResult hands the result's checked block to showChecked, and clears it when there is none
 t("F8: renderResult calls showChecked with the checked block", _f2_b.get("calls") == [_f2_locked["checked"]], _f2_b)
 t("F8: renderResult calls showChecked with nothing for an ordinary result", _f2_a.get("calls") == [None], _f2_a)
+
+# ---- F3: the authority link's tap area ----------------------------------------------------------------------
+_css = (ROOT / "static" / "desk.css").read_text()
+_m = re.search(r"\.checked-line a \{([^}]*)\}", _css)
+_decl = dict((a.strip(), b.strip()) for a, b in (x.split(":", 1) for x in (_m.group(1).split(";") if _m else []) if ":" in x))
+_pad = re.findall(r"(\d+)px", _decl.get("padding", ""))
+_mar = re.findall(r"-(\d+)px", _decl.get("margin", ""))
+t("F3: the authority link has padding of at least 12px above and below and 9px each side",
+  len(_pad) == 2 and int(_pad[0]) >= 12 and int(_pad[1]) >= 9, _decl)
+t("F3: a matching negative margin gives the padding back (no layout shift)", _pad == _mar and "inline-block" in _decl.get("display", ""), _decl)
+t("F3: the rule adds no colour", all(k not in _decl for k in ("background", "border", "box-shadow", "outline"))
+  and _decl.get("color") == "inherit")
+t("F3: the 15px line with 24px of padding clears 44px (21.75 + 24 = 45.75)", 15 * 1.45 + 2 * int(_pad[0]) >= 44 if _pad else False)
 
 passed, total = sum(results), len(results)
 print(f"\n{passed}/{total} passed")
