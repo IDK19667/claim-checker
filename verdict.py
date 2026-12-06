@@ -34,6 +34,7 @@ from concurrent.futures import ThreadPoolExecutor, TimeoutError as _FutureTimeou
 
 import breakdown
 import evidence
+import negation
 import pubmed
 
 # "insufficient" is "Not enough evidence": nothing found tests the claim.
@@ -1458,7 +1459,10 @@ def guidance_may_rate(claim: str, stamp: str) -> bool:
     or a child, never "safe", which still needs a study. Used by
     follow_guidelines on a fresh check and by app._check_response on a saved
     one, so the two paths cannot drift. Applies even with nothing cited."""
-    if forgoes_treatment(claim) and stamp == "false":
+    # The forgo and cure words are read without their direction ("You
+    # should not stop taking statins" reads as a claim to stop), so the
+    # exception holds only for a claim that plainly says what it says.
+    if forgoes_treatment(claim) and stamp == "false" and negation.is_plain(claim):
         return True
     return bool(vulnerable_group(claim)) and not (says_safe(claim) and stamp == "true")
 

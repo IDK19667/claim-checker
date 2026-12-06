@@ -5,6 +5,7 @@ no key. Run:
 
     .venv/bin/python tests/test_negation.py
 """
+import logging
 import os
 import pathlib
 import sys
@@ -17,6 +18,7 @@ for k in ("ANTHROPIC_API_KEY", "GEMINI_API_KEY", "MISTRAL_API_KEY", "LLM_PROVIDE
     os.environ.pop(k, None)
 os.environ["TURSO_DATABASE_URL"] = ""
 os.environ["TURSO_AUTH_TOKEN"] = ""
+logging.disable(logging.CRITICAL)
 _tmp = tempfile.mkdtemp(prefix="negation-")
 os.environ["DB_PATH"] = os.path.join(_tmp, "t.db")
 
@@ -240,6 +242,20 @@ for claim in ("Vaccines fail to cause autism", "Nothing in vaccines causes autis
 # a claim against the practice in negative words is still against it, as before
 t("settled still open: 'Vaccines don't work' still gets it", page("Vaccines don't work", "false")["still_open"]
   == appmod.SETTLED_STILL_OPEN)
+
+# ---- the guidance rule (verdict.guidance_may_rate, verdict._follow_guidelines) ---
+import verdict  # noqa: E402
+
+for claim in ("Stop taking statins", "Antibiotics cure colds", "Do antibiotics cure colds?"):
+    t(f"guidance_may_rate: plain {claim!r} may still be rated False by guidance alone",
+      verdict.guidance_may_rate(claim, "false"))
+for claim in ("You should not stop taking statins", "Never stop your blood pressure medicine",
+              "Antibiotics do not cure colds", "Insulin cannot cure diabetes", "Don't stop taking antibiotics early?"):
+    t(f"guidance_may_rate: {claim!r} is not rated False by guidance alone", not verdict.guidance_may_rate(claim, "false"))
+t("guidance_may_rate: the pregnancy and child exception is unchanged",
+  verdict.guidance_may_rate("Alcohol is not safe in pregnancy", "true")
+  and verdict.guidance_may_rate("No amount of alcohol is safe in pregnancy", "true")
+  and not verdict.guidance_may_rate("Melatonin is safe for children", "true"))
 
 if __name__ == "__main__":
     passed, total = sum(results), len(results)
