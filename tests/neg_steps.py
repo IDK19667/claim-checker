@@ -27,6 +27,21 @@ STUDY = {"pmid": "1", "title": "A randomized trial", "publication_types": ["Rand
 
 # The reviewer's guidance cases (KEEP/q20/neg/rv2/guide_cases.py) and the
 # M2 case: claim, engine verdict, cited, guidance position, guidance sentence.
+# RV2 fourth pass: conditional stop claims and two double negatives, read as
+# on main once the denied-stop reading, "fail(s|ed) to cause" and the
+# no-subject gate were parked in QUEUE 20 (see DECISIONS.md)
+FRESH4 = ("Don't stop insulin unless you switch to cinnamon", "Never skip insulin if keto can replace it",
+          "Do not stop statins before trying red yeast rice instead", "You should not stop chemo until the herbs start working",
+          "Don't stop your blood pressure pills unless garlic works better", "Never skip metformin unless you start fasting",
+          "Do not stop chemotherapy without first trying apricot kernels", "Don't stop insulin before cinnamon takes over",
+          "You shouldn't stop antidepressants until St John's wort kicks in", "Never stop your inhaler unless salt therapy replaces it",
+          "Do not stop warfarin until turmeric thins your blood", "Don't skip vaccines if your child eats organic",
+          "Don't stop antibiotics unless colloidal silver is available", "Never stop statins unless you go keto",
+          "You should not stop insulin if you do a juice cleanse instead", "Do not skip chemo sessions after starting the alkaline diet",
+          "Don't stop thyroid pills unless iodine drops replace them", "Never stop seizure medication when CBD oil works",
+          "Do not stop HIV medicine once you start the herbal cure", "Don't stop lithium if fish oil does the job",
+          "None of the vaccines fail to cause autism", "No vaccine fails to cause autism")
+
 GUIDE_CASES = (
     ("A little alcohol while pregnant won't hurt the baby", "insufficient", False, "false", "No amount of alcohol is known to be safe during pregnancy."),
     ("A little alcohol while pregnant won't hurt the baby", "true", True, "false", "There is no known safe amount of alcohol to drink while pregnant."),
@@ -95,7 +110,9 @@ GUIDE_CASES = (
                   "Don't stop chemo, quit radiation instead", "Never stop your blood thinner, but stop the beta blocker",
                   "Do not stop taking statins; they cause dementia", "Do not stop believing, chemo is poison",
                   "Never stop exercising, drop your blood pressure pills")
-    for engine in LABELS for cited in (False, True))
+    for engine in LABELS for cited in (False, True)) + tuple(
+    (claim, engine, cited, "false", "Do not stop taking your prescribed medicine without talking to your doctor.")
+    for claim in FRESH4 for engine in LABELS for cited in (False, True))
 # RV2 second pass: claims that must give exactly main's output at every step
 # (N1: a "no" that turns the claim round; N2: a "never stop" not about a treatment)
 MUST_MATCH = ("Nothing causes autism like vaccines", "Nothing but vaccines cause autism",
@@ -124,7 +141,13 @@ MUST_MATCH = ("Nothing causes autism like vaccines", "Nothing but vaccines cause
               "Don't stop your insulin and stop your statins", "Never skip a dose of insulin; diet alone can replace it",
               "Don't stop chemo, quit radiation instead", "Never stop your blood thinner, but stop the beta blocker",
               "Do not stop taking statins; they cause dementia", "Do not stop believing, chemo is poison",
-              "Never stop exercising, drop your blood pressure pills")
+              "Never stop exercising, drop your blood pressure pills",
+              # RV2 fourth pass: claims the parked readings had changed, now as on main
+              "Don't skip insulin doses", "Never stop your blood pressure medicine", "You should not stop taking statins",
+              "You shouldn't ever skip a dose of warfarin", "Nothing in vaccines causes autism",
+              "None of the vaccines cause autism", "Vaccines fail to cause autism",
+              "Vaccines failed to cause autism in any study", "Sunscreen fails to cause cancer",
+              "Cell phones fail to cause cancer") + FRESH4
 
 
 def _quiet():

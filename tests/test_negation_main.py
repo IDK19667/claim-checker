@@ -6,9 +6,10 @@ from an export of main (the commit is named in the file). Nothing here is a
 hand-written expected value.
 
 The rule it pins: every claim gives exactly main's output at every step,
-except the claims listed by text in ALLOWED below (the eleven the independent
-reviewer accepted as safer, RV2 second pass section c, and one guidance-only
-entry), each with its reason. On those a step may only stay out where main
+except the claims listed by text in ALLOWED below (two the independent
+reviewer accepted as safer, and one guidance-only entry), each with its
+reason. Three readings the reviewer had also accepted are parked in QUEUE 20
+(see DECISIONS.md), and the claims they changed are must-match rows. On those a step may only stay out where main
 acted: no fixed words, no firm "False", no settled line, no rating by guidance
 alone, no stopping read, and guidance that keeps the engine's stamp, or moves
 it where main moved it. It never moves a stamp main kept. Nothing here asks
@@ -69,23 +70,18 @@ t("fixture: recorded from main 488d3f3", MAIN["commit"] == "488d3f3" and "488d3f
 ALLOWED = {
     "Antibiotics do not cure colds":
         "a true claim: guidance alone no longer rates it false, and the cure doctor line is not added",
-    "Don't skip insulin doses": "a claim not to stop a treatment, which main read as a claim to stop",
-    "Never stop your blood pressure medicine": "a claim not to stop a treatment, which main read as a claim to stop",
-    "You should not stop taking statins": "a claim not to stop a treatment, which main read as a claim to stop",
-    "You shouldn't ever skip a dose of warfarin": "a claim not to stop a treatment, which main read as a claim to stop",
     "Mouth taping does not help you sleep": "the fixed row's words were written for the plain claim",
-    "Nothing in vaccines causes autism": "a true claim that main labelled with a firm False and the settled line",
-    "None of the vaccines cause autism": "a true claim that main labelled with a firm False and the settled line",
-    "Vaccines fail to cause autism": "denies the harm; main's settled line said the opposite",
-    "Vaccines failed to cause autism in any study": "denies the harm; main's settled line said the opposite",
-    "Sunscreen fails to cause cancer": "denies the harm; main's settled line said the opposite",
 }
 # Guidance cases only (not a fixture row): the misread the 2A gate was built
 # for. "Vitamin C is no cure for colds" agrees with the claim and is no longer
 # followed to false.
 ALLOWED_GUIDE = {**ALLOWED, "Vitamin C does not cure colds":
                  "guidance that says the same no as the claim is not followed to false"}
-t("allowed: the reviewer's eleven claims, no more", len(ALLOWED) == 11 and len(ALLOWED_GUIDE) == 12)
+# The denied-stop reading, "fail(s|ed) to cause" and the no-subject gate are
+# parked in QUEUE 20 (see DECISIONS.md): the four "do not stop" claims, the
+# "fail to cause" claims and the two "Nothing in / None of" claims that the
+# reviewer had accepted now give main's output and are must-match rows.
+t("allowed: two claims and one guidance-only claim, no more", len(ALLOWED) == 2 and len(ALLOWED_GUIDE) == 3)
 MUST_MATCH = set(neg_steps.MUST_MATCH)
 t("fixture: every round 3 must-match claim is recorded", MUST_MATCH <= set(MAIN["rows"]),
   MUST_MATCH - set(MAIN["rows"]))
