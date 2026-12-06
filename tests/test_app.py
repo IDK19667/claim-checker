@@ -18415,6 +18415,131 @@ t("Q19 2C1: the mouth taping row has no `unless` list, so it fires as before, ki
   not _c_row.get("unless") and _c_row["_unless"] == []
   and _c_resp("Mouth taping helps kids sleep better", _c_live)["tldr"] == _c_row["tldr"]["complicated"] + " " + _c_nhs)
 
+# ---- Q19 2C2: topic rows, which fire on the claim itself ----------------------------------
+def _q19_row(row_):
+    """A row compiled as the module compiles its own (for probe rows)."""
+    row_ = dict(row_)
+    row_["_when"] = [re.compile(p_) for p_ in row_["when"]]
+    row_["_unless"] = [re.compile(p_) for p_ in row_.get("unless", ())]
+    row_["_loose"] = [re.compile(p_) for p_ in row_.get("loose_when", ())]
+    row_["_named"] = re.compile(row_["named"]) if row_.get("named") else None
+    return row_
+
+
+_q19p = _q19_row({"id": "q19-probe", "kind": "topic",
+                  "when": [_c_sl._w(r"honey"), _c_sl._w(r"coughs?", r"flu")], "unless": [_c_sl._w(r"lemons?")],
+                  "tldr": {"complicated": "Probe mixed words.", "insufficient": "Probe thin words."},
+                  "still_open": "Probe open words.", "pmid": "1", "url": "https://example.org/", "page": "Probe page",
+                  "quote": "Probe quote.", "checked": "2026-12-05"})
+
+
+def _q19_with(rows_, fn_):
+    keep_ = list(_c_sl.FIXED_ANSWERS)
+    _c_sl.FIXED_ANSWERS[:] = keep_ + list(rows_)
+    try:
+        return fn_()
+    finally:
+        _c_sl.FIXED_ANSWERS[:] = keep_
+
+
+_q19_honey_line = _c_sl.safety("Honey soothes a cough")[0]["shown"]
+_q19_st = [{"pmid": "91", "title": "Honey for cough", "abstract": "Honey was studied.",
+            "publication_types": ["Randomized Controlled Trial"], "year": 2020, "authors": [], "journal": "J",
+            "url": "https://pubmed.ncbi.nlm.nih.gov/91/"}]
+
+
+def _q19_resp(claim_, v_, tldr_="Honey eases coughs a little.", still_="Dose."):
+    return appmod._check_response(claim_, "q", v_, tldr_, "It helped a little [1].", ["91"],
+                                  [dict(x_) for x_ in _q19_st], "https://pubmed.ncbi.nlm.nih.gov/?term=q",
+                                  still_open=still_)
+
+
+def _q19_without(claim_, v_, tldr_="Honey eases coughs a little.", still_="Dose."):
+    keep_ = _c_sl.fixed_answer
+    _c_sl.fixed_answer = lambda *a_, **k_: None
+    try:
+        return _q19_resp(claim_, v_, tldr_, still_)
+    finally:
+        _c_sl.fixed_answer = keep_
+
+
+_q19_on = _q19_with([_q19p], lambda: {v_: (_q19_resp("Honey soothes a cough", v_), _q19_without("Honey soothes a cough", v_))
+                                      for v_ in ("complicated", "insufficient", "false", "true")})
+t("Q19 2C2: a topic row fires on the claim alone and gives its words for the label, the safety line after",
+  _q19_on["complicated"][0]["tldr"] == "Probe mixed words. " + _q19_honey_line
+  and _q19_on["insufficient"][0]["tldr"] == "Probe thin words. " + _q19_honey_line
+  and all(_q19_on[v_][0]["still_open"] == "Probe open words." for v_ in ("complicated", "insufficient")),
+  {v_: r_[0]["tldr"] for v_, r_ in _q19_on.items()})
+t("Q19 2C2: everything but the short answer and still open is the engine's, byte for byte",
+  all({k_: x_ for k_, x_ in a_.items() if k_ not in ("tldr", "still_open")}
+      == {k_: x_ for k_, x_ in b_.items() if k_ not in ("tldr", "still_open")}
+      for v_, (a_, b_) in _q19_on.items()))
+# A "true" from the model on one small trial is capped by the engine before
+# the row is read, so the row reads the capped label (here complicated).
+t("Q19 2C2: the row reads the label the engine settled on, after its caps",
+  _q19_on["true"][0]["verdict"] == _q19_on["true"][1]["verdict"]
+  and _q19_on["true"][0]["tldr"].startswith(_q19p["tldr"].get(_q19_on["true"][1]["verdict"], "\0")),
+  (_q19_on["true"][1]["verdict"], _q19_on["true"][0]["tldr"]))
+t("Q19 2C2: a label with no words in the row leaves the engine's answer as it is",
+  _q19_on["false"][0] == _q19_on["false"][1]
+  and _q19_with([_q19p], lambda: _c_sl.fixed_answer("Honey soothes a cough", "false", "x", "y")) is None
+  and _q19_with([_q19p], lambda: _c_sl.fixed_answer("Honey soothes a cough", "true", "x", "y")) is None)
+_q19_true = _q19_row({**_q19p, "id": "q19-probe-true", "tldr": {**_q19p["tldr"], "true": "Probe sure words."}})
+t("Q19 2C2: a topic row never stands in under true, even with words for it, and the load check names it",
+  _q19_with([_q19_true], lambda: _c_sl.fixed_answer("Honey soothes a cough", "true", "x", "y")) is None
+  and any("true" in x_ for x_ in _c_sl.row_problems(_q19_true)))
+_q19_fire = ("Honey soothes a cough", "Honey helps coughs", "Does honey help a cough?", "Honey can help a cough",
+             "Does honey help a cough or not?", "Honey may ease a cough", "Honey cures the flu",
+             "Honey helps coughs and flu")
+_q19_block = {"negation": ("Honey does not help a cough", "Honey never helps a cough", "Honey doesn't help a cough",
+                           "The honey cough cure is a myth"),
+              "unless": ("Honey and lemon help a cough",),
+              "degree or subgroup": ("Honey helps some coughs", "Honey helps a cough slightly",
+                                     "Honey sometimes helps a cough", "Honey helps coughs in people with asthma"),
+              "a named group": ("Honey helps kids with a cough", "Honey helps a cough in older adults",
+                                "Honey helps coughs in children", "Honey helps a cough while breastfeeding"),
+              "pregnancy": ("Honey helps a cough in pregnancy",),
+              "a medicine": ("Honey and paracetamol help a cough", "Honey works better than cough medicine",
+                             "Honey helps a cough like ibuprofen"),
+              "a condition": ("Honey helps a cough from pneumonia", "Honey helps a cough and cures cancer",
+                              "Honey cures the flu and diabetes"),
+              "a second claim": ("Honey helps a cough and helps you sleep", "Honey helps a cough but rots teeth",
+                                 "Honey helps a cough; it also helps sleep", "Honey or ginger helps a cough")}
+_q19_fired = _q19_with([_q19p], lambda: {c_: _c_sl.fixed_answer(c_, "complicated", "x", "y")
+                                          for c_ in _q19_fire + sum(_q19_block.values(), ())})
+t("Q19 2C2: plain rewordings fire (a modal, \"or not?\", the row's own words joined, the row's own illness word)",
+  all(_q19_fired[c_] and _q19_fired[c_]["id"] == "q19-probe" for c_ in _q19_fire),
+  [c_ for c_ in _q19_fire if not _q19_fired[c_]])
+t("Q19 2C2: the plain-claim guard blocks a negation, an unless word, a subgroup or degree, a named group, pregnancy, "
+  "a medicine, a second condition and a second claim",
+  all(_q19_fired[c_] is None for cs_ in _q19_block.values() for c_ in cs_),
+  [c_ for cs_ in _q19_block.values() for c_ in cs_ if _q19_fired[c_]])
+_q19_bad = {"dash": {"tldr": {"complicated": "Honey helps — a little."}},
+            "condition": {"tldr": {"complicated": "Honey may help asthma."}},
+            "strong": {"tldr": {"complicated": "Honey works."}},
+            "quote": {"quote": " ".join(["word"] * 31)},
+            "field": {"pmid": ""},
+            "date": {"checked": "today"}}
+t("Q19 2C2: the load check names a dash, a condition named as helped, a strong word, a long quote, a missing "
+  "source field and a bad date",
+  all(_c_sl.row_problems({**_q19p, **v_}) for v_ in _q19_bad.values()) and _c_sl.row_problems(_q19p) == [],
+  {k_: _c_sl.row_problems({**_q19p, **v_}) for k_, v_ in _q19_bad.items()})
+_q19_skip = _q19_row({**_q19p, "id": "q19-probe-bad", "tldr": {"complicated": "Honey works."}})
+_c_sl.ROW_PROBLEMS["q19-probe-bad"] = _c_sl.row_problems(_q19_skip)
+try:
+    _q19_skipped = _q19_with([_q19_skip], lambda: _c_sl.fixed_answer("Honey soothes a cough", "complicated", "x", "y"))
+finally:
+    del _c_sl.ROW_PROBLEMS["q19-probe-bad"]
+t("Q19 2C2: a row the load check lists is never used: the engine's answer stands",
+  _q19_skipped is None)
+t("Q19 2C2: every shipped row passes its own load check, the mouth taping row included",
+  _c_sl.ROW_PROBLEMS == {} and _c_sl.row_problems(_c_row) == [],
+  _c_sl.ROW_PROBLEMS)
+t("Q19 2C2: the firm label's hedge is still the subgroup words and the modal verbs, unchanged in effect",
+  all(re.search(_c_sl._FIRM_HEDGE, x_) for x_ in ("vaccines can cause autism", "some children", "it may",
+                                                   "in rare cases", "genetically predisposed"))
+  and not re.search(_c_sl._FIRM_HEDGE, "vaccines cause autism"))
+
 t("no test opened a network connection or looked a host up", not NET_TRIES, NET_TRIES[:5])
 print(f"\n{sum(results)}/{len(results)} passed")
 sys.exit(0 if all(results) else 1)

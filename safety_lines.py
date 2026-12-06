@@ -1028,10 +1028,12 @@ def settled_false(claim: str) -> dict | None:
 # a medicine (a second exposure), names a second condition or harm besides
 # the one the entry settles (evidence.HARM_WORDS, disorders, damage, injury,
 # death), or names pregnancy (no source on record speaks to it).
-_FIRM_HEDGE = _w(r"some", r"certain", r"rare", r"rarely", r"sometimes", r"a few", r"in rare cases",
-                 r"in (?:children|kids|babies|people|those) with", r"susceptible", r"sensitive", r"vulnerable",
-                 r"predisposed", r"prone", r"genetically", r"can", r"may", r"might",
-                 r"could")
+# The subgroup and degree words are shared with the topic rows' plain-claim
+# test (_topic_plain); the modal verbs are for the firm label only.
+_SUBGROUP_HEDGE = _w(r"some", r"certain", r"rare", r"rarely", r"sometimes", r"a few", r"in rare cases",
+                     r"in (?:children|kids|babies|people|those) with", r"susceptible", r"sensitive", r"vulnerable",
+                     r"predisposed", r"prone", r"genetically")
+_FIRM_HEDGE = _SUBGROUP_HEDGE + "|" + _w(r"can", r"may", r"might", r"could")
 _FIRM_CONDITION = re.compile(SERIOUS + "|" + _w(r"allerg\w*", r"asthma", r"adhd", r"sids", r"eczema")
                              + "|" + _w(evidence.HARM_WORDS, r"disorders?", r"damage", r"injur(?:y|ies|ed)",
                                         r"deaths?", r"died", r"dying"))
@@ -1134,7 +1136,8 @@ def unasked_condition(text: str, claim: str) -> str:
 # such as true, gets no fixed answer and the engine's answer stands) and no
 # surer than the row's source, whose quote is recorded word for word with
 # the date it was read. The safety line for the same claim still joins
-# after the fixed words.
+# after the fixed words. A row marked "kind": "topic" fires on the claim
+# itself instead (topic_answer, below the rows).
 MOUTH_TAPE = _w(r"mouth (?:tap(?:p)?(?:e|es|ed|ing))", r"tap(?:p)?(?:e|es|ed|ing) (?:\w+ ){0,2}mouths?")
 SLEEP_ANY = _w(r"sleep\w*", r"snor\w*", r"apn(?:o)?eas?", r"insomnia")
 _TAPE_RISK = "they warn it could cut off your breathing if your nose is blocked."
@@ -1185,15 +1188,129 @@ def _row_unless(row: dict, text: str) -> bool:
     return any(p.search(text) for p in row["_unless"])
 
 
+# ---- Topic rows (q19 2C) -----------------------------------------------------
+# A row with "kind": "topic" fires on the claim itself, not on what the
+# answer says: every `when` group matches, no `unless` group does, the claim
+# is the plain claim the row's source speaks to (_topic_plain), and the row
+# has words for the label the engine gave. A label with no words leaves the
+# engine's answer as it is, and a topic row never has words for true, so it
+# can only stand in under a label that is already as careful as its words.
+# Like the rows above it swaps the short answer and the still open line
+# only: never the label, the citations, the reasoning or the studies, and
+# the safety line for the claim still joins after it.
+#
+# The plain claim, for a topic row. Reused from the firm label's test
+# (plain_claim): the subgroup and degree words (_SUBGROUP_HEDGE, the firm
+# hedge without its modal verbs), a medicine or a named medicine (MEDICINE,
+# NAMED_MEDICINE), pregnancy (_FIRM_PREGNANT), a condition or harm word
+# (_FIRM_CONDITION), the joining words (_FIRM_JOINED's) and "... or not?"
+# (_FIRM_OR_NOT). Different: a medicine or condition word inside a span the
+# row's own `when` groups match is the row's own subject ("Ozempic",
+# "alcohol use disorder", "flu"), not a second one; a joining word must sit
+# between two of the row's own words ("garlic and honey", "nausea and
+# vomiting"), anywhere in the claim, not only after the last of them. Not
+# reused: "can", "may", "might", "could" ("Ozempic can make you quit
+# drinking" asks the plain question, and the words are as careful either
+# way). Added: a negation, a degree word, a named group of people.
+_TOPIC_NOT = re.compile(_w(r"not", r"no", r"never", r"\w+n't", r"cannot", r"nor", r"neither", r"myths?",
+                           r"hoax\w*"), _FLAGS)
+_TOPIC_HEDGE = re.compile(_SUBGROUP_HEDGE + "|" + _w(r"slightly", r"a little", r"a bit", r"somewhat", r"partly",
+                                                     r"partially", r"mildly"), _FLAGS)
+_TOPIC_GROUP = re.compile(CHILD + "|" + BREASTFEEDING + "|" + _w(
+    r"elderly", r"older (?:adults|people|women|men)", r"seniors?", r"women", r"men", r"athletes?"), _FLAGS)
+_TOPIC_MEDICINE = re.compile(MEDICINE + "|" + NAMED_MEDICINE, _FLAGS)
+_TOPIC_JOIN = re.compile(r"\b(?:and|plus|as well as|along with|together with|also|but|or)\b|[&;]")
+
+
+def _topic_plain(text: str, row: dict) -> bool:
+    """Whether the normalised claim `text` is the plain claim `row` speaks
+    to: no negation, no subgroup or degree word, no named group of people,
+    no pregnancy, no medicine, condition or harm besides the row's own words,
+    and no second claim joined on."""
+    text = _FIRM_OR_NOT.sub("", text).strip()
+    if _TOPIC_NOT.search(text) or _TOPIC_HEDGE.search(text) or _TOPIC_GROUP.search(text) \
+            or _FIRM_PREGNANT.search(text):
+        return False
+    own = [m.span() for p in row["_when"] for m in p.finditer(text)]
+
+    def inside(m) -> bool:
+        return any(a <= m.start() and m.end() <= b for a, b in own)
+    if any(not inside(m) for pat in (_TOPIC_MEDICINE, _FIRM_CONDITION) for m in pat.finditer(text)):
+        return False
+    for j in _TOPIC_JOIN.finditer(text):
+        before = any(b <= j.start() and not text[b:j.start()].strip() for _a, b in own)
+        after = any(a >= j.end() and not text[j.end():a].strip() for a, _b in own)
+        if not (before and after):
+            return False
+    return True
+
+
+def topic_answer(claim: str, verdict: str) -> dict | None:
+    """{id, tldr, still_open} from the first topic row the claim fires,
+    when it has words for `verdict` (never for true); else None."""
+    text = normalise(claim)
+    for row in FIXED_ANSWERS:
+        if row.get("kind") != "topic" or row["id"] in ROW_PROBLEMS:
+            continue
+        if all(p.search(text) for p in row["_when"]) and not _row_unless(row, text) and _topic_plain(text, row):
+            words = row["tldr"].get(verdict) if verdict != "true" else None
+            return {"id": row["id"], "tldr": words, "still_open": row["still_open"]} if words else None
+    return None
+
+
+# ---- The rows check themselves on load ----------------------------------------
+# A row whose words could mislead a reader is never used: it is listed in
+# ROW_PROBLEMS (a test fails on any entry) and fixed_answer skips it, so the
+# engine's own answer stands until the row is put right.
+_STRONG_WORDS = re.compile(r"\b(?:works|proven|effective)\b", _FLAGS)
+_LABELS = ("complicated", "insufficient", "false", "true")
+
+
+def row_problems(row: dict) -> list[str]:
+    """What is wrong with a fixed-answer row, or []."""
+    found = []
+    words = [*row.get("tldr", {}).values(), *row.get("named_tldr", {}).values(), row.get("still_open") or ""]
+    for x in words:
+        if not x.strip():
+            found.append("empty words")
+        if re.search("[\u2013\u2014]", x):
+            found.append(f"a dash in: {x}")
+        if benefit_conditions(x):
+            found.append(f"names a condition as helped: {x}")
+        if _STRONG_WORDS.search(x):
+            found.append(f"a strong word in: {x}")
+    if set(row.get("tldr", {})) - set(_LABELS) or not row.get("tldr"):
+        found.append("labels")
+    if row.get("kind") == "topic" and ("true" in row["tldr"] or row.get("named_tldr") or row.get("loose_when")):
+        found.append("a topic row has words for true, or named or loose words")
+    for f in ("pmid", "url", "page", "quote", "checked"):
+        if not str(row.get(f) or "").strip():
+            found.append(f"no {f}")
+    if len(str(row.get("quote") or "").split()) > 30:
+        found.append("quote over 30 words")
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(row.get("checked") or "")):
+        found.append("checked is not a date")
+    return found
+
+
+ROW_PROBLEMS = {r["id"]: row_problems(r) for r in FIXED_ANSWERS if row_problems(r)}
+
+
 def fixed_answer(claim: str, verdict: str, tldr: str, still_open: str = "") -> dict | None:
     """{id, tldr, still_open} when the answer says the claim's subject helps
     a condition the claim did not ask about and a row for the claim has
-    words for `verdict`; else None."""
+    words for `verdict`, or a topic row fires on the claim (topic_answer);
+    else None."""
+    return _condition_answer(claim, verdict, tldr, still_open) or topic_answer(claim, verdict)
+
+
+def _condition_answer(claim: str, verdict: str, tldr: str, still_open: str = "") -> dict | None:
+    rows = [r for r in FIXED_ANSWERS if r.get("kind") != "topic" and r["id"] not in ROW_PROBLEMS]
     text = normalise(claim)
-    row = next((r for r in FIXED_ANSWERS
+    row = next((r for r in rows
                 if all(p.search(text) for p in r["_when"]) and not _row_unless(r, text)), None)
     if not row:
-        loose = next((r for r in FIXED_ANSWERS if r["_loose"] and all(p.search(text) for p in r["_loose"])
+        loose = next((r for r in rows if r["_loose"] and all(p.search(text) for p in r["_loose"])
                       and not _row_unless(r, text)), None)
         if loose and verdict in loose["loose_labels"] and verdict in loose["tldr"] \
                 and (unasked_condition(tldr, claim) or unasked_condition(still_open, claim)):
