@@ -19159,6 +19159,52 @@ t("Q20 1A: the life-stage rows have no problems, and the vitamin A row quotes th
   and _c_sl.stage_problems(dict(_v_stage, url="https://example.com/x"))
   and _c_sl.stage_problems(dict(_v_stage, says="It is a — bad idea."))
   and _c_sl.stage_problems(dict(_v_stage, stage="teens")), _c_sl.STAGE_PROBLEMS)
+# ---- Q20 1A round 2, F1: silent unless the claim plainly says yes of the subject --------
+_v_rv1 = ("It is important that pregnant women skip vitamin A supplements",
+          "Pregnant women are advised against taking vitamin A supplements",
+          "Pregnant women are advised to steer clear of vitamin A supplements",
+          "It is recommended that pregnant women stay away from vitamin A supplements",
+          "The safe choice in pregnancy is to skip vitamin A supplements",
+          "Pregnant women are told to leave out vitamin A supplements, which is good advice",
+          "It's essential to keep away from vitamin A supplements in pregnancy",
+          "Pregnant women need to be careful with vitamin A supplements",
+          "It is good to limit vitamin A supplements in pregnancy",
+          "Doctors say it is safe to cut vitamin A supplements out during pregnancy",
+          "Pregnant women should take vitamin A supplements is false",
+          "Skipping vitamin A supplements won't harm your baby in pregnancy",
+          "Going without vitamin A supplements is fine in pregnancy",
+          "Cutting out vitamin A supplements is safe during pregnancy",
+          "Pregnant women can safely do without vitamin A supplements",
+          "It is wise to pass on cod liver oil when pregnant, that is the safe option",
+          "Pregnant women should take multivitamins without vitamin A",
+          "Pregnancy multivitamins without retinol are safe",
+          "Vitamin A free prenatal supplements are good in pregnancy")
+_v_rv1_moved = [(c_, v_) for c_ in _v_rv1 for v_ in ("true", "complicated", "insufficient", "false")
+                if _c_sl.stage_avoid(c_) is not None or _v_resp(c_, v_) != _v_without(c_, v_)]
+t("Q20 1A F1: the review's 19 claims that give the NHS advice or say going without is fine come out byte for "
+  "byte as with no rule", not _v_rv1_moved, _v_rv1_moved[:4])
+_v_both = [c_ for c_ in _v_rv1 if not _c_sl.stage_turned(_c_sl._FIRM_OR_NOT.sub("", _c_sl.normalise(c_)).strip())
+           and _c_sl.stage_says_yes(_c_sl.normalise(c_), _v_stage)]
+t("Q20 1A F1: each of the 19 is stopped by the turn words or by fitting no plain shape, and most by both",
+  not _v_both and sum(1 for c_ in _v_rv1 if _c_sl.stage_turned(_c_sl.normalise(c_))) >= 15
+  and sum(1 for c_ in _v_rv1 if not _c_sl.stage_says_yes(_c_sl.normalise(c_), _v_stage)) >= 15, _v_both)
+_v_shape_fire = ("Are vitamin A supplements good while pregnant?", "Is it safe to take vitamin A while pregnant?",
+                 "Cod liver oil is good for pregnant women", "Pregnant women should take vitamin A supplements daily",
+                 "Taking vitamin A is essential for a healthy pregnancy", "It's ok to take cod liver oil while pregnant",
+                 "Vitamin A gummies are safe during pregnancy", "Vitamin A supplements are good in the third trimester",
+                 "Cod liver oil is good for expecting moms", "Multivitamins containing vitamin A are fine during pregnancy")
+t("Q20 1A F1: the plain shapes (is good, should take, taking is, it is ok to take, the questions) still fire",
+  all(_c_sl.stage_avoid(c_) is _v_stage for c_ in _v_rew + _v_shape_fire),
+  [c_ for c_ in _v_rew + _v_shape_fire if _c_sl.stage_avoid(c_) is not _v_stage])
+t("Q20 1A F1: the shapes are shared: the claim is read with the subject, the people and the stage folded",
+  _c_sl.stage_folded("pregnant women should take vitamin a supplements daily", _v_stage)
+  == "PERSON should take SUBJ daily"
+  and _c_sl.stage_folded("taking vitamin a supplements won't hurt your baby when pregnant", _v_stage)
+  == "taking SUBJ HARMLESS your baby WHEN"
+  and _c_sl.stage_folded("pregnant women should take multivitamins without vitamin a", _v_stage)
+  == "PERSON should take multivitamins without SUBJ"
+  and all(st_ in _c_sl._STAGE_WORDS for st_ in _c_sl.STAGES)
+  and _c_sl.stage_problems(dict(_v_stage, subject="")) == ["no subject"])
 t("no test opened a network connection or looked a host up", not NET_TRIES, NET_TRIES[:5])
 print(f"\n{sum(results)}/{len(results)} passed")
 sys.exit(0 if all(results) else 1)
