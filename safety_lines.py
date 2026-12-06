@@ -1195,7 +1195,13 @@ FIXED_ANSWERS = [
                 # Another drink, weight, or a disease of alcohol rather than
                 # the use disorder; withdrawal can be an emergency (RV2 O1).
                 _w(r"soda", r"coffee", r"tea", r"water", r"juice", r"pop", r"weight", r"hepat\w*", r"pancrea\w*",
-                   r"cirrho\w*", r"withdrawal", r"detox\w*")],
+                   r"cirrho\w*", r"withdrawal", r"detox\w*"),
+                # Who does what to whom (RV2 re-review F2): stopping the
+                # medicine is not taking it, and the medicine must come
+                # before the alcohol word ("Alcohol stops Ozempic",
+                # "Alcoholics quit Ozempic" are not the claim).
+                _w(r"(?:stop|quit)\w* (?:taking )?(?:ozempic|ozempik|wegovy|rybelsus|semaglutide?)"),
+                r"\b(?:alcohol\w*|booze|aud|drinking)\b.*\b(?:ozempic|ozempik|wegovy|rybelsus|semaglutide?)\b"],
      # Harmless extras: "makes you stop / quit" says the same as "stops".
      "also": [r"\bmakes?(?= you (?:stop|quit))", r"\bmake(?= you (?:stop|quit))"],
      "tldr": {

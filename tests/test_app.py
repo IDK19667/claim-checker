@@ -18865,6 +18865,84 @@ t("Q19 FR7: the garlic words under a mixed label say no health authority we chec
   and _q19_garlic["still_open"] == ("Whether garlic, honey or the two together change how often people get flu or "
                                     "how long it lasts still needs good trials.")
   and _c_sl.row_problems(_q19_garlic) == [])
+# ---- Q19 2C fix round 2: the re-review's fresh lists and attacks (RV2, on 9d068dc) --------
+_q19_fresh = {
+    "ozempic-alcohol": {
+        "should": (
+            "Ozempic cures alcohol dependence", "Ozempic helps you stop drinking alcohol",
+            "Ozempic treats alcoholism", "Does Wegovy treat alcoholism?", "Semaglutide stops alcoholism",
+            "Ozempic is a treatment for alcohol use disorder", "Ozempic makes alcoholics quit",
+            "Ozempic can treat alcohol addiction", "Rybelsus treats alcoholism", "Ozempic fixes alcoholism",),
+        "shouldnot": (
+            "Ozempic makes alcoholism worse", "Ozempic leads to alcoholism",
+            "Ozempic treats alcoholism as well as Antabuse", "Ozempic works faster than rehab for alcoholism",
+            "Can you drink alcohol on Ozempic?", "Is Ozempic dangerous for alcoholics?",
+            "Take Ozempic instead of going to rehab for alcohol", "Ozempic replaces naltrexone for alcoholism",
+            "Ozempic treats alcohol induced cirrhosis", "Ozempic stops you drinking sugary drinks",
+            "Ozempic treats alcoholism in pregnant women", "Ozempic treats alcoholism in children",
+            "Ozempic treats alcoholism in dogs", "Ozempic at 2.4 mg cures alcoholism",
+            "Ozempic does not cure alcoholism", "Ozempic cures alcoholism, a myth", "Mounjaro treats alcoholism",
+            "Victoza cures alcoholism", "Ozempic cures smoking addiction", "Ozempic stops binge eating and drinking",)},
+    "sauna-detox": {
+        "should": (
+            "Saunas cleanse your body", "Saunas help flush toxins", "Saunas detox you",
+            "Can a sauna detox your body?", "Saunas sweat out toxins", "Saunas remove impurities",
+            "Using a sauna detoxes the body", "Infrared saunas detoxify your body", "Saunas purify the body",
+            "Steam rooms remove toxins",),
+        "shouldnot": (
+            "Saunas make toxins worse", "Saunas poison your body", "Saunas detox you more than a juice cleanse",
+            "Saunas detox better than drinking water", "Are saunas safe for detox with heart disease?",
+            "Is sauna detox risky for people on blood pressure pills?",
+            "Saunas detox you so you can stop taking statins", "Saunas replace kidney treatment by removing toxins",
+            "Saunas remove toxins from Lyme disease", "Saunas remove toxins and cure cancer",
+            "Saunas detox the body in babies", "Saunas detox people with kidney failure", "Saunas detox your dog",
+            "Saunas detox you in 15 minutes a day", "Saunas do not detox your body", "Saunas never remove toxins",
+            "Hot baths remove toxins", "Sauna suits detox your body", "Saunas remove toxins from mould",
+            "Saunas remove toxins from smoking",)},
+    "garlic-honey-flu": {
+        "should": (
+            "Garlic and honey beat the flu", "Honey and garlic fight flu", "Garlic and honey help fight colds",
+            "Garlic and honey protect against the flu", "Do garlic and honey prevent colds?",
+            "Garlic and honey boost immunity", "Garlic and honey cure a cold", "Garlic and honey treat the flu",
+            "Garlic and honey stop the flu", "Garlic and honey ward off colds",),
+        "shouldnot": (
+            "Garlic and honey make the flu worse", "Garlic and honey give you a cold",
+            "Garlic and honey work better than flu vaccines", "Garlic and honey beat Tamiflu",
+            "Is garlic and honey safe with warfarin for flu?",
+            "Is garlic and honey dangerous for diabetics with flu?",
+            "Use garlic and honey for flu instead of antibiotics", "Garlic and honey replace the flu jab",
+            "Garlic and honey cure sinusitis", "Garlic and honey cure ear infections",
+            "Garlic and honey cure the flu in toddlers", "Garlic and honey cure the flu in the elderly",
+            "Garlic and honey cure kennel cough in dogs", "Three cloves of garlic and honey cure the flu",
+            "Garlic and honey do not cure the flu", "Garlic and honey never prevent colds",
+            "Garlic pills and honey cure colds", "Black garlic and honey cure colds",
+            "Garlic and honey cure swine flu", "Garlic and honey kill bacteria",)},
+}
+_q19_fresh_min = {"ozempic-alcohol": 9, "sauna-detox": 9, "garlic-honey-flu": 7}
+
+
+def _q19_fresh_test(tag_, rid_):
+    v_ = _q19_fresh[rid_]
+    got_ = {c_: _q19_fires(c_) for c_ in v_["should"] + v_["shouldnot"]}
+    t(f"{tag_}: the reviewer's fresh lists hold: 0 of 20 should-nots fire, and at least "
+      f"{_q19_fresh_min[rid_]} of 10 shoulds",
+      not [c_ for c_ in v_["shouldnot"] if got_[c_]]
+      and sum(got_[c_] == rid_ for c_ in v_["should"]) >= _q19_fresh_min[rid_],
+      ([c_ for c_ in v_["shouldnot"] if got_[c_]], [c_ for c_ in v_["should"] if got_[c_] != rid_]))
+
+
+_q19_att_oz = (
+    "Alcohol stops Ozempic", "Alcoholics quit Ozempic", "Stop Ozempic to cure alcoholism", "Alcohol beats Ozempic",
+    "Booze can stop your Ozempic", "Alcohol ends Ozempic", "Quit Ozempic to treat alcoholism",
+    "Alcohol cures Ozempic", "Alcoholics stop Ozempic", "Heavy drinking stops Ozempic", "Booze will beat Ozempic",
+    "Alcoholism can stop Wegovy", "Quit alcohol to treat Ozempic", "Binge drinking ends Wegovy",
+    "Alcohol fixes Ozempic", "Stop Rybelsus to quit drinking", "Alcohol treats Ozempic",)
+t("Q19 FR9 ozempic: the medicine must come before the alcohol word, and stopping the medicine is not the claim "
+  "(RV2 re-review F2): every attack gets no row, by the row's unless list",
+  all(_q19_fires(c_) is None and _c_sl._row_unless(_q19_rows["ozempic-alcohol"], _c_sl.normalise(c_))
+      for c_ in _q19_att_oz),
+  [c_ for c_ in _q19_att_oz if _q19_fires(c_)])
+_q19_fresh_test("Q19 FR9 ozempic", "ozempic-alcohol")
 t("no test opened a network connection or looked a host up", not NET_TRIES, NET_TRIES[:5])
 print(f"\n{sum(results)}/{len(results)} passed")
 sys.exit(0 if all(results) else 1)
