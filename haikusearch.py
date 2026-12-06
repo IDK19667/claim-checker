@@ -304,6 +304,7 @@ def _find(run: _Run, max_studies: int):
         raise Fallback("no queries")
     cands, found_by, returned = _gather(run, queries1)
     queries2 = []
+    round1_empty = not cands
     if len(cands) < MIN_CANDIDATES:          # one more round, once
         sys2 = sysq + "\n\n" + _prompt("search_queries_round2.md")
         user = (f'Claim: "{claim}"\n\nQueries already tried (they returned {len(cands)} usable records):\n'
@@ -323,7 +324,7 @@ def _find(run: _Run, max_studies: int):
         raise Fallback("nothing kept")
     keep = keep[:max_studies]
     top_query = found_by.get(keep[0]["pmid"]) or queries1[0]
-    return keep, top_query, (top_query in queries2 and top_query not in queries1), returned
+    return keep, top_query, (top_query in queries2 and top_query not in queries1 and round1_empty), returned
 
 
 # ---- the one entry point ---------------------------------------------------------------

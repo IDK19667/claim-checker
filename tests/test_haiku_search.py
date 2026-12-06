@@ -640,10 +640,22 @@ t("  and with it off the query stage carries the engine's query, as before",
 
 # search_broadened: true only when round 2 ran and the top kept study came from a round 2 query
 reset([queries_msg("r1"), queries_msg("r2"), choose_msg(2, 1)])
-PUBMED.update({"r1": [1], "r2": [7, 8]})                  # candidates 1, 7, 8: top is 7, found by r2
+PUBMED.update({"r1": [], "r2": [7, 8, 9]})                # round 1 found nothing usable; top is 7, found by r2
 r, _ = check()
-t("M1: search_broadened is true when round 2 ran and the top kept study came from round 2", r.get_json()["search_broadened"] is True
-  and r.get_json()["search_query_used"] == "r2", r.get_json()["search_query_used"])
+t("M1: search_broadened is true when round 1 found 0 usable, round 2 ran and the top kept study came from round 2",
+  r.get_json()["search_broadened"] is True and r.get_json()["search_query_used"] == "r2", r.get_json()["search_query_used"])
+reset([queries_msg("r1"), queries_msg("r2"), choose_msg(2, 1)])
+PUBMED.update({"r1": [1, 2], "r2": [7, 8]})               # candidates 1, 7, 2, 8: top is 7, found by r2
+r, _ = check()
+t("R1: search_broadened is false when round 1 found 2 usable, even though round 2 ran and supplied the top study",
+  r.get_json()["search_broadened"] is False and r.get_json()["search_query_used"] == "r2"
+  and "first search found nothing" not in r.data.decode(), r.get_json()["search_query_used"])
+reset([queries_msg("r1"), queries_msg("r2"), choose_msg(2, 1)])
+PUBMED.update({"r1": [1, 2], "r2": [7, 8]})
+rs = c.post("/api/check/stream", json={"claim": "Haiku R1 streamed two usable claim"}, environ_base={"REMOTE_ADDR": "10.8.8.11"})
+evs = [json.loads(l[6:]) for l in rs.data.decode().split("\n") if l.startswith("data: ")]
+t("  and the streamed found event says not broadened",
+  [e for e in evs if e["stage"] == "found"][0]["broadened"] is False and "first search found nothing" not in rs.data.decode())
 reset([queries_msg("r1"), queries_msg("r2"), choose_msg(1, 2)])
 PUBMED.update({"r1": [1], "r2": [7, 8]})
 r, _ = check()
