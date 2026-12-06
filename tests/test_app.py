@@ -18954,6 +18954,22 @@ t("Q19 FR10 saunas: flushed skin, a sauna as a toxin and a detox word before the
   and _q19_fires("Sweating in a sauna removes toxins") == "sauna-detox",
   [c_ for c_ in _q19_att_sa if _q19_fires(c_)])
 _q19_fresh_test("Q19 FR10 saunas", "sauna-detox")
+_q19_att_gh = (
+    "Garlic and honey kill your immune system", "Garlic and honey stop your immune system",
+    "Garlic and honey prevent immunity", "Garlic and honey stop immunity", "Garlic and honey boost viruses",
+    "Garlic and honey boost the flu", "Garlic and honey help viruses", "Garlic and honey boost colds",
+    "Garlic and honey are viral", "Garlic and honey kill immunity", "Garlic and honey can boost a virus",
+    "Eating garlic and honey stops your immunity", "Garlic and honey keep you from immunity",
+    "Raw garlic and honey prevent your immune system", "Garlic and honey kill immune systems",
+    "Garlic plus honey is viral",)
+t("Q19 FR11 garlic and honey: killing or stopping immunity, boosting a virus, being viral and helping viruses get "
+  "no row (RV2 re-review F4), by the row's unless list",
+  all(_q19_fires(c_) is None and _c_sl._row_unless(_q19_rows["garlic-honey-flu"], _c_sl.normalise(c_))
+      for c_ in _q19_att_gh)
+  and _q19_fires("Garlic and honey boost immunity") == "garlic-honey-flu"
+  and _q19_fires("Garlic and honey kill viruses") == "garlic-honey-flu",
+  [c_ for c_ in _q19_att_gh if _q19_fires(c_)])
+_q19_fresh_test("Q19 FR11 garlic and honey", "garlic-honey-flu")
 t("no test opened a network connection or looked a host up", not NET_TRIES, NET_TRIES[:5])
 print(f"\n{sum(results)}/{len(results)} passed")
 sys.exit(0 if all(results) else 1)

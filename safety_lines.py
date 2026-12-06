@@ -1286,7 +1286,12 @@ FIXED_ANSWERS = [
                 # Another illness behind the same words (stomach bugs, bird
                 # flu, cold sores, bed bugs) and a flu shot (RV2 H1, M3).
                 _w(r"stomach", r"bird", r"avian", r"swine", r"cold sores?", r"herpes", r"bed ?bugs?", r"shots?",
-                   r"jabs?")],
+                   r"jabs?"),
+                # The harm direction: killing or stopping immunity, boosting
+                # a virus, being viral, helping a virus (RV2 re-review F4).
+                _w(r"(?:kills?|stops?|prevents?|keeps? (?:you )?from) (?:\w+ ){0,2}?immun\w*",
+                   r"boosts? (?:\w+ ){0,2}?(?:flu|influenza|colds?|virus\w*|viral)", r"(?:is|are) viral",
+                   r"help\w* (?:\w+ ){0,1}?virus\w*")],
      # Harmless extras: how the two are taken (raw, fresh, fermented,
      # eaten, garlic in honey, garlic plus honey), verbs in the same sense
      # as "fight" (boost, prevent, kill, stop, keep you from) and the
