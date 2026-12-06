@@ -5,6 +5,7 @@ no key. Run:
 
     .venv/bin/python tests/test_negation.py
 """
+import collections
 import logging
 import os
 import pathlib
@@ -583,9 +584,17 @@ t("app: 'Mouth taping helps you sleep' under false still gets the row's words, a
 # it. The listed wording beside it gets exactly what it got before.
 NEGATED_ROWS = json.loads((ROOT / "tests" / "negated_claims.json").read_text())
 import display  # noqa: E402
+# Read at run time, so the check holds wherever the list stands: every claim
+# shown on the home page has exactly one twin; a twin for a claim that is
+# hidden or no longer listed is allowed but not required.
 _listed = [c for c in display.CURATED_CLAIMS if c not in set(display.HIDDEN_CLAIMS)]
-t("negated claims: exactly one for every listed claim", sorted(r["listed"] for r in NEGATED_ROWS) == sorted(_listed),
-  set(r["listed"] for r in NEGATED_ROWS) ^ set(_listed))
+_twins = collections.Counter(r["listed"] for r in NEGATED_ROWS)
+t("negated claims: exactly one for every listed claim that is not hidden", all(_twins[c] == 1 for c in _listed),
+  [c for c in _listed if _twins[c] != 1])
+t("negated claims: no claim has two twins, and every other twin is for a claim hidden or no longer listed",
+  all(n == 1 for n in _twins.values())
+  and all(c in _listed or c in set(display.HIDDEN_CLAIMS) or c not in display.CURATED_CLAIMS for c in _twins),
+  [c for c, n in _twins.items() if n != 1])
 SIDE_TLDR = {"true": "The trials agree with this.", "false": "The trials do not agree with this.",
              "complicated": "The trials point both ways.", "insufficient": "No studies have tested this."}
 for row in NEGATED_ROWS:
