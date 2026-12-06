@@ -76,18 +76,19 @@ VERDICT_LABELS = {"true": "Likely true", "false": "Likely false", "complicated":
 # holds a sourced authority sentence that itself rejects the claim (an entry
 # marked settles="false", safety_lines.settled_false), and never on a claim
 # that itself denies the harm (evidence.denies_harm), and only for the plain
-# claim the source settles (safety_lines.plain_claim), and only on a claim
-# that plainly points the way its words say (negation.is_plain): "Vaccines
-# fail to cause autism" and "Nothing in vaccines causes autism" deny the harm
-# in words the harm readers do not know. Display only: the verdict stays
-# "false" everywhere it is stored, counted or styled.
+# claim the source settles (safety_lines.plain_claim), and never on a claim
+# whose subject is a "no" and whose verb is the harm ("Nothing in vaccines
+# causes autism", negation.no_subject_harm), which denies the harm in words
+# the harm reader does not know. Every other wording is read as on main.
+# Display only: the verdict stays "false" everywhere it is stored, counted
+# or styled.
 FIRM_FALSE = "False"
 
 
 def shown_label(claim, verdict) -> str:
     """The words a reader sees for this verdict on this claim."""
     if verdict == "false" and claim and (evidence.protective_practice(claim) or {}).get("against") \
-            and not evidence.denies_harm(claim) and safety_lines.firm_false(claim) and negation.is_plain(claim):
+            and not evidence.denies_harm(claim) and safety_lines.firm_false(claim) and not negation.no_subject_harm(claim):
         return FIRM_FALSE
     return VERDICT_LABELS.get(verdict, verdict)
 

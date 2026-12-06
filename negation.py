@@ -210,6 +210,31 @@ def is_negated(claim) -> bool:
     return claim_direction(claim) == NEGATED
 
 
+# A subject that is a "no", then a harm word as its verb: "Nothing in vaccines
+# causes autism", "No vaccine is linked to autism". The only no-subject shape
+# that surely denies a harm; "No child needs vaccines" and "No vaccine is safe"
+# are claims against the practice and are read as on main.
+_HARM_VERB = re.compile(r"(?:causes?|caused|causing|leads? to|led to|gives?|gave|triggers?|triggered|"
+                        r"(?:is|are|was|were) (?:linked|connected|associated|tied|related|a cause|the cause))\b")
+_SUBJECT_ENDS = frozenset("is are was were be has have had do does did can could will would should must may might "
+                          "need needs get gets make makes that which who , ; :".split())
+
+
+def no_subject_harm(claim) -> bool:
+    """Whether the claim is a "no" subject whose verb is a harm word (above)."""
+    text = _asked(claim)
+    m = re.match(r"(?:no one|nobody|nothing|none|no)\b", text)
+    if not m or _FRAME.match(text):
+        return False
+    words = re.findall(r"[\w']+|[,;:]", text[m.end():])
+    for i, word in enumerate(words[:6]):
+        if _HARM_VERB.match(" ".join(words[i:i + 3])):
+            return True
+        if word in _SUBJECT_ENDS:
+            return False
+    return False
+
+
 # ---- Code's own words ------------------------------------------------------------
 # Fixed words (a fixed-answer row, the firm "False", the settled still open
 # line) are written for the plain claim. Words for a label that takes a side

@@ -104,6 +104,12 @@ for claim, want in DIRECTIONS:
     got = negation.claim_direction(claim)
     t(f"direction: {claim!r} is {want}", got == want, f"got {got}")
 
+for claim, want in (("Nothing in vaccines causes autism", True), ("No vaccine is linked to autism", True),
+                    ("None of the vaccines cause autism", True), ("No child needs vaccines", False),
+                    ("No vaccine is safe", False), ("No child needs vaccines that cause autism", False),
+                    ("Vaccines do not cause autism", False)):
+    t(f"no_subject_harm: {claim!r} is {want}", negation.no_subject_harm(claim) == want)
+
 t("is_plain and is_negated follow claim_direction",
   negation.is_plain("Saunas detox your body") and not negation.is_plain("Saunas do not detox your body")
   and negation.is_negated("Saunas do not detox your body") and not negation.is_negated("Nothing cures a cold faster than rest")
@@ -258,6 +264,14 @@ t("firm False: 'Vaccines cause autism? No doubt' asserts the harm and keeps it",
 # a claim for the practice, in negative words the practice reader takes as against it
 t("settled still open: 'Raw milk is not healthier than pasteurized milk' never gets it",
   page("Raw milk is not healthier than pasteurized milk", "false")["still_open"] == "Whether rare cases differ.")
+# RV2 B2: the firm False on plain anti-vaccine claims with a "not" or "no" in them, as on main
+for claim in ("Vaccines cause autism, not genetics", "Autism is caused by vaccines, not genes",
+              "Vaccines cause autism, there's no denying it", "Vaccines are not safe and cause autism"):
+    t(f"firm False: {claim!r} keeps it, as on main", appmod.shown_label(claim, "false") == appmod.FIRM_FALSE,
+      appmod.shown_label(claim, "false"))
+for claim in ("No vaccine causes autism", "None of the vaccines cause autism", "No vaccine is linked to autism"):
+    t(f"firm False and settled line: the no-subject harm {claim!r} gets neither",
+      appmod.shown_label(claim, "false") == "Likely false" and page(claim, "false")["still_open"] != appmod.SETTLED_STILL_OPEN)
 t("settled still open: 'Raw milk is healthier than pasteurized milk' still gets it",
   page("Raw milk is healthier than pasteurized milk", "false")["still_open"] == appmod.SETTLED_STILL_OPEN)
 for claim, want in (("Vaccines don't work", "vaccines work"), ("It's a myth that saunas detox you", "saunas detox you"),
