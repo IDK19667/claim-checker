@@ -267,7 +267,8 @@ for claim in ("Vaccines fail to cause autism", "Vaccines failed to cause autism 
               "The MMR vaccine fails to cause autism"):
     t(f"denies_harm: {claim!r} denies the harm", evidence.denies_harm(claim))
 for claim in ("Vaccines cause autism", "Vaccines don't work", "Vaccines fail to protect children",
-              "Sunscreen fails to prevent skin cancer", "Do vaccines cause autism?"):
+              "Sunscreen fails to prevent skin cancer", "Do vaccines cause autism?",
+              "Parents who fail to vaccinate cause outbreaks", "Kids who fail to sleep give their parents colds"):
     t(f"denies_harm: {claim!r} does not deny a harm (as before)", not evidence.denies_harm(claim))
 
 # ---- the firm "False" and the settled still open line (app) ---------------------

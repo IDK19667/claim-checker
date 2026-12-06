@@ -66,6 +66,11 @@ t("fixture: recorded from main 488d3f3", MAIN["commit"] == "488d3f3" and "488d3f
 
 
 def may_differ(claim) -> bool:
+    """A claim this reader reads as plain never differs, whatever the gates
+    say: "Parents who fail to vaccinate cause outbreaks" once lost its
+    settled line to a "fails to" read as a denied harm."""
+    if negation.claim_direction(claim) == negation.PLAIN:
+        return False
     return bool(negation.surely_denies(claim) or negation.no_subject_harm(claim) or evidence.denies_harm(claim))
 
 
