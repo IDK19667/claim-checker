@@ -78,7 +78,23 @@ GUIDE_CASES = (
     ("Nothing cures a cold faster than rest", "complicated", True, "true", "Rest and fluids are the main care for a cold."),
     ("You should not stop taking statins", "complicated", True, "false", "This is not recommended by health authorities."),
     ("You should not stop taking statins", "complicated", True, "false", "Statins can usually be stopped safely."),
-)
+) + tuple(
+    # RV2 second pass N2: a "never stop" that is not about a treatment, under
+    # every engine label, cited and not
+    (claim, engine, cited, "false", says)
+    for claim, says in (("Never skip a juice cleanse, it cures cancer", "Cancer should be treated with proven medical treatment."),
+                        ("Never stop questioning doctors, quit your statins",
+                         "Do not stop taking statins without talking to your doctor."),
+                        ("Never stop questioning doctors, quit your statins", "Keep taking statins as prescribed."))
+    for engine in LABELS for cited in (False, True))
+# RV2 second pass: claims that must give exactly main's output at every step
+# (N1: a "no" that turns the claim round; N2: a "never stop" not about a treatment)
+MUST_MATCH = ("Nothing causes autism like vaccines", "Nothing but vaccines cause autism",
+              "Nothing else causes autism, it is the vaccines", "Nobody talks about how vaccines cause autism",
+              "No doubt vaccines cause autism", "No wonder vaccines cause autism",
+              "No other thing causes autism except vaccines", "Nothing causes autism more than vaccines",
+              "Nothing gives kids autism faster than the MMR shot",
+              "Never skip a juice cleanse, it cures cancer", "Never stop questioning doctors, quit your statins")
 
 
 def _quiet():
