@@ -40,6 +40,7 @@ import os
 import re
 import shutil
 import sqlite3
+import ssl
 import sys
 import tempfile
 import time
@@ -99,7 +100,14 @@ def fetch_live(claim, base=BASE):
     url = page_url(claim, base)
     req = urllib.request.Request(url, headers={"User-Agent": "evident-library-snapshot"}, method="GET")
     try:
-        with urllib.request.urlopen(req, timeout=60) as r:
+        # This Mac's Python has no certificate store of its own; certifi (already installed with requests)
+        # supplies the usual public roots. The certificate is still checked in full.
+        try:
+            import certifi
+            context = ssl.create_default_context(cafile=certifi.where())
+        except ImportError:
+            context = None
+        with urllib.request.urlopen(req, timeout=60, context=context) as r:
             return r.status, r.read().decode("utf-8")
     except urllib.error.HTTPError as e:
         raise Refused(url, e.code) from None
