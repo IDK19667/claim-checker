@@ -7,8 +7,8 @@ guidance rule, the stopping read) needs to know whether the claim says yes
 ("Saunas detox your body") or no ("Saunas do not detox your body"): fixed
 words written for the plain claim can say the opposite of the label on a
 claim that denies it. Main's behaviour on every wording is the baseline: a
-step acts differently only on a claim that surely says no (surely_denies,
-no_subject_harm), and where code cannot tell it behaves exactly as on main.
+step acts differently only on a claim that surely says no (surely_denies),
+and where code cannot tell it behaves exactly as on main.
 
 claim_direction(claim) gives one of three answers:
   "plain"    the claim states something, or asks it ("Do saunas detox you?").
@@ -271,50 +271,6 @@ def surely_denies(claim) -> bool:
     if len(spans) == 1 and _BREAK.search(text[spans[0][0]:].rstrip(" .!?")):
         return False
     return len(spans) == 1 and spans[0][0] < _first_clause_end(text)
-
-
-# A subject that is a "no", then a harm word as its verb: "Nothing in vaccines
-# causes autism", "No vaccine is linked to autism". The only no-subject shape
-# that surely denies a harm; "No child needs vaccines" and "No vaccine is safe"
-# are claims against the practice and are read as on main.
-_HARM_VERB = re.compile(r"(?:causes?|caused|causing|leads? to|led to|gives?|gave|triggers?|triggered|"
-                        r"(?:is|are|was|were) (?:linked|connected|associated|tied|related|a cause|the cause))\b")
-_SUBJECT_ENDS = frozenset("is are was were be has have had do does did can could will would should must may might "
-                          "need needs get gets make makes that which who , ; :".split())
-# A "no" that is not the subject's denial: "Nothing but vaccines cause
-# autism", "Nothing causes autism like vaccines", "Nothing else causes autism,
-# it is the vaccines", "Nobody talks about how vaccines cause autism", "No doubt
-# vaccines cause autism". Any of these words in the first stretch of the claim
-# (up to a comma, colon, semicolon or full stop) and the claim is read as on main.
-_NO_SUBJECT_TURNS = re.compile(r"\b(?:but|else|other|except|like|than|how|about|doubt|wonder)\b")
-
-
-def no_subject_harm(claim) -> bool:
-    """Whether the claim is a "no" subject whose verb is a harm word (above).
-    A closed shape only: it starts "Nothing in", "None of", or "No <one word>"
-    straight followed by a harm verb ("No vaccine is linked to autism"), and
-    is one clause (no _BREAK). "Nothing causes autism besides vaccines",
-    "Nobody admits vaccines cause autism" and "Nothing causes autism, except
-    vaccines" are read as on main. The turn words above still apply inside
-    the shape: "Nothing in the world causes autism like vaccines" starts
-    "Nothing in" and is a claim that vaccines cause autism."""
-    text = _asked(claim)
-    if (not re.match(r"(?:nothing in|none of|no \w+ (?:is |are |was |were )?(?:causes?|caused|leads? to|led to|gives?|"
-                     r"triggers?|linked|connected|associated|tied|related)\b)", text)
-            or _BREAK.search(text.rstrip(" .!?"))):
-        return False
-    m = re.match(r"(?:no one|nobody|nothing|none|no)\b", text)
-    if not m or _FRAME.match(text):
-        return False
-    if _NO_SUBJECT_TURNS.search(re.split(r"[,;:.]", text[m.end():])[0]):
-        return False
-    words = re.findall(r"[\w']+|[,;:]", text[m.end():])
-    for i, word in enumerate(words[:6]):
-        if _HARM_VERB.match(" ".join(words[i:i + 3])):
-            return True
-        if word in _SUBJECT_ENDS:
-            return False
-    return False
 
 
 # ---- Code's own words ------------------------------------------------------------

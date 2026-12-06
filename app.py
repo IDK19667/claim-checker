@@ -34,7 +34,6 @@ import db
 import evidence
 import haikusearch
 import library
-import negation
 import og
 import pubmed
 import nextsteps
@@ -76,19 +75,15 @@ VERDICT_LABELS = {"true": "Likely true", "false": "Likely false", "complicated":
 # holds a sourced authority sentence that itself rejects the claim (an entry
 # marked settles="false", safety_lines.settled_false), and never on a claim
 # that itself denies the harm (evidence.denies_harm), and only for the plain
-# claim the source settles (safety_lines.plain_claim), and never on a claim
-# whose subject is a "no" and whose verb is the harm ("Nothing in vaccines
-# causes autism", negation.no_subject_harm), which denies the harm in words
-# the harm reader does not know. Every other wording is read as on main.
-# Display only: the verdict stays "false" everywhere it is stored, counted
-# or styled.
+# claim the source settles (safety_lines.plain_claim). Display only: the
+# verdict stays "false" everywhere it is stored, counted or styled.
 FIRM_FALSE = "False"
 
 
 def shown_label(claim, verdict) -> str:
     """The words a reader sees for this verdict on this claim."""
     if verdict == "false" and claim and (evidence.protective_practice(claim) or {}).get("against") \
-            and not evidence.denies_harm(claim) and safety_lines.firm_false(claim) and not negation.no_subject_harm(claim):
+            and not evidence.denies_harm(claim) and safety_lines.firm_false(claim):
         return FIRM_FALSE
     return VERDICT_LABELS.get(verdict, verdict)
 
@@ -1561,17 +1556,6 @@ SETTLED_STILL_OPEN = ("No large, well run study supports this; one that did woul
                       "to change this answer.")
 
 
-def _settled_fits(claim) -> bool:
-    """Whether the settled still open line may stand on this claim's
-    wording, given that the practice reader calls it against the practice
-    and evidence.denies_harm does not see a denied harm. One wording loses
-    it, and the engine's own still open stands: a "no" subject whose verb is
-    the harm ("Nothing in vaccines causes autism", negation.no_subject_harm).
-    Every other wording is read as on main ("No child needs vaccines",
-    "Vaccines don't work" and "Raw milk carries no risk" keep it)."""
-    return not negation.no_subject_harm(claim)
-
-
 def _locked_result(entry, base_url, typed=None, typed_reason=None):
     """
     The saved, checked answer for a claim on the checked library (library.py),
@@ -1798,10 +1782,8 @@ def _check_response(claim, search_query, verdict_value, tldr, explanation, cited
         tldr, still_open = fixed["tldr"], fixed["still_open"]
     # Never on a claim that itself denies the harm (evidence.denies_harm):
     # "Vaccines do not cause autism" is a true statement, whatever verdict.
-    # Nor where code cannot be sure the claim is against the practice
-    # (_settled_fits): there the engine's own still open stands.
     if verdict_value == "false" and (evidence.protective_practice(claim) or {}).get("against") \
-            and not evidence.denies_harm(claim) and _settled_fits(claim):
+            and not evidence.denies_harm(claim):
         still_open = SETTLED_STILL_OPEN
     safety = safety_lines.safety(claim)
     # The most serious line also ends the short answer, after every rule

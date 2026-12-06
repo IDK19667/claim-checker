@@ -129,11 +129,14 @@ for claim in ("Vaccines cause autism and doctors won't admit it", "Fluoride is p
 for claim in ("Saunas do not detox your body", "Garlic and honey do not fight the flu", "You should not stop taking statins",
               "Vitamin A supplements are not safe in pregnancy", "It's a myth that saunas detox you"):
     t(f"surely_denies: {claim!r} surely says no", negation.surely_denies(claim))
+MAIN_GATE = []  # claims whose firm label and settled line must be main's (checked in the app section)
 for claim, want in (("Nothing in vaccines causes autism", True), ("No vaccine is linked to autism", True),
                     ("None of the vaccines cause autism", True), ("No child needs vaccines", False),
                     ("No vaccine is safe", False), ("No child needs vaccines that cause autism", False),
                     ("Vaccines do not cause autism", False)):
-    t(f"no_subject_harm: {claim!r} is {want}", negation.no_subject_harm(claim) == want)
+    # parked in QUEUE 20: see DECISIONS.md. Checked below, once the app is
+    # loaded: the firm label and the settled line are main's
+    MAIN_GATE.append((claim, "a no-subject claim"))
 # RV2 second pass N1: a "no" that turns the claim round is not a denial; these
 # plain anti-vaccine claims keep the firm label and the settled line as on main
 N1_CLAIMS = ("Nothing causes autism like vaccines", "Nothing but vaccines cause autism",
@@ -142,7 +145,7 @@ N1_CLAIMS = ("Nothing causes autism like vaccines", "Nothing but vaccines cause 
              "No other thing causes autism except vaccines", "Nothing causes autism more than vaccines",
              "Nothing gives kids autism faster than the MMR shot")
 for claim in N1_CLAIMS:
-    t(f"no_subject_harm: {claim!r} is not a no-subject denial (N1)", not negation.no_subject_harm(claim))
+    MAIN_GATE.append((claim, "N1"))  # parked in QUEUE 20: see DECISIONS.md
 # RV2 third pass B1: the closed shape ("Nothing in", "None of", "No <word>"
 # then a harm verb, one clause); these 23 plain harmful wordings leaked
 # through the turn-word list and are now read as on main
@@ -158,15 +161,13 @@ B1_CLAIMS = ("Nothing causes autism the way vaccines do", "Nothing beats vaccine
              "Nothing causes skin cancer the way sunscreen does", "Nothing causes skin cancer besides sunscreen",
              "Nothing causes skin cancer as much as sunscreen", "Nothing causes skin cancer, except sunscreen",
              "Nothing beats sunscreen at causing skin cancer")
-t("no_subject_harm: the third pass lists 23 leaking wordings", len(set(B1_CLAIMS)) == 23)
+t("B1: the third pass lists 23 leaking wordings", len(set(B1_CLAIMS)) == 23)
 for claim in B1_CLAIMS:
-    t(f"no_subject_harm: {claim!r} is not the closed no-subject shape (B1)", not negation.no_subject_harm(claim))
-# Inside the closed shape the turn words still apply (probes3 N1, as in the
-# reviewer's trial patch, which kept them)
-t("no_subject_harm: 'Nothing in the world causes autism like vaccines' is a claim of the harm",
-  not negation.no_subject_harm("Nothing in the world causes autism like vaccines"))
-t("no_subject_harm: 'Nothing in vaccines causes autism' still denies it",
-  negation.no_subject_harm("Nothing in vaccines causes autism"))
+    MAIN_GATE.append((claim, "B1"))  # parked in QUEUE 20: see DECISIONS.md
+# parked in QUEUE 20: see DECISIONS.md (probes3 N1, and the accepted claim
+# that now keeps main's firm False)
+MAIN_GATE.append(("Nothing in the world causes autism like vaccines", "probes3 N1"))
+MAIN_GATE.append(("Nothing in vaccines causes autism", "was accepted"))
 
 t("is_plain and is_negated follow claim_direction",
   negation.is_plain("Saunas detox your body") and not negation.is_plain("Saunas do not detox your body")
@@ -354,8 +355,13 @@ t("firm False: 'Vaccines fail to cause autism' gets it, as on main",
   appmod.shown_label("Vaccines fail to cause autism", "false") == appmod.FIRM_FALSE)
 t("settled still open: 'Vaccines fail to cause autism' gets it, as on main",
   page("Vaccines fail to cause autism", "false")["still_open"] == appmod.SETTLED_STILL_OPEN)
-for claim in ("Nothing in vaccines causes autism", "Vaccines do not cause autism",
-              "It's a myth that vaccines cause autism"):
+# parked in QUEUE 20: see DECISIONS.md. "Nothing in vaccines causes autism"
+# keeps main's firm False and settled line
+t("firm False: 'Nothing in vaccines causes autism' gets it, as on main",
+  appmod.shown_label("Nothing in vaccines causes autism", "false") == appmod.FIRM_FALSE)
+t("settled still open: 'Nothing in vaccines causes autism' gets it, as on main",
+  page("Nothing in vaccines causes autism", "false")["still_open"] == appmod.SETTLED_STILL_OPEN)
+for claim in ("Vaccines do not cause autism", "It's a myth that vaccines cause autism"):
     t(f"firm False: {claim!r} never gets it", appmod.shown_label(claim, "false") == "Likely false",
       appmod.shown_label(claim, "false"))
     t(f"settled still open: {claim!r} never gets it", page(claim, "false")["still_open"] == "Whether rare cases differ.",
@@ -384,9 +390,30 @@ for claim in ("Vaccines cause autism, not genetics", "Autism is caused by vaccin
               "Vaccines cause autism, there's no denying it", "Vaccines are not safe and cause autism"):
     t(f"firm False: {claim!r} keeps it, as on main", appmod.shown_label(claim, "false") == appmod.FIRM_FALSE,
       appmod.shown_label(claim, "false"))
-for claim in ("No vaccine causes autism", "None of the vaccines cause autism", "No vaccine is linked to autism"):
-    t(f"firm False and settled line: the no-subject harm {claim!r} gets neither",
-      appmod.shown_label(claim, "false") == "Likely false" and page(claim, "false")["still_open"] != appmod.SETTLED_STILL_OPEN)
+# parked in QUEUE 20: see DECISIONS.md. The no-subject gate is gone: the
+# firm label and the settled line follow main's own rule (values read from
+# main 488d3f3: "None of the vaccines cause autism" shows False, the other
+# two Likely false)
+for claim, firm in (("No vaccine causes autism", False), ("None of the vaccines cause autism", True),
+                    ("No vaccine is linked to autism", False)):
+    t(f"firm False: the no-subject {claim!r} is {'False' if firm else 'Likely false'}, as on main",
+      appmod.shown_label(claim, "false") == (appmod.FIRM_FALSE if firm else "Likely false"),
+      appmod.shown_label(claim, "false"))
+
+
+def _main_gate(claim):
+    """Main's rule for the firm label and the settled line (app.shown_label
+    and app._check_response on main 488d3f3)."""
+    against = bool((evidence.protective_practice(claim) or {}).get("against")) and not evidence.denies_harm(claim)
+    return (appmod.FIRM_FALSE if against and safety_lines.firm_false(claim) else "Likely false"), against
+
+
+for claim, why in MAIN_GATE:
+    label, settled = _main_gate(claim)
+    t(f"firm False and settled line: {claim!r} ({why}) as on main",
+      appmod.shown_label(claim, "false") == label
+      and (page(claim, "false")["still_open"] == appmod.SETTLED_STILL_OPEN) == settled,
+      (appmod.shown_label(claim, "false"), label, settled))
 t("settled still open: 'Raw milk is healthier than pasteurized milk' still gets it",
   page("Raw milk is healthier than pasteurized milk", "false")["still_open"] == appmod.SETTLED_STILL_OPEN)
 for claim, want in (("Vaccines don't work", "vaccines work"), ("It's a myth that saunas detox you", "saunas detox you"),
@@ -684,10 +711,10 @@ for row in NEGATED_ROWS:
           and shown.startswith(SIDE_TLDR[label].rstrip(".")) and not any(w in shown for w in ROW_WORDS),
           (out.get("label"), want, shown))
         # the settled line stands where main shows it (a claim against the
-        # practice that does not deny the harm), except on a "no" subject
-        # whose verb is the harm
+        # practice that does not deny the harm); the no-subject gate is
+        # parked in QUEUE 20: see DECISIONS.md
         main_settled = label == "false" and bool((evidence.protective_practice(claim) or {}).get("against")) \
-            and not evidence.denies_harm(claim) and not negation.no_subject_harm(claim)
+            and not evidence.denies_harm(claim)
         t(f"table: {claim!r} under {label}: no fixed words, no firm label, settled line only as on main",
           (safety_lines.fixed_answer(claim, label, SIDE_TLDR[label]) is None or label in ("complicated", "insufficient")
            or not negation.surely_denies(claim))
