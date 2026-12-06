@@ -689,6 +689,61 @@ t("F3: the rule adds no colour", all(k not in _decl for k in ("background", "bor
   and _decl.get("color") == "inherit")
 t("F3: the 15px line with 24px of padding clears 44px (21.75 + 24 = 45.75)", 15 * 1.45 + 2 * int(_pad[0]) >= 44 if _pad else False)
 
+# ---- F6 and F7: the loader refuses what a reader should never see; F8: a hidden claim; the shipped file -----------
+from datetime import datetime as _dt  # noqa: E402
+_pac_today = _dt.now(library.PACIFIC).date()
+
+
+def _served(**over):
+    e = copy.deepcopy(_good_served)
+    for k, v in over.items():
+        if k.startswith("sv_"):
+            e["served"][k[3:]] = v
+        else:
+            e[k] = v
+    return e
+
+
+_sv = _good_served["served"]
+t("F6/F7: the good served entry has no problems", library.problems(_good_served) == [], library.problems(_good_served))
+t("F6: today's date (US Pacific) is accepted", library.problems(_served(read_on=_pac_today.isoformat())) == [])
+t("F6: tomorrow is refused", "read_on_in_the_future" in library.problems(_served(read_on=(_pac_today + timedelta(days=1)).isoformat())))
+t("F6: a far future date is refused", "read_on_in_the_future" in library.problems(_served(read_on="2027-06-01")))
+t("F6: the same for an entry locked from a database row", "read_on_in_the_future" in library.problems(entry(MAG, read_on="2027-06-01")))
+t("F7: a served answer with no studies is refused", library.problems(_served(sv_studies=[])) != [])
+_nocite = copy.deepcopy(_sv["studies"])
+for _s in _nocite:
+    _s["cited_in_verdict"] = False
+t("F7: a served answer with no cited study is refused", "served_no_cited_study" in library.problems(_served(sv_studies=_nocite)))
+t("F7: a label the app never shows is refused", "served_label_not_the_apps" in library.problems(_served(sv_label="Definitely true")))
+t("F7: a label that belongs to another verdict is refused",
+  "served_label_not_the_apps" in library.problems(_served(sv_verdict="true")))
+t("F7: the app's own label for the verdict is accepted", library.problems(_served(sv_label=library.LABELS[_sv["verdict"]])) == [])
+_fk = _served(sv_verdict="false", sv_label="False")
+t("F7: the firm label is accepted for a false verdict only",
+  "served_label_not_the_apps" not in library.problems(_fk) and "served_label_not_the_apps" in library.problems(_served(sv_label="False")))
+for _dash, _nm in (("—", "em"), ("–", "en")):
+    for _f in ("tldr", "still_open"):
+        t(f"F7: an {_nm} dash in the served {_f} is refused", f"dash_in_served_{_f}" in library.problems(_served(**{"sv_" + _f: "Small " + _dash + " mixed."})))
+_ttl = copy.deepcopy(_sv["studies"])
+_ttl[0]["title"] = "A trial – of magnesium"; _ttl[0]["journal"] = "J — Sleep"; _ttl[0]["authors"] = ["Smith – Jones"]
+t("F7: a dash in a study title, journal or author (they come from PubMed) is not a reason to refuse",
+  library.problems(_served(sv_studies=_ttl)) == [], library.problems(_served(sv_studies=_ttl)))
+t("app labels and the loader's labels are the same", library.LABELS == appmod.VERDICT_LABELS and library.FIRM_FALSE == appmod.FIRM_FALSE)
+# F8: a hidden claim in the file is refused (with the setting on it gets no lock and no entry)
+_hid = next(iter(display.HIDDEN_CLAIMS))
+_hid_entry = _served(claim=_hid)
+_hid_entry["served"]["claim"] = _hid
+t("F8: a hidden claim in the file is refused as hidden", "hidden_claim" in library.problems(_hid_entry), library.problems(_hid_entry))
+write_lib([_hid_entry, _good_served])
+t("F8: only the other entry survives", list(library.entries()) == [display._claim_form(MAG)])
+# the shipped file: exactly 8 live entries with the setting on
+setting(True)
+library.PATH = str(ROOT / "checked_library.json")
+t("F7: the shipped file has exactly 8 live entries with the setting on", len(library.live()) == 8, len(library.live()))
+t("F7: every shipped entry passes every test above", all(library.problems(e) == [] for e in library.entries().values()))
+write_lib([])
+
 passed, total = sum(results), len(results)
 print(f"\n{passed}/{total} passed")
 sys.exit(0 if passed == total else 1)

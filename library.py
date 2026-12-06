@@ -19,6 +19,7 @@ import logging
 import os
 import re
 from datetime import date, datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
 from urllib.parse import quote
 
 import display
@@ -31,6 +32,13 @@ DEFAULT_CHECKED_BY = "the site owner"
 
 # The engine's own labels: what a locked answer may carry.
 VERDICTS = display.SAVED_VERDICTS
+
+# What the app shows for a verdict (app.VERDICT_LABELS, and app.FIRM_FALSE for a settled false). A test holds
+# these equal to the app's own, so a served label cannot be one the app would never show.
+LABELS = {"true": "Likely true", "false": "Likely false", "complicated": "It's complicated",
+          "insufficient": "Not enough evidence"}
+FIRM_FALSE = "False"
+PACIFIC = ZoneInfo("America/Los_Angeles")
 
 _DASH = re.compile("[–—]")
 _TEXT = ("authority_name", "authority_sentence", "plain_answer")
@@ -84,8 +92,11 @@ def problems(entry) -> list:
     url = entry.get("authority_url")
     if not isinstance(url, str) or not url.startswith("https://") or len(url) < 12 or re.search(r"\s", url):
         out.append("authority_url_not_https")
-    if _read_on(entry.get("read_on")) is None:
+    read_on = _read_on(entry.get("read_on"))
+    if read_on is None:
         out.append("bad_read_on")
+    elif read_on > datetime.now(PACIFIC).date():
+        out.append("read_on_in_the_future")
     by = entry.get("checked_by", DEFAULT_CHECKED_BY)
     if not isinstance(by, str) or not _worded(by):
         out.append("bad_checked_by")
@@ -146,6 +157,19 @@ def _served_problems(claim, sv) -> list:
         out.append("served_already_checked")
     if not isinstance(sv.get("studies"), list) or not all(isinstance(s, dict) and s.get("pmid") for s in sv["studies"]):
         return out + ["served_studies_unreadable"]
+    # Non-negotiable 2: an answer shown as checked rests on studies it was shown and cites at least one.
+    if not sv["studies"]:
+        out.append("served_no_studies")
+    elif not cited_of(sv):
+        out.append("served_no_cited_study")
+    # The label is the one the app shows for the verdict, never another.
+    ok_labels = {LABELS.get(sv.get("verdict"))} | ({FIRM_FALSE} if sv.get("verdict") == "false" else set())
+    if isinstance(sv.get("label"), str) and sv["label"] not in ok_labels:
+        out.append("served_label_not_the_apps")
+    # Engine-written visible prose carries no em or en dash (study titles, journals and authors come from PubMed).
+    for k in ("tldr", "still_open"):
+        if isinstance(sv.get(k), str) and _DASH.search(sv[k]):
+            out.append(f"dash_in_served_{k}")
     for k in ("evidence", "review_when"):
         if not isinstance(sv.get(k), dict):
             out.append(f"served_{k}_missing")
