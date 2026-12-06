@@ -159,6 +159,23 @@ def is_negated(claim) -> bool:
     return claim_direction(claim) == NEGATED
 
 
+# ---- Code's own words ------------------------------------------------------------
+# Fixed words (a fixed-answer row, the firm "False", the settled still open
+# line) are written for the plain claim. Words for a label that takes a side
+# (true, false) agree with that label only on a claim that points the way its
+# words say; words for complicated and insufficient say the question is open,
+# which is true however it was asked. This is the deterministic agreement
+# check: exact for code's words, because their direction is known when they
+# are written.
+SIDES = ("true", "false")
+
+
+def fixed_words_fit(verdict: str, claim) -> bool:
+    """Whether words written for the plain claim under `verdict` agree with
+    that label on `claim`."""
+    return verdict not in SIDES or is_plain(claim)
+
+
 # ---- Does a shown answer agree with its label? --------------------------------
 # "agrees"      the answer says what the label says, or hedges (mixed).
 # "weaker"      the answer says less than the label ("not enough good research
@@ -182,9 +199,12 @@ def is_negated(claim) -> bool:
 # means no contradiction was found, never that there is none. And stance
 # misses some ways of saying "untested": "Not enough good research has
 # tested whether saunas detox you" reads as a yes, because only "no studies",
-# "not tested" and the like are known. It is reliable
-# for code's own fixed words, which are few, fixed and tested here; for free
-# model prose it is a screen that finds the plain cases.
+# "not tested" and the like are known. It is not
+# reliable enough to act on: it reads the mouth taping row's own "Studies have
+# not shown a clear benefit of mouth taping for sleep" as a yes to "Mouth
+# taping helps you sleep". So code steps gate on claim_direction, which is
+# narrow and tested, and this check only reports: tests and
+# scripts/negation_check.py use it as a screen that finds plain cases.
 _TABLE = {
     "true": {"yes": "agrees", "mixed": "agrees", "untested": "weaker", "no": "contradicts"},
     "false": {"no": "agrees", "mixed": "agrees", "untested": "weaker", "yes": "contradicts"},

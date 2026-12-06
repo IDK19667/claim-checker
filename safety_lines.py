@@ -1519,7 +1519,25 @@ def fixed_answer(claim: str, verdict: str, tldr: str, still_open: str = "") -> d
     a condition the claim did not ask about and a row for the claim has
     words for `verdict`, or a topic row fires on the claim (topic_answer);
     else None."""
-    return _condition_answer(claim, verdict, tldr, still_open) or topic_answer(claim, verdict)
+    return _pointing(claim, verdict, _condition_answer(claim, verdict, tldr, still_open)) \
+        or _pointing(claim, verdict, topic_answer(claim, verdict))
+
+
+# ---- Fixed words and a claim that says no ---------------------------------------
+# Every row's words are written for the plain claim. Words for "Likely false"
+# say no to the plain claim ("Studies have not shown a clear benefit of mouth
+# taping for sleep"); beside the same label on "Mouth taping does not help you
+# sleep" they say the opposite of it. So words for a label that takes a side
+# (true, false) are used only when the claim plainly points the way its words
+# say (negation.is_plain); on a claim that says no, or that code cannot read,
+# the row stays silent and the engine's own answer shows. The words for
+# complicated and insufficient only say the question is open, which is true
+# whichever way it was asked.
+def _pointing(claim: str, verdict: str, found: dict | None) -> dict | None:
+    import negation  # here, so this block stands alone
+    if not found:
+        return None
+    return found if negation.fixed_words_fit(verdict, claim) else None
 
 
 def _condition_answer(claim: str, verdict: str, tldr: str, still_open: str = "") -> dict | None:

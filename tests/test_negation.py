@@ -151,6 +151,58 @@ t("reads_opposite: not on the plain claim, not on other labels, not on a no", no
     negation.reads_opposite("false", "Nothing cures a cold faster than rest", "Something cures a cold faster than rest."),
 ]))
 
+# ---- fixed-answer rows (safety_lines.fixed_answer) -----------------------------
+import safety_lines  # noqa: E402
+
+LABELS = ("true", "false", "complicated", "insufficient")
+t("fixed_words_fit: a side label needs a plain claim; an open label fits any wording",
+  negation.fixed_words_fit("false", "Saunas detox your body") and not negation.fixed_words_fit("false", "Saunas do not detox your body")
+  and not negation.fixed_words_fit("true", "Nothing cures a cold faster than rest")
+  and negation.fixed_words_fit("complicated", "Saunas do not detox your body")
+  and negation.fixed_words_fit("insufficient", "Nothing cures a cold faster than rest"))
+
+
+def old_fixed(claim, verdict, tldr, still_open=""):
+    """fixed_answer as it was before the direction gate."""
+    return safety_lines._condition_answer(claim, verdict, tldr, still_open) or safety_lines.topic_answer(claim, verdict)
+
+
+TAPE_TLDR = "Mouth taping may help people with sleep apnea breathe better."
+ROW_CLAIMS = {
+    "mouth-taping": (["Mouth taping helps you sleep", "Does mouth taping help sleep?", "Mouth taping improves sleep"],
+                     ["Mouth taping does not help you sleep", "Mouth taping doesn't improve sleep",
+                      "It's a myth that mouth taping helps sleep", "Mouth taping never helps sleep",
+                      "Mouth taping fails to help sleep", "There is no evidence that mouth taping helps sleep",
+                      "Mouth taping can't help you sleep"]),
+    "sauna-detox": (["Saunas detox your body", "Do saunas detox your body?", "Saunas flush out toxins"],
+                    ["Saunas do not detox your body", "Saunas don't flush out toxins", "It's a myth that saunas detox you",
+                     "Saunas fail to detox your body", "Saunas never detox your body"]),
+    "ozempic-alcohol": (["Ozempic cures alcoholism", "Does Ozempic cure alcoholism?"],
+                        ["Ozempic does not cure alcoholism", "Ozempic can't cure alcoholism", "Ozempic fails to cure alcoholism"]),
+    "garlic-honey-flu": (["Garlic and honey fight the flu", "Do garlic and honey fight the flu?"],
+                         ["Garlic and honey do not fight the flu", "Garlic and honey don't fight colds",
+                          "It's a myth that garlic and honey fight the flu"]),
+}
+for row_id, (plains, negs) in ROW_CLAIMS.items():
+    for claim in plains:
+        for label in LABELS:
+            before, now = old_fixed(claim, label, TAPE_TLDR), safety_lines.fixed_answer(claim, label, TAPE_TLDR)
+            t(f"row {row_id}: plain {claim!r} under {label} is exactly as before", before == now, (before, now))
+        t(f"row {row_id}: plain {claim!r} fires the row at all", any(
+            (old_fixed(claim, label, TAPE_TLDR) or {}).get("id") == row_id for label in LABELS))
+    for claim in negs:
+        for label in ("true", "false"):
+            got = safety_lines.fixed_answer(claim, label, TAPE_TLDR)
+            t(f"row {row_id}: negated {claim!r} under {label} gets no fixed words", got is None, got)
+        for label in ("complicated", "insufficient"):
+            got = safety_lines.fixed_answer(claim, label, TAPE_TLDR)
+            t(f"row {row_id}: negated {claim!r} under {label} gets only open words, or none",
+              got is None or got == old_fixed(claim, label, TAPE_TLDR), got)
+# the reported case, plainly: the false words never sit beside "Likely false" on a claim that says no
+t("row mouth-taping: 'Mouth taping does not help you sleep' no longer shows 'Studies have not shown a clear benefit'",
+  old_fixed("Mouth taping does not help you sleep", "false", TAPE_TLDR) is not None
+  and safety_lines.fixed_answer("Mouth taping does not help you sleep", "false", TAPE_TLDR) is None)
+
 if __name__ == "__main__":
     passed, total = sum(results), len(results)
     print(f"\n{passed}/{total} passed")
