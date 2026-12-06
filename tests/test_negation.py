@@ -483,6 +483,27 @@ for row in NEGATED_ROWS:
 
 pubmed.search_with_fallback, verdict.extract_search_terms, verdict.weigh_evidence, pubmed.retracted_among = _saved_e2e
 
+# ---- the report script (scripts/negation_check.py) -------------------------------
+import contextlib  # noqa: E402
+import io  # noqa: E402
+
+sys.path.insert(0, str(ROOT / "scripts"))
+import negation_check  # noqa: E402
+
+_answers = os.path.join(_tmp, "answers.json")
+with open(_answers, "w") as fh:
+    json.dump([{"claim": "Saunas do not detox your body", "label": "Likely false",
+                "shown_tldr": "Studies show saunas do help remove some toxins from your body."},
+               {"claim": "Saunas detox your body", "verdict": "false", "tldr": "Saunas do not detox your body."},
+               {"claim": "no verdict here"}], fh)
+_buf = io.StringIO()
+with contextlib.redirect_stdout(_buf):
+    negation_check.main([_answers])
+_said = _buf.getvalue()
+t("report script: flags the reported sauna answer as reading opposite, skips the plain agreeing one and the bad row",
+  "READS OPPOSITE 'Saunas do not detox your body'" in _said and "'Saunas detox your body'" not in _said
+  and "2 answers read; 1 listed" in _said, _said)
+
 if __name__ == "__main__":
     passed, total = sum(results), len(results)
     print(f"\n{passed}/{total} passed")
