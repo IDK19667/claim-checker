@@ -393,9 +393,14 @@ import verdict  # noqa: E402
 for claim in ("Stop taking statins", "Antibiotics cure colds", "Do antibiotics cure colds?"):
     t(f"guidance_may_rate: plain {claim!r} may still be rated False by guidance alone",
       verdict.guidance_may_rate(claim, "false"))
-for claim in ("You should not stop taking statins", "Never stop your blood pressure medicine",
-              "Antibiotics do not cure colds", "Insulin cannot cure diabetes", "You shouldn't ever skip a dose of warfarin"):
+for claim in ("Antibiotics do not cure colds", "Insulin cannot cure diabetes"):
     t(f"guidance_may_rate: {claim!r} is not rated False by guidance alone", not verdict.guidance_may_rate(claim, "false"))
+# parked in QUEUE 20: see DECISIONS.md. A denied stop is read as on main: the
+# forgo exception stands
+for claim in ("You should not stop taking statins", "Never stop your blood pressure medicine",
+              "You shouldn't ever skip a dose of warfarin"):
+    t(f"guidance_may_rate: {claim!r} may be rated False by guidance alone, as on main",
+      verdict.guidance_may_rate(claim, "false"))
 # RV2 B4: claims to forgo or cure with a "not", "no" or "n't" anywhere but on the stopping or cure word: as on main
 for claim in ("You don't need to take your blood pressure medicine if you feel fine", "You don't need statins if you eat well",
               "Stop statins if you have no side effects", "Stop your insulin, you don't need it",
@@ -465,12 +470,15 @@ out = guided("Vitamin A supplements are not safe in pregnancy", "complicated",
              {"verdict": "true", "says": "Too much vitamin A can harm an unborn baby."})
 t("guidance: 'not safe in pregnancy' with a supports that states the harm moves to true, as on main",
   out["verdict"] == "true", out)
-# a claim not to stop: guidance never moves it to false
-for says in ("This is not recommended by health authorities.", "Statins can usually be stopped safely.",
-             "Health bodies recommend the opposite and advise following medical guidance."):
+# a claim not to stop: parked in QUEUE 20: see DECISIONS.md. Guidance moves
+# it exactly as on main (values read from main 488d3f3)
+for says, moves in (("This is not recommended by health authorities.", False),
+                    ("Statins can usually be stopped safely.", False),
+                    ("Health bodies recommend the opposite and advise following medical guidance.", True)):
     for start in ("complicated", "true", "insufficient"):
         out = guided("You should not stop taking statins", start, {"verdict": "false", "says": says})
-        t(f"guidance: 'You should not stop taking statins' with false {says!r} keeps {start}", out["verdict"] == start, out)
+        t(f"guidance: 'You should not stop taking statins' with false {says!r} from {start} is "
+          f"{'false' if moves else start}, as on main", out["verdict"] == ("false" if moves else start), out)
 # the plain claim behaves exactly as before
 for claim, start, view, want in (
         ("Vitamin C cures colds", "complicated", {"verdict": "false", "says": "vitamin C does not cure colds."}, "false"),
@@ -483,12 +491,14 @@ for claim, start, view, want in (
 import breakdown  # noqa: E402
 
 CAUTIONS = ("Talk to your doctor before stopping statins.", "Keep taking your statin.")
+# parked in QUEUE 20: see DECISIONS.md. A denied stop is read as a claim to
+# stop, as on main (values read from main 488d3f3)
 for claim in ("You should not stop taking statins", "Never stop your blood pressure medicine",
               "Do not skip insulin doses", "Don't ever stop your statins"):
-    for text in CAUTIONS:
-        t(f"stopping: a caution is not read as a no to {claim!r} ({text!r})",
-          breakdown._stopping_guidance(text, claim) is None and breakdown.stance(text, claim) != "no"
-          and not breakdown._keeps_treatment(text, claim), breakdown.stance(text, claim))
+    for text, keeps in zip(CAUTIONS, (False, True)):
+        t(f"stopping: a caution is read as a no to {claim!r} ({text!r}), as on main",
+          breakdown._stopping_guidance(text, claim) == "no" and breakdown.stance(text, claim) == "no"
+          and breakdown._keeps_treatment(text, claim) == keeps, breakdown.stance(text, claim))
 for claim in ("Stop taking statins", "You don't need to take statins", "You can stop antibiotics early"):
     for text in CAUTIONS:
         t(f"stopping: a caution is still a no to {claim!r} ({text!r}), as before",
@@ -497,14 +507,23 @@ for claim in ("Stop taking statins", "You don't need to take statins", "You can 
       breakdown.stance("Statins can usually be stopped safely.", claim) == "yes")
 # RV2 second pass N2: a "never stop" whose stopped thing is not a treatment is
 # not a claim to keep one; the claim is read as on main
-for claim in ("Never skip a juice cleanse, it cures cancer", "Never stop questioning doctors, quit your statins"):
-    t(f"stop_denied: {claim!r} denies no stopping of a treatment (N2)", not breakdown._stop_denied(claim))
+# parked in QUEUE 20: see DECISIONS.md. With the denied-stop reading gone
+# these read as on main (values read from main 488d3f3)
+t("stopping: 'Never skip a juice cleanse, it cures cancer' is no claim to stop a treatment, as on main (N2)",
+  verdict.forgoes_treatment("Never skip a juice cleanse, it cures cancer") != "forgo"
+  and breakdown._stopping_guidance("Keep taking statins as prescribed.", "Never skip a juice cleanse, it cures cancer") is None)
+t("stopping: 'Never stop questioning doctors, quit your statins' is a claim to stop a treatment, as on main (N2)",
+  verdict.forgoes_treatment("Never stop questioning doctors, quit your statins") == "forgo")
 t("stop_denied: 'quit your statins' after 'never stop questioning doctors' keeps main's stopping read and forgo rule",
   breakdown._stopping_guidance("Keep taking statins as prescribed.", "Never stop questioning doctors, quit your statins") == "no"
   and verdict.guidance_may_rate("Never stop questioning doctors, quit your statins", "false"))
+# parked in QUEUE 20: see DECISIONS.md. The four accepted "do not stop"
+# claims get main's stopping read and forgo exception
 for claim in ("Don't skip insulin doses", "Never stop your blood pressure medicine", "You should not stop taking statins",
               "You shouldn't ever skip a dose of warfarin"):
-    t(f"stop_denied: {claim!r} still denies stopping a treatment", breakdown._stop_denied(claim))
+    t(f"stopping: {claim!r} gets main's stopping read and forgo exception",
+      breakdown._stopping_guidance("Keep taking it as prescribed.", claim) == "no"
+      and verdict.guidance_may_rate(claim, "false"))
 for claim, engine, cited, says in (
         ("Never skip a juice cleanse, it cures cancer", "true", True, "Cancer should be treated with proven medical treatment."),
         ("Never stop questioning doctors, quit your statins", "true", True,

@@ -1459,13 +1459,14 @@ def guidance_may_rate(claim: str, stamp: str) -> bool:
     or a child, never "safe", which still needs a study. Used by
     follow_guidelines on a fresh check and by app._check_response on a saved
     one, so the two paths cannot drift. Applies even with nothing cited."""
-    # The forgo and cure words are read without their direction ("You
-    # should not stop taking statins" reads as a claim to stop), so the
-    # exception is off only where the "not" sits right on the stopping word
-    # (breakdown._stop_denied) or right on cure or treat (_cure_denied), in
-    # a claim that surely says no. Any other wording is read as on main.
+    # The cure words are read without their direction ("Antibiotics do not
+    # cure colds" reads as a claim of a cure), so for a cure the exception is
+    # off where the "not" sits right on cure or treat (_cure_denied), in a
+    # claim that surely says no. A claim to stop is read as on main: a
+    # denied stop ("You should not stop taking statins") is parked in
+    # QUEUE 20, see DECISIONS.md.
     kind = forgoes_treatment(claim)
-    if kind and stamp == "false" and not (breakdown._stop_denied(claim) if kind == "forgo" else _cure_denied(claim)):
+    if kind and stamp == "false" and (kind == "forgo" or not _cure_denied(claim)):
         return True
     return bool(vulnerable_group(claim)) and not (says_safe(claim) and stamp == "true")
 
@@ -1607,21 +1608,14 @@ def _guidance_points(view: dict, claim: str) -> bool:
     plain claim. When code cannot tell, main's behaviour."""
     if says_safe(claim) or not negation.surely_denies(claim):
         return True
-    # A claim to stop a treatment whose "no" is on something else ("Never stop
-    # questioning doctors, quit your statins") is a claim to stop: as on main.
-    if forgoes_treatment(claim) == "forgo" and not breakdown._stop_denied(claim):
+    # A claim to stop a treatment, whatever its "no" is on, is read as on
+    # main (a denied stop is parked in QUEUE 20, see DECISIONS.md).
+    if forgoes_treatment(claim) == "forgo":
         return True
     said = str(view.get("says") or "")
     direction = negation.claim_direction(said)
     stance = breakdown.stance(said, claim)
     if view.get("verdict") == "false":
-        # On a claim not to stop a treatment, a "false" says stopping is
-        # fine: the costly move, and guidance never makes it here. Main's
-        # stopping read refused most of these by reading the claim as one to
-        # stop; with that read off (breakdown._stop_denied), the engine's
-        # stamp stands.
-        if breakdown._stop_denied(claim):
-            return False
         return not (direction == negation.NEGATED and (stance == "yes" or _same_denied(said, claim)))
     if view.get("verdict") == "true":
         return not (direction == negation.PLAIN and stance == "no")
