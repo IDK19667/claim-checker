@@ -1226,18 +1226,20 @@ FIXED_ANSWERS = [
     # medicine is left to the engine.
     {"id": "ozempic-alcohol", "kind": "topic",
      "when": [_w(r"ozempic", r"ozempik", r"wegovy", r"rybelsus", r"semaglutide?"),
-              _w(r"alcohol use disorders?", r"alcohol\w*", r"drink\w*", r"booze", r"aud"),
-              _w(r"cur\w*", r"treat\w*", r"fix\w*", r"beat\w*", r"ends?", r"stop\w*", r"quit\w*", r"get rid")],
+              # Alcohol and its use disorder by name; drinking only as heavy,
+              # binge, or stopped (bare "drink" is any drink, RV2 O1).
+              _w(r"alcohol use disorders?", r"alcohol addiction", r"alcohol dependence", r"alcoholism",
+                 r"alcoholics?", r"alcohol", r"booze", r"aud", r"(?:heavy|binge) drinking",
+                 r"(?:stop(?:s|ping)?|quit(?:s|ting)?) (?:you )?drinking"),
+              _w(r"cur\w*", r"treat\w*", r"fix\w*", r"beat\w*", r"ends?", r"stop\w*", r"quit\w*", r"gets? rid of")],
      "unless": [_w(r"not", r"no", r"never", r"\w+n't", r"cannot", r"myths?"),
                 _w(r"liver", r"fatty", r"non ?alcoholic", r"mix\w*", r"with alcohol", r"while drinking", r"safe\w*"),
                 # Another drink, weight, or a disease of alcohol rather than
                 # the use disorder; withdrawal can be an emergency (RV2 O1).
                 _w(r"soda", r"coffee", r"tea", r"water", r"juice", r"pop", r"weight", r"hepat\w*", r"pancrea\w*",
                    r"cirrho\w*", r"withdrawal", r"detox\w*")],
-     # Harmless extras: "makes you stop / quit" says the same as "stops",
-     # and "alcohol addiction / dependence" is the row's own disorder.
-     "also": [r"\bmakes?(?= you (?:stop|quit))", r"\bmake(?= you (?:stop|quit))",
-              r"(?<=alcohol )(?:addiction|dependence)\b"],
+     # Harmless extras: "makes you stop / quit" says the same as "stops".
+     "also": [r"\bmakes?(?= you (?:stop|quit))", r"\bmake(?= you (?:stop|quit))"],
      "tldr": {
          "false": "No study shows Ozempic cures alcohol use disorder, though small trials found semaglutide, its "
                   "medicine, cut heavy drinking days in some people.",
@@ -1304,7 +1306,10 @@ FIXED_ANSWERS = [
     # vaccines and covid are left to the engine (and the honey line).
     {"id": "garlic-honey-flu", "kind": "topic",
      "when": [_w(r"garlic\w*"), _w(r"hon(?:e)?y"),
-              _w(r"flu", r"influenza", r"colds?", r"immun\w*", r"virus\w*", r"viral", r"getting sick", r"bugs?")],
+              # "bugs" only as winter, cold or flu bugs (RV2 H1: stomach
+              # bugs, bed bugs).
+              _w(r"flu", r"influenza", r"colds?", r"immun\w*", r"virus\w*", r"viral", r"getting sick",
+                 r"(?:winter|cold|flu) bugs?")],
      "unless": [_w(r"not", r"no", r"never", r"\w+n't", r"cannot", r"myths?"), CHILD,
                 _w(r"vaccin\w*", r"instead", r"covid\w*", r"coronavirus"),
                 # Another illness behind the same words (stomach bugs, bird

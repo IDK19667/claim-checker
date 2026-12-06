@@ -18860,6 +18860,21 @@ t("Q19 FR3: each row's own unless list catches its near misses (RV2 G1, O1, S1, 
 t("Q19 FR3: no unless list catches a claim on its row's should list from the reviewer (the drafts' lists still fire, above)",
   not [c_ for rid_, v_ in _q19_rv.items() for c_ in v_["should"]
        if _c_sl._row_unless(_q19_rows[rid_], _c_sl.normalise(c_))])
+_q19_oz_drink = _q19_rows["ozempic-alcohol"]["_when"][1]
+_q19_gh_ill = _q19_rows["garlic-honey-flu"]["_when"][2]
+t("Q19 FR4: the Ozempic row's alcohol words are alcohol, its disorder, or heavy, binge or stopped drinking, never "
+  "a bare drink (RV2 O1)",
+  all(_q19_oz_drink.search(x_) for x_ in ("alcohol", "alcoholism", "alcoholics", "alcohol addiction", "booze",
+                                          "binge drinking", "stops you drinking", "quit drinking"))
+  and not any(_q19_oz_drink.search(x_) for x_ in ("drink", "drinks", "drinking water", "a drink of soda",
+                                                  "drinking coffee")))
+t("Q19 FR4: the Ozempic row's cure words take \"gets rid of\" (RV2 O3)",
+  _q19_fires("Ozempic gets rid of alcoholism") == "ozempic-alcohol"
+  and _q19_fires("Ozempic gets rid of your appetite") is None)
+t("Q19 FR4: the garlic row's illness words take bugs only as winter, cold or flu bugs (RV2 H1)",
+  _q19_gh_ill.search("winter bugs") and _q19_gh_ill.search("flu bug")
+  and not any(_q19_gh_ill.search(x_) for x_ in ("bugs", "stomach bugs", "bed bugs", "a bug"))
+  and _q19_fires("Garlic and honey fight winter bugs") == "garlic-honey-flu")
 t("no test opened a network connection or looked a host up", not NET_TRIES, NET_TRIES[:5])
 print(f"\n{sum(results)}/{len(results)} passed")
 sys.exit(0 if all(results) else 1)
