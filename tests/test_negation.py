@@ -143,6 +143,24 @@ N1_CLAIMS = ("Nothing causes autism like vaccines", "Nothing but vaccines cause 
              "Nothing gives kids autism faster than the MMR shot")
 for claim in N1_CLAIMS:
     t(f"no_subject_harm: {claim!r} is not a no-subject denial (N1)", not negation.no_subject_harm(claim))
+# RV2 third pass B1: the closed shape ("Nothing in", "None of", "No <word>"
+# then a harm verb, one clause); these 23 plain harmful wordings leaked
+# through the turn-word list and are now read as on main
+B1_CLAIMS = ("Nothing causes autism the way vaccines do", "Nothing beats vaccines at causing autism",
+             "Nothing causes more autism, vaccines are to blame", "Nothing causes autism besides vaccines",
+             "Nothing causes autism apart from vaccines", "Nothing causes autism save vaccines",
+             "Nothing causes autism as much as vaccines", "Nothing causes autism as often as vaccines",
+             "Nothing causes autism unless it is vaccines", "Nothing causes autism, except vaccines",
+             "Nothing causes autism, but vaccines do", "Nothing causes autism, only vaccines",
+             "Nothing causes autism; vaccines do", "Nobody admits vaccines cause autism",
+             "Nobody tells you vaccines cause autism", "Nobody wants you to know vaccines cause autism",
+             "Nobody causes autism, vaccines do", "Nothing is linked to autism the way vaccines are",
+             "Nothing causes skin cancer the way sunscreen does", "Nothing causes skin cancer besides sunscreen",
+             "Nothing causes skin cancer as much as sunscreen", "Nothing causes skin cancer, except sunscreen",
+             "Nothing beats sunscreen at causing skin cancer")
+t("no_subject_harm: the third pass lists 23 leaking wordings", len(set(B1_CLAIMS)) == 23)
+for claim in B1_CLAIMS:
+    t(f"no_subject_harm: {claim!r} is not the closed no-subject shape (B1)", not negation.no_subject_harm(claim))
 
 t("is_plain and is_negated follow claim_direction",
   negation.is_plain("Saunas detox your body") and not negation.is_plain("Saunas do not detox your body")

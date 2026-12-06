@@ -276,21 +276,23 @@ _HARM_VERB = re.compile(r"(?:causes?|caused|causing|leads? to|led to|gives?|gave
                         r"(?:is|are|was|were) (?:linked|connected|associated|tied|related|a cause|the cause))\b")
 _SUBJECT_ENDS = frozenset("is are was were be has have had do does did can could will would should must may might "
                           "need needs get gets make makes that which who , ; :".split())
-# A "no" that is not the subject's denial: "Nothing but vaccines cause
-# autism", "Nothing causes autism like vaccines", "Nothing else causes autism,
-# it is the vaccines", "Nobody talks about how vaccines cause autism", "No doubt
-# vaccines cause autism". Any of these words in the first stretch of the claim
-# (up to a comma, colon, semicolon or full stop) and the claim is read as on main.
-_NO_SUBJECT_TURNS = re.compile(r"\b(?:but|else|other|except|like|than|how|about|doubt|wonder)\b")
 
 
 def no_subject_harm(claim) -> bool:
-    """Whether the claim is a "no" subject whose verb is a harm word (above)."""
+    """Whether the claim is a "no" subject whose verb is a harm word (above).
+    A closed shape only: it starts "Nothing in", "None of", or "No <one word>"
+    straight followed by a harm verb ("No vaccine is linked to autism"), and
+    is one clause (no _BREAK). "Nothing causes autism besides vaccines",
+    "Nobody admits vaccines cause autism" and "Nothing causes autism, except
+    vaccines" are read as on main: English has too many ways to turn a "no"
+    round for a list of words to catch."""
     text = _asked(claim)
+    if (not re.match(r"(?:nothing in|none of|no \w+ (?:is |are |was |were )?(?:causes?|caused|leads? to|led to|gives?|"
+                     r"triggers?|linked|connected|associated|tied|related)\b)", text)
+            or _BREAK.search(text.rstrip(" .!?"))):
+        return False
     m = re.match(r"(?:no one|nobody|nothing|none|no)\b", text)
     if not m or _FRAME.match(text):
-        return False
-    if _NO_SUBJECT_TURNS.search(re.split(r"[,;:.]", text[m.end():])[0]):
         return False
     words = re.findall(r"[\w']+|[,;:]", text[m.end():])
     for i, word in enumerate(words[:6]):
