@@ -319,11 +319,13 @@ def guided(claim, verdict_value, view, cited=True):
 
 ENGINE = "The engine's own answer."
 # a misread: the guidance answered the plain claim, its sentence says no, and its position "rejects"
+# (shown: the sentence denies the very word the claim denies, or the engine's
+# own stance reads it as a yes to the claim; the two misreads code cannot
+# show, "no vitamin cures the common cold" and "there is no proof garlic or
+# honey fights the flu", are read as on main: tests/test_negation_main.py)
 for claim, says in (("Vitamin C does not cure colds", "vitamin C is no cure for colds."),
-                    ("Vitamin C does not cure colds", "no vitamin cures the common cold."),
                     ("Vitamin C does not cure colds", "vitamin C may shorten colds a little but does not cure them."),
-                    ("Garlic and honey do not fight the flu", "garlic and honey do not prevent or treat the flu."),
-                    ("Garlic and honey do not fight the flu", "there is no proof garlic or honey fights the flu.")):
+                    ("Garlic and honey do not fight the flu", "garlic and honey do not prevent or treat the flu.")):
     for start in ("complicated", "true"):
         out = guided(claim, start, {"verdict": "false", "says": says})
         t(f"guidance: a misread 'rejects' on {claim!r} ({says!r}) does not move {start}",
@@ -350,6 +352,17 @@ for claim, start, view, cited in (
          {"verdict": "false", "says": "No level of alcohol is safe during pregnancy."}, True)):
     out = guided(claim, start, view, cited)
     t(f"guidance: {claim!r} with {view['says']!r} moves {start} to false, as on main", out["verdict"] == "false", out)
+# RV2 M2: a "supports" that says the harm plainly agrees with a "not safe" claim, as on main
+out = guided("Vitamin A supplements are not safe in pregnancy", "complicated",
+             {"verdict": "true", "says": "Too much vitamin A can harm an unborn baby."})
+t("guidance: 'not safe in pregnancy' with a supports that states the harm moves to true, as on main",
+  out["verdict"] == "true", out)
+# a claim not to stop: guidance never moves it to false
+for says in ("This is not recommended by health authorities.", "Statins can usually be stopped safely.",
+             "Health bodies recommend the opposite and advise following medical guidance."):
+    for start in ("complicated", "true", "insufficient"):
+        out = guided("You should not stop taking statins", start, {"verdict": "false", "says": says})
+        t(f"guidance: 'You should not stop taking statins' with false {says!r} keeps {start}", out["verdict"] == start, out)
 # the plain claim behaves exactly as before
 for claim, start, view, want in (
         ("Vitamin C cures colds", "complicated", {"verdict": "false", "says": "vitamin C does not cure colds."}, "false"),

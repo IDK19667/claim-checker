@@ -1587,15 +1587,40 @@ def _guidance_points(view: dict, claim: str) -> bool:
     statement (negation.surely_denies, two readers and the first clause) and
     is not a claim that something is safe (says_safe: "won't harm", "no
     risk" are a yes to safety, read by main's own _plain_not_safe above).
-    There, the guidance sentence must point the same way as its position, in
-    words code reads for sure: a "false" (the claim's no is wrong) needs a
-    sentence with no denial in it, a "true" needs one that denies. "Vitamin
-    C does not cure colds" with "rejects" and "vitamin C is no cure for
-    colds" is a misread, and the stamp stays."""
+    There, a position is refused only when its own sentence can be shown to
+    point the other way: a "false" (the claim's no is wrong) whose sentence
+    says the same no ("Vitamin C does not cure colds" with "rejects" and
+    "vitamin C is no cure for colds"), or a "true" whose sentence says the
+    plain claim. When code cannot tell, main's behaviour."""
     if says_safe(claim) or not negation.surely_denies(claim):
         return True
-    said = negation.claim_direction(view.get("says") or "")
-    return said == (negation.PLAIN if view.get("verdict") == "false" else negation.NEGATED)
+    said = str(view.get("says") or "")
+    direction = negation.claim_direction(said)
+    stance = breakdown.stance(said, claim)
+    if view.get("verdict") == "false":
+        # On a claim not to stop a treatment, a "false" says stopping is
+        # fine: the costly move, and guidance never makes it here. Main's
+        # stopping read refused most of these by reading the claim as one to
+        # stop; with that read off (breakdown._stop_denied), the engine's
+        # stamp stands.
+        if breakdown._stop_denied(claim):
+            return False
+        return not (direction == negation.NEGATED and (stance == "yes" or _same_denied(said, claim)))
+    if view.get("verdict") == "true":
+        return not (direction == negation.PLAIN and stance == "no")
+    return True
+
+
+_DENIED_WORD = re.compile(r"(?:\b(?:not|never|cannot|no)|n't)\s+(?:(?:do|does|did|be|a|an|the|really|ever|always|"
+                          r"actually)\s+)*(\w{3,})")
+
+
+def _same_denied(said: str, claim: str) -> bool:
+    """Whether `said` denies the same word the claim denies ("does not cure"
+    and "is no cure", by the word's first four letters)."""
+    norm = lambda t: str(t or "").lower().replace("\u2019", "'")
+    a, b = _DENIED_WORD.search(norm(said)), _DENIED_WORD.search(norm(claim))
+    return bool(a and b) and a.group(1)[:4] == b.group(1)[:4]
 
 
 def _restamp(result: dict, stamp: str, line: str, doctor: str, claim: str,
