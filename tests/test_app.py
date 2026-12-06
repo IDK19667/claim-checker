@@ -18544,6 +18544,73 @@ t("Q19 2C2: the firm label's hedge is still the subgroup words and the modal ver
                                                    "in rare cases", "genetically predisposed"))
   and not re.search(_c_sl._FIRM_HEDGE, "vaccines cause autism"))
 
+# ---- Q19 2C3 to 2C6: the four topic rows -------------------------------------------------
+_q19_labels = ("complicated", "insufficient", "false", "true")
+
+
+def _q19_check_row(tag_, rid_, should_, mustnot_, live_claim_, live_label_, live_tldr_, live_still_, quote_, pmid_):
+    """The tests every topic row gets, from the drafts' lists."""
+    row_ = next(r_ for r_ in _c_sl.FIXED_ANSWERS if r_["id"] == rid_)
+    t(f"{tag_}: every wording that should get the row gets its words for each label it has words for",
+      all((_c_sl.fixed_answer(c_, v_, "x", "y") or {}).get("tldr") == row_["tldr"][v_]
+          and (_c_sl.fixed_answer(c_, v_, "x", "y") or {}).get("still_open") == row_["still_open"]
+          for c_ in should_ for v_ in row_["tldr"]),
+      [(c_, v_) for c_ in should_ for v_ in row_["tldr"]
+       if (_c_sl.fixed_answer(c_, v_, "x", "y") or {}).get("tldr") != row_["tldr"][v_]])
+    t(f"{tag_}: a label without words leaves the engine's answer, for every wording",
+      all(_c_sl.fixed_answer(c_, v_, "x", "y") is None for c_ in should_ for v_ in _q19_labels if v_ not in row_["tldr"])
+      and "true" not in row_["tldr"])
+    t(f"{tag_}: every near miss gets no row, under any label",
+      all(_c_sl.fixed_answer(c_, v_, "x", "y") is None for c_ in mustnot_ for v_ in _q19_labels),
+      [c_ for c_ in mustnot_ if any(_c_sl.fixed_answer(c_, v_, "x", "y") for v_ in _q19_labels)])
+    after_ = appmod._check_response(live_claim_, "q", live_label_, live_tldr_, "It helped a little [1].", ["91"],
+                                    [dict(x_) for x_ in _q19_st], "https://pubmed.ncbi.nlm.nih.gov/?term=q",
+                                    still_open=live_still_)
+    keep_ = _c_sl.fixed_answer
+    _c_sl.fixed_answer = lambda *a_, **k_: None
+    try:
+        before_ = appmod._check_response(live_claim_, "q", live_label_, live_tldr_, "It helped a little [1].", ["91"],
+                                         [dict(x_) for x_ in _q19_st], "https://pubmed.ncbi.nlm.nih.gov/?term=q",
+                                         still_open=live_still_)
+    finally:
+        _c_sl.fixed_answer = keep_
+    line_ = (_c_sl.safety(live_claim_) or [{}])[0].get("shown")
+    t(f"{tag_}: the saved answer goes out with the row's words, label, citations and reasoning as the engine's",
+      after_["tldr"] == row_["tldr"][after_["verdict"]] + (" " + line_ if line_ else "")
+      and after_["still_open"] == row_["still_open"] and before_["tldr"].startswith(live_tldr_)
+      and {k_: x_ for k_, x_ in after_.items() if k_ not in ("tldr", "still_open")}
+      == {k_: x_ for k_, x_ in before_.items() if k_ not in ("tldr", "still_open")},
+      (after_["verdict"], after_["tldr"], after_["still_open"]))
+    t(f"{tag_}: the row is sourced: pmid, the authority page, its sentence word for word in 30 words or fewer, "
+      "read 2026-12-05",
+      row_["pmid"] == pmid_ and row_["quote"] == quote_ and len(quote_.split()) <= 30
+      and row_["checked"] == "2026-12-05" and row_["url"].startswith("https://www.n")
+      and row_["kind"] == "topic" and _c_sl.row_problems(row_) == [])
+
+
+_q19_check_row(
+    "Q19 2C3 ginger", "ginger-nausea",
+    ("Ginger helps with nausea", "Ginger helps nausea", "Does ginger help with nausea?", "Ginger is good for nausea",
+     "Ginger relieves nausea", "Ginger stops you feeling sick", "Ginger tea helps nausea", "Ginger helps with nasuea",
+     "Ginger settles an upset stomach", "Ginger cures nausea and vomiting", "ginger chews help queasiness"),
+    ("Ginger helps morning sickness", "Ginger helps nausea in pregnancy", "Ginger helps chemo nausea",
+     "Ginger helps nausea after surgery", "Ginger helps motion sickness", "Ginger helps sea sickness",
+     "Ginger helps arthritis", "Ginger reduces inflammation", "Ginger does not help nausea",
+     "Ginger helps kids with nausea", "Ginger ale helps nausea", "Peppermint helps nausea"),
+    "Ginger helps with nausea", "complicated",
+    "Ginger helps with nausea in pregnancy and cancer treatment, but it does not always reduce vomiting.",
+    "Future research needs to test optimal doses and long-term safety across diverse patient groups.",
+    "It’s uncertain whether ginger is a helpful addition to standard treatments for nausea and vomiting "
+    "associated with cancer chemotherapy and whether it’s helpful for nausea and vomiting after surgery.",
+    "31937153")
+t("Q19 2C3 ginger: a pregnancy claim still gets the pregnancy ginger line and no row",
+  _c_sl.fixed_answer("Ginger helps nausea in pregnancy", "complicated", "x", "y") is None
+  and "pregnancy-ginger" in [e_["id"] for e_ in _c_sl.match("Ginger helps nausea in pregnancy")])
+t("Q19 2C3 ginger: the plain-claim guard keeps ginger capsules, some people and a second remedy to the engine",
+  all(_c_sl.fixed_answer(c_, "complicated", "x", "y") is None for c_ in (
+      "Ginger capsules help nausea", "Ginger helps some people with nausea", "Ginger and peppermint help nausea",
+      "Ginger helps nausea and cures cancer", "Ginger helps nausea in older adults")))
+# _Q19_ROWS_HERE
 t("no test opened a network connection or looked a host up", not NET_TRIES, NET_TRIES[:5])
 print(f"\n{sum(results)}/{len(results)} passed")
 sys.exit(0 if all(results) else 1)

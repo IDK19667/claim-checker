@@ -1174,6 +1174,40 @@ FIXED_ANSWERS = [
      "quote": "Other studies showed that mouth taping offered no differences and even discussed potential risks "
               "including asphyxiation in the presence of nasal obstruction.",
      "checked": "2026-12-02"},
+    # Topic rows (q19 2C): each fires on the plain claim itself (topic_answer).
+    # The quote is the authority's sentence, word for word, from the page at
+    # `url`; `pmid` is the study the words rest on.
+    # Ginger and nausea in general. NCCIH: may help in pregnancy, uncertain
+    # for chemotherapy and after surgery, most motion sickness studies show
+    # no help. A narrower claim (pregnancy, chemo, surgery, travel, children,
+    # ginger ale) is left to the engine.
+    {"id": "ginger-nausea", "kind": "topic",
+     "when": [_w(r"ginger\w*"),
+              _w(r"naus\w*", r"nasue\w*", r"queas\w*", r"vomit\w*", r"throw(?:ing)? up", r"feel(?:ing)? sick",
+                 r"sick to (?:my|your|the) stomach", r"upset stomachs?")],
+     "unless": [_w(r"pregnan\w*", r"morning sickness", r"chemo\w*", r"cancers?", r"surger\w*", r"operations?",
+                   r"post ?op\w*", r"an(?:a)?esthe\w*", r"motion", r"travel\w*", r"sea ?sick\w*", r"car ?sick\w*",
+                   r"air ?sick\w*", r"sea", r"arthritis", r"cramps?", r"ginger (?:ale|beer)s?"),
+                CHILD, _w(r"not", r"no", r"never", r"\w+n't", r"cannot", r"myths?")],
+     "tldr": {
+         "complicated": "Ginger may ease nausea in pregnancy, but it is uncertain whether it helps nausea from "
+                        "cancer treatment or after surgery, and most studies of motion sickness have not shown "
+                        "it helps.",
+         "insufficient": "There is not enough good research to say ginger helps nausea in general: it may ease "
+                         "nausea in pregnancy, it is uncertain for cancer treatment or surgery, and most studies "
+                         "of motion sickness have not shown it helps.",
+     },
+     "still_open": "Whether ginger adds anything to anti sickness medicines during cancer treatment, and at what "
+                   "dose, still needs larger trials.",
+     "pmid": "31937153",
+     "url": "https://www.nccih.nih.gov/health/ginger",
+     "page": "NCCIH (US National Center for Complementary and Integrative Health), Ginger, last updated February "
+             "2025. The words rest on PMID 31937153 (Hu and others 2022, a meta-analysis of 13 trials of ginger "
+             "for nausea in pregnancy), which the page cites.",
+     "quote": "It’s uncertain whether ginger is a helpful addition to standard treatments for nausea and "
+              "vomiting associated with cancer chemotherapy and whether it’s helpful for nausea and vomiting "
+              "after surgery.",
+     "checked": "2026-12-05"},
 ]
 for _r in FIXED_ANSWERS:
     _r["_when"] = [re.compile(p) for p in _r["when"]]
