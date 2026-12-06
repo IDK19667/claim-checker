@@ -224,7 +224,7 @@ def _short_lines(draw, joined: str, before: str, line: str, font, max_width: int
 
 @lru_cache(maxsize=256)
 def _render(claim: str, verdict: str, tldr: str, study_count: int, receipt: tuple | None,
-            still_open: str = "", plain: str = "", safe: str = "", shown: str = "") -> bytes:
+            still_open: str = "", plain: str = "", safe: str = "", shown: str = "", checked: str = "") -> bytes:
     im = Image.new("RGB", (W, H), PAPER)
     d = ImageDraw.Draw(im)
     pad = 64
@@ -308,6 +308,12 @@ def _render(claim: str, verdict: str, tldr: str, study_count: int, receipt: tupl
     d.text((pad, H - 40), "Not medical advice", font=foot, fill=INK_3)
     host = "checkevident.com"
     d.text((W - pad - d.textlength(host, font=foot), H - 40), host, font=foot, fill=INK_3)
+    # A claim on the checked library says who it was checked against, in the
+    # colophon, only when the whole line fits between the two ends; else nothing.
+    if checked:
+        x = pad + d.textlength("Not medical advice", font=foot) + 36
+        if x + d.textlength(checked, font=foot) < W - pad - d.textlength(host, font=foot) - 36:
+            d.text((x, H - 40), checked, font=foot, fill=INK_3)
 
     buf = io.BytesIO()
     im.convert("RGB").save(buf, format="PNG", optimize=True)
@@ -345,9 +351,9 @@ def render_brand() -> bytes:
 
 
 def render_card(claim: str, verdict: str, tldr: str, study_count: int, receipt: tuple | None = None,
-                still_open: str = "", plain: str = "", line: str = "", label: str = "") -> bytes:
+                still_open: str = "", plain: str = "", line: str = "", label: str = "", checked: str = "") -> bytes:
     """`plain` is the short answer as it read before a safety line was
     joined, and `line` that line as shown; both empty when none was.
     `label` is the verdict's label as the page shows it."""
     return _render(claim, verdict, tldr or "", study_count, tuple(receipt) if receipt else None, still_open or "",
-                   plain or "", line or "", label or "")
+                   plain or "", line or "", label or "", checked=checked or "")

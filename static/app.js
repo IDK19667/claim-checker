@@ -695,6 +695,7 @@ function renderResult(data, replay, keepTyped) {
   $("stamp").textContent = labelOf(data);
   $("tldr").textContent = data.tldr || "";
   showTyped(data.typed, data.typed_reason);
+  showChecked(data.checked);
   $("confidence").textContent = confidenceLine(data);
   $("doctor-line").hidden = false;
   resultSection.dataset.verdict = data.verdict;
@@ -773,6 +774,19 @@ function renderPending(claim) {
 // reader can tell the answer is to their question. The note in three parts:
 // the words before the reader's text, their text, and the words after it.
 // display.typed_note_parts is the same; a test runs both on the same inputs.
+// A claim on the checked library (templates/index.html, library.py): the plain answer and the one quiet line
+// naming who it was checked against, drawn from the response's "checked" block. Gone for any other result.
+function showChecked(c) {
+  document.querySelectorAll("#plain-answer, #checked-line").forEach((x) => x.remove());
+  if (!c) return;
+  const plain = document.createElement("p"), line = document.createElement("p"), a = document.createElement("a");
+  plain.className = "plain-answer"; plain.id = "plain-answer"; plain.textContent = c.plain_answer;
+  line.className = "checked-line"; line.id = "checked-line";
+  a.href = /^https:\/\//.test(c.authority_url || "") ? c.authority_url : "#"; a.rel = "noopener"; a.textContent = c.authority_name;
+  line.append("Checked against ", a, ` on ${c.read_on_text}.`);
+  $("typed-note").after(plain, line);
+}
+
 function typedNoteParts(typed, reason) {
   if (!typed) return null;
   if (reason === "wording") return ["Showing the saved check for this claim. You typed \u201c", String(typed), "\u201d."];
@@ -1603,7 +1617,8 @@ function shareText(r) {
   // from the last word of what is still open.
   const end = (t) => (/[.!?]$/.test(t) ? t : `${t}.`);
   const still = r.still_open ? ` Still open: ${end(r.still_open.trim())}` : "";
-  return `“${r.claim}”: ${labelOf(r)}. ${end((r.tldr || r.explanation || "").trim())}${still} ${DOCTOR_LINE}`;
+  const checked = r.checked ? ` Checked against ${r.checked.authority_name} on ${r.checked.read_on_text}.` : "";
+  return `“${r.claim}”: ${labelOf(r)}. ${end((r.tldr || r.explanation || "").trim())}${still}${checked} ${DOCTOR_LINE}`;
 }
 
 async function shareResult() {

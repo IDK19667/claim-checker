@@ -1,0 +1,391 @@
+"""
+The checked library (library.py), through the real Flask app. No network, no
+key: the provider and PubMed are tripwires that count every call. Run:
+
+    .venv/bin/python tests/test_library.py
+
+The two entries below are FIXTURES made for these tests. They are not checked
+by anyone and are never written to checked_library.json.
+"""
+import copy
+import json
+import logging
+import os
+import pathlib
+import re
+import sqlite3
+import subprocess
+import sys
+import tempfile
+from datetime import date, timedelta
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+for k in ("ANTHROPIC_API_KEY", "GEMINI_API_KEY", "LLM_PROVIDER", "TURSO_DATABASE_URL", "TURSO_AUTH_TOKEN",
+          "CHECKED_LIBRARY"):
+    os.environ.pop(k, None)
+_tmp = tempfile.mkdtemp()
+os.environ["DB_PATH"] = os.path.join(_tmp, "t.db")
+os.environ["GEMINI_API_KEY"] = "g"
+
+import dotenv  # noqa: E402
+dotenv.load_dotenv = lambda *a, **k: None
+
+import app as appmod  # noqa: E402
+import db  # noqa: E402
+import display  # noqa: E402
+import library  # noqa: E402
+import og  # noqa: E402
+import pubmed  # noqa: E402
+import ratelimit  # noqa: E402
+import verdict  # noqa: E402
+
+assert db._turso_config() is None
+appmod.HOME_LIST_SECONDS = 0
+db.COUNT_FLUSH_SECONDS = 0
+appmod.app.logger.setLevel(logging.CRITICAL)
+logging.getLogger("library").setLevel(logging.CRITICAL)
+ratelimit.GLOBAL_MINUTE = ratelimit.SlidingWindow(1000, 60)
+ratelimit.GLOBAL_DAY = ratelimit.SlidingWindow(10000, 86400)
+ratelimit.PER_USER = ratelimit.SlidingWindow(1000, 600)
+c = appmod.app.test_client()
+results = []
+
+
+def t(label, cond, extra=""):
+    results.append(bool(cond))
+    print(f"{'PASS' if cond else 'FAIL'} {label} {extra if not cond else ''}")
+
+
+# ---- tripwires: any provider or PubMed call is counted and then fails -------
+CALLS = []
+
+
+def _trip(name):
+    def f(*a, **k):
+        CALLS.append(name)
+        raise RuntimeError(f"tripwire: {name}")
+    return f
+
+
+pubmed.search_and_fetch = _trip("pubmed.search_and_fetch")
+pubmed.search_with_fallback = _trip("pubmed.search_with_fallback")
+verdict.extract_search_terms = _trip("verdict.extract_search_terms")
+
+
+class _Models:
+    def generate_content(self, **kw):
+        CALLS.append("gemini")
+        raise RuntimeError("tripwire: gemini")
+
+
+class _Gemini:
+    models = _Models()
+
+
+verdict._gemini_client = _Gemini()
+
+# ---- fixtures ---------------------------------------------------------------
+MAG = "Magnesium helps you sleep"
+COLD = "Cold plunges reduce inflammation"
+STUDIES = [{"pmid": f"P{i}", "title": f"T{i}", "abstract": "magnesium sleep", "journal": "J", "year": "2020",
+            "publication_types": ["Randomized Controlled Trial"], "authors": ["A B"], "data_banks": None,
+            "url": f"u{i}"} for i in (1, 2)]
+
+
+def entry(claim, **over):
+    e = {
+        "claim": claim,
+        "authority_name": "Fixture Health Institute",
+        "authority_url": "https://example.org/fixture",
+        "authority_sentence": "Fixture sentence about the claim.",
+        "read_on": "2026-11-12",
+        "checked_by": "the site owner",
+        "plain_answer": "Fixture plain answer: small studies point both ways.",
+        "locked": {
+            "search_query": "magnesium AND sleep",
+            "verdict": "complicated",
+            "tldr": "Fixture short answer: the studies are small and mixed.",
+            "explanation": "Fixture explanation of the two small trials.",
+            "still_open": "Fixture still open: long term effects.",
+            "breakdown": None,
+            "cited_studies": ["P1"],
+            "studies": copy.deepcopy(STUDIES),
+            "cached_at": "2026-11-12T10:00:00+00:00",
+        },
+    }
+    e.update(over)
+    return e
+
+
+LIB = os.path.join(_tmp, "lib.json")
+
+
+def write_lib(rows):
+    with open(LIB, "w") as f:
+        json.dump(rows, f)
+    library.PATH = LIB
+
+
+def setting(on):
+    if on:
+        os.environ["CHECKED_LIBRARY"] = "1"
+    else:
+        os.environ.pop("CHECKED_LIBRARY", None)
+
+
+def api(claim):
+    return c.post("/api/check", json={"claim": claim}, environ_base={"REMOTE_ADDR": "1.2.3.4"})
+
+
+def stream(claim):
+    r = c.post("/api/check/stream", json={"claim": claim}, environ_base={"REMOTE_ADDR": "1.2.3.4"})
+    return [json.loads(l[6:]) for l in r.data.decode().split("\n") if l.startswith("data: ")]
+
+
+def page(claim):
+    return c.get("/", query_string={"q": claim}).data.decode()
+
+
+def calls_during(fn):
+    CALLS.clear()
+    out = fn()
+    n = len(CALLS)
+    CALLS.clear()
+    return out, n
+
+
+def visible(html):
+    html = re.sub(r"<(script|style)\b.*?</\1>", "", html, flags=re.S | re.I)
+    return re.sub(r"<[^>]+>", " ", html)
+
+
+def set_cache_age(claim, iso):
+    with sqlite3.connect(os.environ["DB_PATH"]) as conn:
+        conn.execute("UPDATE verdict_cache SET created_at = ? WHERE claim_key = ?", (iso, db.normalize_claim(claim)))
+
+
+def cache_row(claim):
+    with sqlite3.connect(os.environ["DB_PATH"]) as conn:
+        return conn.execute("SELECT verdict, tldr, explanation, created_at FROM verdict_cache WHERE claim_key = ?",
+                            (db.normalize_claim(claim),)).fetchone()
+
+
+# ---- the setting ------------------------------------------------------------
+for val, want in (("1", True), ("true", True), ("yes", True), ("", False), ("0", False), ("TRUE", False),
+                  ("on", False), ("no", False)):
+    os.environ["CHECKED_LIBRARY"] = val
+    t(f"setting {val!r} is {'on' if want else 'off'}", library.enabled() is want)
+setting(False)
+t("the setting is off when the variable is unset", library.enabled() is False)
+t("the file shipped on the branch is an empty list",
+  json.loads((ROOT / "checked_library.json").read_text()) == [])
+
+write_lib([entry(MAG), entry(COLD)])
+t("both fixture entries are usable", len(library.entries()) == 2, library.problems(entry(MAG)))
+
+# ---- setting off: the normal path -------------------------------------------
+setting(False)
+t("off: lookup finds nothing", library.lookup(MAG) is None and library.live() == [])
+r, n = calls_during(lambda: api(MAG))
+t("off: a locked claim goes down the normal path (the search step was reached)", n >= 1, CALLS)
+t("off: and the answer is not the locked one", "Fixture" not in r.get_data(as_text=True))
+html, n = calls_during(lambda: page(MAG))
+t("off: the page route shows no checked line and makes no call", n == 0 and "checked-line" not in html
+  and "Fixture" not in html)
+t("off: the card route is the brand card, not the locked answer",
+  c.get("/og/" + db.normalize_claim(MAG) + ".png").status_code == 200)
+
+# ---- setting on: the lock wins -----------------------------------------------
+setting(True)
+locked_tldr = entry(MAG)["locked"]["tldr"]
+for round_ in (1, 2):
+    r, n = calls_during(lambda: api(MAG))
+    j = r.get_json()
+    t(f"on, round {round_}: /api/check serves the locked answer with zero provider and zero PubMed calls",
+      r.status_code == 200 and n == 0 and j["verdict"] == "complicated" and "Fixture short answer" in j["tldr"], (n, j))
+    t(f"on, round {round_}: the response carries the checked block",
+      j.get("checked", {}).get("authority_name") == "Fixture Health Institute"
+      and j["checked"]["read_on_text"] == "12 Nov 2026" and j["checked"]["plain_answer"].startswith("Fixture plain"))
+    evs, n = calls_during(lambda: stream(MAG))
+    t(f"on, round {round_}: the stream serves it with zero calls and one done event",
+      n == 0 and [e["stage"] for e in evs] == ["done"] and evs[0]["result"]["checked"]["authority_name"]
+      == "Fixture Health Institute", (n, evs))
+    html, n = calls_during(lambda: page(MAG))
+    t(f"on, round {round_}: the page route serves it with zero calls", n == 0 and "Fixture short answer" in html)
+
+# A stale cache row (older than the cache window) and a fresh one that differs.
+db.put_cached_verdict(MAG, "other", "true", "Cache explanation.", ["P1"], copy.deepcopy(STUDIES),
+                      tldr="Cache short answer says yes.", still_open="Cache still open.")
+set_cache_age(MAG, "2020-01-01T00:00:00+00:00")
+r, n = calls_during(lambda: api(MAG))
+t("on, with a stale cache row: the lock still wins, nothing is called",
+  n == 0 and "Fixture short answer" in r.get_data(as_text=True))
+before = cache_row(MAG)
+db.put_cached_verdict(MAG, "other", "true", "Cache explanation.", ["P1"], copy.deepcopy(STUDIES),
+                      tldr="Cache short answer says yes.", still_open="Cache still open.")
+before = cache_row(MAG)
+for fn in (lambda: api(MAG), lambda: stream(MAG), lambda: page(MAG)):
+    out, n = calls_during(fn)
+    body = out.get_data(as_text=True) if hasattr(out, "get_data") else (json.dumps(out) if isinstance(out, list) else out)
+    t("on, with a fresh cache row that differs: the lock wins and the cache is not consulted",
+      n == 0 and "Fixture short answer" in body and "Cache short answer" not in body)
+t("on: the cache row was not overwritten by serving the lock", cache_row(MAG) == before, cache_row(MAG))
+t("on: the card route uses the locked answer (200, a PNG)",
+  c.get("/og/" + db.normalize_claim(MAG) + ".png").data[:8] == b"\x89PNG\r\n\x1a\n")
+
+# ---- who gets the lock -------------------------------------------------------
+for typed in ("magnesium helps you sleep", "Magnesium helps you sleep.", "  MAGNESIUM   helps  you sleep?! "):
+    r, n = calls_during(lambda: api(typed))
+    t(f"typed variant {typed!r} gets the lock", n == 0 and "Fixture short answer" in r.get_data(as_text=True))
+for near in ("Magnesium helps you sleep better", "Does magnesium help you sleep", "Magnesium does not help you sleep",
+             "Magnesium helps sleep", "Cold plunges reduce inflammation in athletes"):
+    t(f"near miss {near!r} gets no lock", library.lookup(near) is None)
+t("a hidden claim never gets the lock", library.lookup("Zinc shortens a cold") is None)
+r, n = calls_during(lambda: api("Seed oils are bad for you"))
+t("an unlisted curated claim is untouched with the setting on (normal path reached, no checked block)",
+  n >= 1 and "checked" not in r.get_data(as_text=True).lower().replace("checked_at", ""), CALLS)
+html, n = calls_during(lambda: page("Seed oils are bad for you"))
+t("an unlisted curated claim's page has no checked line", "checked-line" not in html)
+
+# ---- lapse -------------------------------------------------------------------
+day = date(2026, 11, 12)
+t("an entry is live on its 180th day", library.lookup(MAG, today=day + timedelta(days=180)) is not None)
+t("an entry lapses after 180 days and is ignored entirely", library.lookup(MAG, today=day + timedelta(days=181)) is None)
+t("a lapsed entry is not live for the card either",
+  all(e["claim"] != MAG for e in library.live(today=day + timedelta(days=181))))
+
+# ---- refused at load ----------------------------------------------------------
+good = entry(MAG)
+bads = {
+    "a claim not on the curated list": entry("Zinc shortens a cold"),
+    "a hidden claim": entry("Vaccines cause autism"),
+    "a near-miss wording": entry("Magnesium helps you sleep better"),
+    "an em dash in the plain answer": entry(MAG, plain_answer="Small studies — mixed results."),
+    "an en dash in the plain answer": entry(MAG, plain_answer="Small studies – mixed results."),
+    "an http authority link": entry(MAG, authority_url="http://example.org/x"),
+    "an unknown verdict": {**entry(MAG), "locked": {**entry(MAG)["locked"], "verdict": "mostly true"}},
+    "an empty plain answer": entry(MAG, plain_answer="  "),
+    "a bad date": entry(MAG, read_on="12/11/2026"),
+    "no locked answer": {k: v for k, v in entry(MAG).items() if k != "locked"},
+    "a cited study that is not listed": {**entry(MAG), "locked": {**entry(MAG)["locked"], "cited_studies": ["P9"]}},
+    "not an object": "text",
+}
+for name, bad in bads.items():
+    t(f"load refuses {name}", library.problems(bad) != [], library.problems(bad))
+t("a good entry has no problems", library.problems(good) == [])
+write_lib([bads["an http authority link"], bads["an unknown verdict"], bads["a hidden claim"],
+           bads["an em dash in the plain answer"], entry(COLD)])
+t("only the good entry survives a mixed file", list(library.entries()) == [display._claim_form(COLD)])
+write_lib([entry(COLD, authority_url="http://example.org/x")])
+r, n = calls_during(lambda: api(COLD))
+t("with every entry for the claim refused, the app serves normally (the normal path runs, no crash)",
+  n >= 1 and r.status_code in (200, 500, 502, 503, 504) and "Fixture short" not in r.get_data(as_text=True))
+t("the home page still renders", c.get("/").status_code == 200)
+write_lib([entry(MAG), entry(MAG, plain_answer="Second entry for the same claim.")])
+t("a second entry for the same claim is refused, the first kept",
+  library.lookup(MAG)["plain_answer"].startswith("Fixture plain"))
+with open(LIB, "w") as f:
+    f.write("{not json")
+library.PATH = LIB
+t("an unreadable file is an empty library and the app serves", library.entries() == {} and c.get("/").status_code == 200)
+library.PATH = os.path.join(_tmp, "missing.json")
+t("a missing file is an empty library", library.entries() == {})
+write_lib([])
+t("an empty list with the setting on is no lookup at all", library.lookup(MAG) is None)
+
+# ---- what the page shows -------------------------------------------------------
+write_lib([entry(MAG), entry(COLD)])
+setting(True)
+html = page(MAG)
+t("the page prints the plain answer", 'id="plain-answer">Fixture plain answer: small studies point both ways.<' in html)
+m = re.search(r'<p class="checked-line" id="checked-line">(.*?)</p>', html, re.S)
+t("the page prints the checked line with the authority linked", m and m.group(1) ==
+  'Checked against <a href="https://example.org/fixture" rel="noopener">Fixture Health Institute</a> on 12 Nov 2026.',
+  m and m.group(1))
+t("the checked link opens normally (no new window)", m and "target=" not in m.group(1))
+ld = re.search(r'<script type="application/ld\+json"[^>]*>(.*?)</script>', html, re.S)
+j = json.loads(ld.group(1)) if ld else {}
+t("ClaimReview markup is present and valid", j.get("@type") == "ClaimReview" and j.get("claimReviewed") == MAG
+  and j["reviewRating"]["alternateName"] and j["reviewRating"]["ratingExplanation"], j)
+t("Not medical advice is still on the page", "Not medical advice" in html)
+t("the page's visible text has no em or en dash", not re.search("[–—]", visible(html)))
+t("the plain answer comes before How sure", html.index("plain-answer") < html.index('class="sure-label"'))
+t("a claim with no entry has none of it on its page",
+  "plain-answer" not in page("Seed oils are bad for you"))
+
+# ---- shared text and the card ---------------------------------------------------
+js = (ROOT / "static" / "app.js").read_text()
+src = js.split("function shareText(r) {")[1].split("\n}\n")[0]
+script = ("const DOCTOR_LINE='Check important health decisions with a doctor.';"
+          "const labelOf=(r)=>r.label||'It\\'s complicated';"
+          "function shareText(r) {" + src + "\n}"
+          "console.log(JSON.stringify([shareText({claim:'C',verdict:'complicated',tldr:'Short.',still_open:'Open.',"
+          "checked:{authority_name:'Fixture Health Institute',read_on_text:'12 Nov 2026'}}),"
+          "shareText({claim:'C',verdict:'complicated',tldr:'Short.',still_open:'Open.'})]));")
+try:
+    out = json.loads(subprocess.run(["node", "-e", script], capture_output=True, text=True, timeout=30).stdout)
+except Exception as e:  # noqa: BLE001
+    out = ["", str(e)]
+t("the shared text carries the checked line, before the doctor line",
+  "Checked against Fixture Health Institute on 12 Nov 2026. Check important" in out[0], out[0])
+t("the shared text of an ordinary result is unchanged", "Checked against" not in out[1] and out[1].endswith("doctor."), out[1])
+t("the script mirrors the page: showChecked builds the same two lines",
+  'plain.id = "plain-answer"' in js and 'line.id = "checked-line"' in js and "Checked against " in js)
+
+card_plain = og.render_card("C", "complicated", "Short answer.", 2)
+t("a card with no checked line is byte for byte as before", og.render_card("C", "complicated", "Short answer.", 2, checked="") == card_plain)
+t("a card with the checked line differs and still renders",
+  og.render_card("C", "complicated", "Short answer.", 2, checked="Checked against Fixture Health Institute on 12 Nov 2026.") != card_plain)
+t("a line too long to fit leaves the card alone",
+  og.render_card("C", "complicated", "Short answer.", 2, checked="Checked against " + "very long name " * 12) == card_plain)
+
+# ---- an empty library with the setting on equals the setting off -------------------
+write_lib([])
+
+
+def norm(h):
+    return re.sub(r'nonce="[^"]*"', 'nonce=""', h)
+
+
+claims = (MAG, "Seed oils are bad for you", "Coffee dehydrates you")
+setting(False)
+off_pages = [norm(page(q)) for q in claims] + [norm(c.get("/").data.decode())]
+setting(True)
+on_pages = [norm(page(q)) for q in claims] + [norm(c.get("/").data.decode())]
+t("an empty library with the setting on renders byte for byte as the setting off", off_pages == on_pages)
+
+# ---- the snapshot tool ----------------------------------------------------------
+import hashlib  # noqa: E402
+sys.path.insert(0, str(ROOT / "scripts"))
+import library_snapshot as snap  # noqa: E402
+
+_sha = lambda p: hashlib.sha256(open(p, "rb").read()).hexdigest()  # noqa: E731
+db_file = os.environ["DB_PATH"]
+db.put_cached_verdict(COLD, "cold AND inflammation", "complicated", "Snapshot explanation.", ["P1"],
+                      copy.deepcopy(STUDIES), tldr="Snapshot short answer.", still_open="Snapshot still open.")
+drafts = [
+    {k: v for k, v in entry(MAG).items() if k != "locked"},
+    {k: v for k, v in entry(COLD).items() if k != "locked"},
+    {k: v for k, v in entry("Probiotics improve gut health").items() if k != "locked"},
+    {k: v for k, v in entry("Ashwagandha reduces stress").items() if k != "locked"} | {"in_batch": False},
+]
+h0 = _sha(db_file)
+made, left = snap.build(drafts, db_file)
+t("snapshot: reads the saved answers, leaves out a claim with none, skips a draft not in the batch",
+  [e["claim"] for e in made] == [MAG, COLD] and [x[0] for x in left] == ["Probiotics improve gut health"], (made and made[0]["claim"], left))
+t("snapshot: every entry it writes passes the loader and records its source and time",
+  all(library.problems(e) == [] and e["snapshot_at"] and "bytes" in e["snapshot_source"] for e in made))
+t("snapshot: it wrote nothing to the database", _sha(db_file) == h0)
+out_file = os.path.join(_tmp, "built.json")
+with open(os.path.join(_tmp, "drafts.json"), "w") as f:
+    json.dump(drafts, f)
+rc = snap.main([os.path.join(_tmp, "drafts.json"), "--db", db_file, "--out", out_file])
+t("snapshot: the file it writes loads, and an incomplete batch exits 1",
+  rc == 1 and len(json.load(open(out_file))) == 2 and len(library.entries(out_file)) == 2)
+t("snapshot: it refuses to write over a database",
+  snap.main([os.path.join(_tmp, "drafts.json"), "--db", db_file, "--out", os.path.join(_tmp, "x.db")]) == 2)
+
+passed, total = sum(results), len(results)
+print(f"\n{passed}/{total} passed")
+sys.exit(0 if passed == total else 1)

@@ -32,6 +32,7 @@ import breakdown as breakdown_mod
 import display
 import db
 import evidence
+import library
 import og
 import pubmed
 import nextsteps
@@ -714,7 +715,11 @@ def _render_home():
     noindex = False
     typed = None
     if claim:
-        cached = db.get_cached_by_key(db.normalize_claim(claim))
+        entry = library.lookup(claim)
+        if entry:
+            cached = library.row(entry)
+        else:
+            cached = db.get_cached_by_key(db.normalize_claim(claim))
         # A link in other words than a saved claim's (a shared or typed
         # address) reaches the same saved answer the check would give, so
         # the page is complete before any script runs: the saved answer,
@@ -723,6 +728,7 @@ def _render_home():
             same = _equivalent(claim)
             cached = db.get_cached_by_key(db.normalize_claim(same)) if same else None
             typed = claim if cached else None
+        block = library.checked_block(entry) if entry else None
         if cached:
             label = shown_label(cached["claim_text"], cached["verdict"])
             share_url = f"{_base_url()}/?q={quote(cached['claim_text'])}"
@@ -743,6 +749,8 @@ def _render_home():
                 cached["tldr"], cached["explanation"], cached["cited_studies"], cached["studies"],
                 _base_url(), cached_at=cached["cached_at"], still_open=cached.get("still_open", ""),
                 breakdown=cached.get("breakdown"), typed=typed, typed_reason="wording" if typed else None)
+            if block:
+                cached["checked"] = block
             # The link preview and the markup say what the page says, with
             # the page's one certainty and stamp (both can be capped above).
             label = cached["label"]
@@ -1102,7 +1110,10 @@ def corrections():
 
 @app.route("/og/<path:key>.png")
 def og_image(key):
-    cached = db.get_cached_by_key(key)
+    # A claim on the checked library gets its locked answer on the card too, so
+    # the card and the page it links to say the same thing.
+    entry = next((e for e in library.live() if db.normalize_claim(e["claim"]) == key), None)
+    cached = library.row(entry) if entry else db.get_cached_by_key(key)
     if cached:
         receipt = og.strongest_cited(cached["studies"],
                                      display.relied_pmids(cached["cited_studies"], cached["studies"]))
@@ -1132,7 +1143,8 @@ def og_image(key):
             stamp = "complicated" if cached["verdict"] == "true" else cached["verdict"]
             still = cached.get("still_open") or ""
         png = og.render_card(cached["claim_text"], stamp, short, len(cached["studies"]), receipt, still,
-                             plain=plain, line=line, label=label)
+                             plain=plain, line=line, label=label,
+                             checked=library.checked_sentence(library.checked_block(entry)) if entry else "")
     else:
         # No claim (the home page, an info page, or a key with nothing saved):
         # the brand card, never a made-up claim with a verdict on it.
@@ -1523,6 +1535,21 @@ CODE_RISKS = {name: risk for name, _p, _o, risk in evidence._PRACTICES}
 # "Still open" under a settled no on a claim against a protective practice.
 SETTLED_STILL_OPEN = ("No large, well run study supports this; one that did would be needed "
                       "to change this answer.")
+
+
+def _locked_result(entry, base_url, typed=None, typed_reason=None):
+    """
+    The saved, checked answer for a claim on the checked library (library.py),
+    built by the same display-side steps as any saved answer, with the checked
+    block added. No PubMed call, no model call and nothing written to the cache.
+    """
+    locked = library.row(entry)
+    result = _check_response(
+        locked["claim_text"], locked["search_query"], locked["verdict"], locked["tldr"], locked["explanation"],
+        locked["cited_studies"], locked["studies"], base_url, cached_at=locked["cached_at"],
+        still_open=locked["still_open"], breakdown=locked["breakdown"], typed=typed, typed_reason=typed_reason)
+    result["checked"] = library.checked_block(entry)
+    return result
 
 
 def _check_response(claim, search_query, verdict_value, tldr, explanation, cited_studies, studies,
@@ -1968,6 +1995,20 @@ def _run_check_stages(claim: str, client_ip: str, base_url: str):
         yield {"stage": "error", "status": 400,
                "error": f"That's a long one. Trim the claim to under {MAX_CLAIM_CHARS} characters."}
         return
+
+    # 0. The checked library, only when the setting is on and the claim has a
+    #    live entry: its saved answer, before the cache and never regenerated.
+    entry = library.lookup(claim)
+    if entry:
+        try:
+            result = _locked_result(entry, base_url)
+        except Exception as e:  # noqa: BLE001
+            app.logger.warning("Checked answer for %r not served, checking as usual: %s", entry["claim"], type(e).__name__)
+        else:
+            _log_check_safe(entry["claim"], entry["locked"]["verdict"], entry["locked"]["explanation"],
+                            entry["locked"]["studies"], cached=True)
+            yield {"stage": "done", "result": result}
+            return
 
     def from_cache(cached, typed=None, reason=None, saved_as=None):
         # A saved answer found under another wording is shown, shared and
