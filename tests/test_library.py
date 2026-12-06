@@ -179,8 +179,12 @@ for val, want in (("1", True), ("true", True), ("yes", True), ("", False), ("0",
     t(f"setting {val!r} is {'on' if want else 'off'}", library.enabled() is want)
 setting(False)
 t("the setting is off when the variable is unset", library.enabled() is False)
-t("the file shipped on the branch is an empty list",
-  json.loads((ROOT / "checked_library.json").read_text()) == [])
+_shipped = library.entries(str(ROOT / "checked_library.json"))
+t("the file shipped on the branch holds the 8 approved claims, every one usable, all locked from a live page",
+  len(_shipped) == 8 and all(e.get("served") and e["checked_by"] == "the site owner" and e["snapshot_source"].startswith("GET https://checkevident.com/?q=")
+                             for e in _shipped.values()))
+t("none of the shipped claims is hidden, and all are curated",
+  all(display.curated_wording(e["claim"]) == e["claim"] for e in _shipped.values()))
 
 write_lib([entry(MAG), entry(COLD)])
 t("both fixture entries are usable", len(library.entries()) == 2, library.problems(entry(MAG)))
