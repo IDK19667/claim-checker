@@ -32,6 +32,7 @@ import breakdown as breakdown_mod
 import display
 import db
 import evidence
+import haikusearch
 import og
 import pubmed
 import nextsteps
@@ -143,7 +144,9 @@ PRIVACY_LINE = "Claim text is stored without anything that identifies you and is
 def privacy_line(provider: str, after_colon: bool = False) -> str:
     """The privacy sentence for this provider. after_colon lowers its first
     letter, for the /privacy lede, where it runs on after "The short version:"."""
-    line = PRIVACY_LINE.format(provider=provider)
+    # With the optional Haiku search on and keyed, the claim also reaches
+    # Anthropic; the line says so exactly then and is as it was otherwise.
+    line = PRIVACY_LINE.format(provider=provider + (" and Anthropic" if haikusearch.disclosed() and "Anthropic" not in provider else ""))
     return line[0].lower() + line[1:] if after_colon else line
 
 
@@ -988,7 +991,7 @@ CONTACT_EMAIL = os.environ.get("EVIDENT_EMAIL", "hello@checkevident.com").strip(
 def privacy():
     db.count_event("view.info")
     return render_template("privacy.html", base_url=_base_url(), provider=verdict.provider_label(),
-                           on_gemini=_on_gemini())
+                           on_gemini=_on_gemini(), haiku_search=haikusearch.disclosed())
 
 
 # ---- /stats: the day counts, behind a token --------------------------------------------
@@ -1080,7 +1083,7 @@ def _info(slug):
     db.count_event("view.info")
     return render_template("info.html", slug=slug, title=title, desc=desc,
                            base_url=_base_url(), provider=verdict.provider_label(),
-                           labels=VERDICT_LABELS, max_studies=MAX_STUDIES,
+                           haiku_search=haikusearch.disclosed(), labels=VERDICT_LABELS, max_studies=MAX_STUDIES,
                            version=METHOD_VERSION, changed=METHOD_CHANGED,
                            contact_email=CONTACT_EMAIL)
 
@@ -2065,8 +2068,18 @@ def _run_check_stages(claim: str, client_ip: str, base_url: str):
                     search_query, surrogate, _ = again
         yield {"stage": "query", "query": search_query, "claim": claim if typed else None,
                "typed_reason": reason}
-        studies, query_used, broadened = yield from _reporting(
-            pubmed.search_with_fallback, search_query, max_results=MAX_STUDIES, surrogate=surrogate)
+        chosen = None
+        if haikusearch.enabled():
+            # Optional, off by default: Haiku writes the searches and picks the
+            # studies. None (any reason, logged) means the search below runs.
+            chosen = yield from _reporting(haikusearch.search, claim, MAX_STUDIES, verdict.DEADLINE.get())
+        if chosen:
+            # The engine's own query still names the claim's subject and outcome
+            # for every later step; only the list of studies came from Haiku.
+            studies, query_used, broadened = chosen, search_query, False
+        else:
+            studies, query_used, broadened = yield from _reporting(
+                pubmed.search_with_fallback, search_query, max_results=MAX_STUDIES, surrogate=surrogate)
         yield {"stage": "found", "count": len(studies), "query": query_used, "broadened": broadened}
         kept = _steady(claim, studies)
         if kept:
