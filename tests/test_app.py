@@ -19016,6 +19016,14 @@ t("Q19 FR13 garlic and honey: reducing, fighting, curing or treating immunity ge
   and _q19_fires("Garlic and honey boost your immune system") == "garlic-honey-flu",
   [c_ for c_ in _q19_imm if _q19_fires(c_)])
 _q19_fresh_test("Q19 FR13 garlic and honey", "garlic-honey-flu")
+# ---- Q20 1A: "vitamine a" is how people often spell vitamin A ------------------------
+t("Q20 1A: \"vitamine A\" gets the vitamin A lines, in pregnancy and for adults, as \"vitamin A\" does",
+  _c_sl.lines_for("Vitamine A supplements are good in pregnancy")[:1]
+  == _c_sl.lines_for("Vitamin A supplements are good in pregnancy")[:1]
+  == [_c_sl.BY_ID["pregnancy-vitamin-a"]["line"]]
+  and _c_sl.lines_for("Vitamine A tablets every day") == _c_sl.lines_for("Vitamin A tablets every day")
+  and _c_sl.BY_ID["vitamin-a-limit"]["line"] in _c_sl.lines_for("Vitamine A tablets every day"),
+  _c_sl.lines_for("Vitamine A supplements are good in pregnancy"))
 t("no test opened a network connection or looked a host up", not NET_TRIES, NET_TRIES[:5])
 print(f"\n{sum(results)}/{len(results)} passed")
 sys.exit(0 if all(results) else 1)

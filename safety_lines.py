@@ -177,7 +177,7 @@ ASTHMA = _w(r"asthma\w*")
 ANTIBIOTIC = _w(r"antibiotics?", r"amoxicillin", r"penicillin", r"antibiotic course")
 IRON = _w(r"iron (?:tablets?|supplements?|supplementation|pills?|drops?|capsules?|syrups?)", r"ferrous \w+",
           r"tak(?:e|es|ing) iron(?! rich)(?! levels?)", r"oral iron")
-VITAMIN_A = _w(r"vitamin a(?! (?:day|week|month|night|morning|year))", r"retinol", r"cod liver oil",
+VITAMIN_A = _w(r"vitamin a(?! (?:day|week|month|night|morning|year))", r"vitamine a", r"retinol", r"cod liver oil",
                r"fish liver oil", r"beta.carotene")
 VITAMIN_D = _w(r"vitamin d\d?", r"vit d", r"cholecalciferol", r"colecalciferol", r"vitamin d3")
 # Words that make a vitamin D claim one about taking it, not about lacking it.
