@@ -335,6 +335,145 @@ for claim in ("Stop taking statins", "You don't need to take statins", "You can 
     t(f"stopping: 'can be stopped safely' is still a yes to {claim!r}",
       breakdown.stance("Statins can usually be stopped safely.", claim) == "yes")
 
+# ---- through the app: the two reported wordings, and every listed claim negated ---
+# PubMed and the engine are faked: the engine's answer is fixed, so anything
+# that changes the label or the short answer on the way out is a code step.
+import copy  # noqa: E402
+import json  # noqa: E402
+import socket  # noqa: E402
+
+import pubmed  # noqa: E402
+
+
+def _no_network(*a, **k):
+    raise OSError("tests/test_negation.py: a test tried to use the network")
+
+
+for _name in ("connect", "connect_ex"):
+    setattr(socket.socket, _name, _no_network)
+socket.getaddrinfo = _no_network
+
+E2E_STUDIES = [{"pmid": "71", "title": "A randomised trial", "journal": "J", "year": "2020", "authors": ["A B"],
+                "abstract": "METHODS: 300 adults were randomised. RESULTS: No difference.",
+                "publication_types": ["Randomized Controlled Trial"], "url": "https://pubmed.ncbi.nlm.nih.gov/71/"}]
+ENGINE_ANSWER = {}
+
+
+def _fake_weigh(claim, studies, query="", surrogate="", retractions=None):
+    if retractions:
+        retractions()
+    label, tldr = ENGINE_ANSWER["label"], ENGINE_ANSWER["tldr"]
+    return {"verdict": label, "tldr": tldr, "explanation": "The trial found this (Study 1).",
+            "still_open": "Whether longer trials agree.", "cited_studies": ["71"] if label != "insufficient" else [],
+            "breakdown": None}
+
+
+_saved_e2e = (pubmed.search_with_fallback, verdict.extract_search_terms, verdict.weigh_evidence, pubmed.retracted_among)
+pubmed.search_with_fallback = lambda q, max_results=8, surrogate="": (copy.deepcopy(E2E_STUDIES), q, False)
+verdict.extract_search_terms = lambda claim: ("(thing) AND (help)", "", claim)
+verdict.weigh_evidence = _fake_weigh
+pubmed.retracted_among = lambda ids: set()
+client = appmod.app.test_client()
+_ip = [0]
+
+
+def check(claim, label, tldr):
+    ENGINE_ANSWER.update(label=label, tldr=tldr)
+    _ip[0] += 1
+    r = client.post("/api/check", json={"claim": claim},
+                    environ_base={"REMOTE_ADDR": f"10.9.{_ip[0] // 250}.{_ip[0] % 250 + 1}"})
+    return r.get_json() or {}
+
+
+# What the engine might say under each label, written to agree with it, on
+# the claim as typed (so on a claim that says no, "false" is a yes to the thing).
+REPORTED = {
+    "Saunas do not detox your body": {
+        "true": "Saunas do not detox your body in any way studies can measure.",
+        "false": "Studies show saunas do help remove some toxins from your body.",
+        "complicated": "Studies disagree on whether saunas help remove toxins.",
+        "insufficient": "No studies have tested whether saunas detox your body."},
+    "Garlic and honey do not fight the flu": {
+        "true": "Garlic and honey do not fight the flu in the trials that tested them.",
+        "false": "Garlic and honey do fight the flu and cold symptoms, contrary to the claim.",
+        "complicated": "Small studies disagree on whether garlic and honey help with flu symptoms.",
+        "insufficient": "No studies have tested whether garlic and honey fight the flu."},
+}
+ROW_WORDS = {w for r in safety_lines.FIXED_ANSWERS for w in [*r["tldr"].values(), *r.get("named_tldr", {}).values()]}
+# The display caps a "Likely true" resting on one low-certainty trial at "It's
+# complicated", on any wording: the label a claim gets is compared with the
+# label its plain twin (or a plain control) gets from the same engine answer,
+# so only a rule that reads the claim's direction can make them differ.
+CONTROL = "A plain control claim about a remedy helps"
+
+
+def engine_label(label, tldr):
+    return check(CONTROL, label, tldr).get("verdict")
+
+
+for claim, by_label in REPORTED.items():
+    for label, tldr in by_label.items():
+        out = check(claim, label, tldr)
+        shown = out.get("tldr") or ""
+        want = engine_label(label, tldr)
+        t(f"reported: {claim!r} under {label}: the label is the one any wording gets ({out.get('label')})",
+          out.get("verdict") == want and out.get("label") == appmod.VERDICT_LABELS[want], (out.get("label"), want))
+        t(f"reported: {claim!r} under {label}: the short answer is the engine's, never a row's words for the plain claim",
+          shown.startswith(tldr.rstrip(".")) and not any(w in shown for w in ROW_WORDS), shown)
+        t(f"reported: {claim!r} under {label}: the shown answer does not contradict the label",
+          negation.agreement(out.get("verdict"), claim, shown) != "contradicts",
+          negation.agreement(out.get("verdict"), claim, shown))
+    # the double negative the owner saw is found and reported, never acted on
+    t(f"reported: {claim!r} under false is flagged as reading opposite",
+      negation.reads_opposite("false", claim, by_label["false"]))
+
+# the older fixed answer, through the app: the engine's answer names a condition
+# the claim did not ask about, which is what fires the mouth taping row
+_TAPE = "Mouth taping may help people with sleep apnea breathe better."
+out = check("Mouth taping does not help you sleep", "false", _TAPE)
+t("app: 'Mouth taping does not help you sleep' under false keeps the engine's answer, not the plain claim's row words",
+  (out.get("tldr") or "").startswith(_TAPE.rstrip(".")) and "Studies have not shown a clear benefit" not in (out.get("tldr") or ""),
+  out.get("tldr"))
+out = check("Mouth taping helps you sleep", "false", _TAPE)
+t("app: 'Mouth taping helps you sleep' under false still gets the row's words, as before",
+  (out.get("tldr") or "").startswith("Studies have not shown a clear benefit of mouth taping for sleep"), out.get("tldr"))
+
+# Every listed claim, said the other way (tests/negated_claims.json, the copy
+# of KEEP/q20/neg/negated_claims.json): under every label the label stays the
+# engine's and the short answer is the engine's, with at most a caution after
+# it. The listed wording beside it gets exactly what it got before.
+NEGATED_ROWS = json.loads((ROOT / "tests" / "negated_claims.json").read_text())
+import display  # noqa: E402
+_listed = [c for c in display.CURATED_CLAIMS if c not in set(display.HIDDEN_CLAIMS)]
+t("negated claims: exactly one for every listed claim", sorted(r["listed"] for r in NEGATED_ROWS) == sorted(_listed),
+  set(r["listed"] for r in NEGATED_ROWS) ^ set(_listed))
+SIDE_TLDR = {"true": "The trials agree with this.", "false": "The trials do not agree with this.",
+             "complicated": "The trials point both ways.", "insufficient": "No studies have tested this."}
+for row in NEGATED_ROWS:
+    claim = row["negated"]
+    t(f"table: {row['id']}: the negated wording reads as negated, the listed one as plain",
+      negation.claim_direction(claim) == NEGATED and negation.claim_direction(row["listed"]) == PLAIN)
+    for label in LABELS:
+        out = check(claim, label, SIDE_TLDR[label])
+        shown = out.get("tldr") or ""
+        want = check(row["listed"], label, SIDE_TLDR[label]).get("verdict")
+        t(f"table: {claim!r} under {label}: label and short answer are the engine's",
+          out.get("verdict") == want and out.get("label") == appmod.VERDICT_LABELS[want]
+          and shown.startswith(SIDE_TLDR[label].rstrip(".")) and not any(w in shown for w in ROW_WORDS),
+          (out.get("label"), want, shown))
+        t(f"table: {claim!r} under {label}: no fixed words, no firm label, no settled line",
+          (safety_lines.fixed_answer(claim, label, SIDE_TLDR[label]) is None or label in ("complicated", "insufficient"))
+          and appmod.shown_label(claim, label) == appmod.VERDICT_LABELS[label]
+          and out.get("still_open") != appmod.SETTLED_STILL_OPEN)
+    # a caution never depends on which way the claim was asked
+    t(f"table: {claim!r} gets the same caution as {row['listed']!r}",
+      safety_lines.safety(claim) == safety_lines.safety(row["listed"]),
+      (safety_lines.safety(claim), safety_lines.safety(row["listed"])))
+    t(f"table: {claim!r}: guidance alone never rates it False by the forgo or cure rule",
+      not verdict.guidance_may_rate(claim, "false") or bool(verdict.vulnerable_group(claim)))
+
+pubmed.search_with_fallback, verdict.extract_search_terms, verdict.weigh_evidence, pubmed.retracted_among = _saved_e2e
+
 if __name__ == "__main__":
     passed, total = sum(results), len(results)
     print(f"\n{passed}/{total} passed")
