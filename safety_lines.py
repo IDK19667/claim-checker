@@ -1177,54 +1177,6 @@ FIXED_ANSWERS = [
     # Topic rows (q19 2C): each fires on the plain claim itself (topic_answer).
     # The quote is the authority's sentence, word for word, from the page at
     # `url`; `pmid` is the study the words rest on.
-    # Ginger and nausea in general. NCCIH: may help in pregnancy, uncertain
-    # for chemotherapy and after surgery, most motion sickness studies show
-    # no help. A narrower claim (pregnancy, chemo, surgery, travel, children,
-    # ginger ale) is left to the engine.
-    {"id": "ginger-nausea", "kind": "topic",
-     # The form ginger is sold in is part of the row's own subject, so the
-     # plain-claim guard does not read "capsules" as a second medicine (RV2
-     # Q3); NCCIH's studies mostly tested supplements.
-     "when": [_w(r"ginger\w*(?: (?:capsules?|supplements?|pills?|tablets?|extracts?))?"),
-              _w(r"naus\w*", r"nasue\w*", r"queas\w*", r"vomit\w*", r"throw(?:ing)? up", r"feel(?:ing)? sick",
-                 r"sick to (?:my|your|the) stomach", r"upset stomachs?")],
-     "unless": [_w(r"pregnan\w*", r"morning sickness", r"chemo\w*", r"cancers?", r"surger\w*", r"operations?",
-                   r"post ?op\w*", r"an(?:a)?esthe\w*", r"motion", r"travel\w*", r"sea ?sick\w*", r"car ?sick\w*",
-                   r"air ?sick\w*", r"sea", r"arthritis", r"cramps?", r"ginger (?:ale|beer)s?"),
-                CHILD, _w(r"not", r"no", r"never", r"\w+n't", r"cannot", r"myths?"),
-                # Nausea with a cause named is a narrower claim, and after a
-                # stroke or a head injury nausea is a warning sign (RV2 G1).
-                _w(r"from", r"after", r"during", r"due to", r"caused by", r"because of", r"while", r"hangover\w*",
-                   r"migraines?", r"vertigo", r"periods?", r"menstrua\w*", r"ivf", r"radio\w*", r"radiation", r"ibs",
-                   r"gastro\w*", r"concussion\w*", r"strokes?", r"head injur\w*", r"vap\w*", r"ozempic", r"wegovy",
-                   r"semaglutide", r"glp\w*")],
-     # Harmless extras the closed vocabulary allows (_topic_vocab): the
-     # form ginger comes in (tea, root, chews, candy, fresh, raw, eating it)
-     # and two verbs of the same sense as "helps" (settles, stops).
-     "also": [_w(r"tea", r"root", r"chews?", r"candy", r"fresh", r"raw", r"eating", r"settles?",
-                 r"stop(?:s|ping)?")],
-     "tldr": {
-         # NCCIH: if you're considering ginger while pregnant, consult your
-         # health care provider (RV2 G2).
-         "complicated": "Ginger may ease nausea in pregnancy (if you are pregnant, ask your health care provider "
-                        "before using it), but it is uncertain whether it helps nausea from cancer treatment or "
-                        "after surgery, and most studies of motion sickness have not shown it helps.",
-         "insufficient": "There is not enough good research to say ginger helps nausea in general: it may ease "
-                         "nausea in pregnancy (if you are pregnant, ask your health care provider before using it), "
-                         "it is uncertain for cancer treatment or surgery, and most studies of motion sickness have "
-                         "not shown it helps.",
-     },
-     "still_open": "Whether ginger adds anything to anti sickness medicines during cancer treatment, and at what "
-                   "dose, still needs larger trials.",
-     "pmid": "31937153",
-     "url": "https://www.nccih.nih.gov/health/ginger",
-     "page": "NCCIH (US National Center for Complementary and Integrative Health), Ginger, last updated February "
-             "2025. The words rest on PMID 31937153 (Hu and others 2022, a meta-analysis of 13 trials of ginger "
-             "for nausea in pregnancy), which the page cites.",
-     "quote": "It’s uncertain whether ginger is a helpful addition to standard treatments for nausea and "
-              "vomiting associated with cancer chemotherapy and whether it’s helpful for nausea and vomiting "
-              "after surgery.",
-     "checked": "2026-12-05"},
     # Ozempic (semaglutide) and alcohol use disorder. NIAAA, September 2026:
     # trials found fewer heavy drinking days, and trials are still needed to
     # find out whether these medicines are safe and effective treatments.

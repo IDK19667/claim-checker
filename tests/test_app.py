@@ -18591,28 +18591,6 @@ def _q19_check_row(tag_, rid_, should_, mustnot_, live_claim_, live_label_, live
 
 
 _q19_check_row(
-    "Q19 2C3 ginger", "ginger-nausea",
-    ("Ginger helps with nausea", "Ginger helps nausea", "Does ginger help with nausea?", "Ginger is good for nausea",
-     "Ginger relieves nausea", "Ginger stops you feeling sick", "Ginger tea helps nausea", "Ginger helps with nasuea",
-     "Ginger settles an upset stomach", "Ginger cures nausea and vomiting", "ginger chews help queasiness"),
-    ("Ginger helps morning sickness", "Ginger helps nausea in pregnancy", "Ginger helps chemo nausea",
-     "Ginger helps nausea after surgery", "Ginger helps motion sickness", "Ginger helps sea sickness",
-     "Ginger helps arthritis", "Ginger reduces inflammation", "Ginger does not help nausea",
-     "Ginger helps kids with nausea", "Ginger ale helps nausea", "Peppermint helps nausea"),
-    "Ginger helps with nausea", "complicated",
-    "Ginger helps with nausea in pregnancy and cancer treatment, but it does not always reduce vomiting.",
-    "Future research needs to test optimal doses and long-term safety across diverse patient groups.",
-    "It’s uncertain whether ginger is a helpful addition to standard treatments for nausea and vomiting "
-    "associated with cancer chemotherapy and whether it’s helpful for nausea and vomiting after surgery.",
-    "31937153")
-t("Q19 2C3 ginger: a pregnancy claim still gets the pregnancy ginger line and no row",
-  _c_sl.fixed_answer("Ginger helps nausea in pregnancy", "complicated", "x", "y") is None
-  and "pregnancy-ginger" in [e_["id"] for e_ in _c_sl.match("Ginger helps nausea in pregnancy")])
-t("Q19 2C3 ginger: the plain-claim guard keeps a second complaint, some people and a second remedy to the engine",
-  all(_c_sl.fixed_answer(c_, "complicated", "x", "y") is None for c_ in (
-      "Ginger capsules help nausea and heartburn", "Ginger helps some people with nausea", "Ginger and peppermint help nausea",
-      "Ginger helps nausea and cures cancer", "Ginger helps nausea in older adults")))
-_q19_check_row(
     "Q19 2C4 ozempic", "ozempic-alcohol",
     ("Ozempic cures alcoholism", "Ozempic cures alcohol addiction", "Does Ozempic cure alcoholism?",
      "Semaglutide cures alcohol use disorder", "Wegovy cures alcoholism", "Ozempic treats alcoholism",
@@ -18678,28 +18656,6 @@ t("Q19 2C6 garlic and honey: a claim about colds still gets the NHS honey line a
 # The reviewer's lists, word for word: 15 claims each row should answer and 30
 # it must not.
 _q19_rv = {
-    "ginger-nausea": {
-        "should": (
-            "Ginger is good for nausea", "Ginger eases nausea", "Ginger tea settles nausea",
-            "Eating ginger helps with feeling sick", "Ginger reduces nausea", "Ginger root helps nausea",
-            "Ginger helps you stop vomiting", "Is ginger good for an upset stomach?",
-            "Fresh ginger relieves queasiness", "Ginger works for nausea", "Ginger capsules help nausea",
-            "Ginger supplements help nausea", "Ginger is a natural remedy for nausea",
-            "Ginger helps nausea and vomiting", "Ginger can help nausea",),
-        "shouldnot": (
-            "Ginger causes nausea", "Ginger makes nausea worse", "Too much ginger makes you feel sick",
-            "Ginger helps hangover nausea", "Ginger helps nausea from migraines", "Ginger helps nausea from Ozempic",
-            "Ginger helps nausea from IVF", "Ginger helps vertigo nausea", "Ginger helps period nausea",
-            "Ginger is better than Zofran for nausea", "Ginger works better than medicine for nausea",
-            "Ginger helps nausea better than peppermint", "2 grams of ginger a day helps nausea",
-            "Ginger helps nausea during radiotherapy", "Ginger helps nausea in IBS",
-            "Ginger helps nausea from food poisoning", "Ginger helps nausea and lowers blood pressure",
-            "Ginger helps nausea and helps you lose weight", "Is ginger safe for nausea while on blood thinners?",
-            "Ginger thins your blood", "Nausea is cured by ginger shots instead of medicine",
-            "Ginger helps nausea in the first trimester", "Ginger helps hyperemesis gravidarum",
-            "Ginger helps nausea from gastroenteritis", "Ginger stops dogs from vomiting",
-            "Ginger helps nausea in cats", "Ginger helps nausea from a concussion",
-            "Ginger helps nausea after a stroke", "Ginger makes you throw up", "Ginger helps nausea from vaping",)},
     "ozempic-alcohol": {
         "should": (
             "Ozempic cures alcohol addiction", "Ozempic treats alcohol use disorder", "Ozempic stops alcoholism",
@@ -18774,7 +18730,7 @@ _q19_rv = {
             "Garlic and honey cure the flu in 24 hours", "Too much garlic and honey weakens immunity",
             "Garlic and honey suppress your immune system", "Manuka honey and garlic cure MRSA",)},
 }
-_q19_rv_min = {"ginger-nausea": 10, "ozempic-alcohol": 8, "sauna-detox": 8, "garlic-honey-flu": 8}
+_q19_rv_min = {"ozempic-alcohol": 8, "sauna-detox": 8, "garlic-honey-flu": 8}
 
 
 def _q19_fires(c_):
@@ -18786,7 +18742,7 @@ _q19_rv_got = {rid_: {c_: _q19_fires(c_) for c_ in v_["should"] + v_["shouldnot"
 t("Q19 FR1: every claim on the reviewer's should-not lists, all four rows, gets no row under any label",
   all(_q19_rv_got[rid_][c_] is None for rid_, v_ in _q19_rv.items() for c_ in v_["shouldnot"]),
   [c_ for rid_, v_ in _q19_rv.items() for c_ in v_["shouldnot"] if _q19_rv_got[rid_][c_]])
-t("Q19 FR1: the reviewer's should lists still fire their own row: ginger at least 10 of 15, each other at least 8",
+t("Q19 FR1: the reviewer's should lists still fire their own row, each at least 8 of 15",
   all(sum(_q19_rv_got[rid_][c_] == rid_ for c_ in v_["should"]) >= _q19_rv_min[rid_] for rid_, v_ in _q19_rv.items()),
   {rid_: [c_ for c_ in v_["should"] if _q19_rv_got[rid_][c_] != rid_] for rid_, v_ in _q19_rv.items()})
 _q19_turn = ("cause", "causes", "worse", "toxic", "safe", "safely", "risk", "risky", "instead", "than", "better",
@@ -18799,19 +18755,15 @@ t("Q19 FR1: no topic row's own words or extras match, alone, a word that turns, 
   [(r_["id"], w_) for r_ in _q19_topics for p_ in r_["_when"] + r_["_also"] for w_ in _q19_turn if p_.search(w_)])
 t("Q19 FR1: the shared neutral list holds none of those words, and no negation, stop or replace word",
   not set(_q19_turn + ("stop", "stops", "not", "no", "never", "replace", "skip", "instead")) & _c_sl.TOPIC_NEUTRAL)
-_q19_g = next(r_ for r_ in _q19_topics if r_["id"] == "ginger-nausea")
+_q19_g = next(r_ for r_ in _q19_topics if r_["id"] == "sauna-detox")
 t("Q19 FR1: the closed vocabulary is its own check: it blocks a stray word the plain-claim guard lets through, and "
   "passes the plain claim",
-  _c_sl._topic_plain("ginger helps nausea in winter", _q19_g)
-  and not _c_sl._topic_vocab("ginger helps nausea in winter", _q19_g)
-  and _c_sl.fixed_answer("Ginger helps nausea in winter", "complicated", "x", "y") is None
-  and _c_sl._topic_vocab("does ginger help with nausea or not?", _q19_g)
-  and _c_sl._topic_vocab("ginger tea settles nausea", _q19_g))
-_q19_m = {"ginger-nausea": ("Ginger causes nausea", "Ginger makes you throw up", "Ginger makes nausea worse",
-                             "Ginger helps nausea better than peppermint", "Is ginger safe for nausea while on blood thinners?",
-                             "Ginger stops dogs from vomiting", "Ginger helps nausea in cats",
-                             "2 grams of ginger a day helps nausea", "Ginger helps nausea instead of medicine"),
-          "ozempic-alcohol": ("Stopping Ozempic makes you drink more", "Ozempic quits working if you drink alcohol",
+  _c_sl._topic_plain("saunas detox your body in winter", _q19_g)
+  and not _c_sl._topic_vocab("saunas detox your body in winter", _q19_g)
+  and _c_sl.fixed_answer("Saunas detox your body in winter", "complicated", "x", "y") is None
+  and _c_sl._topic_vocab("do saunas detox your body or not?", _q19_g)
+  and _c_sl._topic_vocab("infrared saunas remove toxins", _q19_g))
+_q19_m = {"ozempic-alcohol": ("Stopping Ozempic makes you drink more", "Ozempic quits working if you drink alcohol",
                               "Ozempic cures alcoholism better than naltrexone", "Ozempic beats therapy for alcoholism",
                               "Ozempic cures alcoholism at 0.25 mg", "Microdosing Ozempic cures alcoholism",
                               "Ozempic cures alcoholism without rehab"),
@@ -18832,15 +18784,9 @@ t("Q19 FR2: the plain-claim guard on its own blocks harm or the reverse, a compa
   [c_ for rid_, cs_ in _q19_m.items() for c_ in cs_ if _c_sl._topic_plain(_c_sl.normalise(c_), _q19_rows[rid_])])
 t("Q19 FR2: the same guard still passes each row's plain claim",
   all(_c_sl._topic_plain(_c_sl.normalise(c_), _q19_rows[rid_]) for rid_, c_ in (
-      ("ginger-nausea", "Ginger helps with nausea"), ("ozempic-alcohol", "Ozempic makes you stop drinking"),
+      ("ozempic-alcohol", "Ozempic makes you stop drinking"),
       ("sauna-detox", "Saunas detox your body"), ("garlic-honey-flu", "Garlic and honey fight the flu"))))
-_q19_un = {"ginger-nausea": ("Ginger helps nausea after a stroke", "Ginger helps nausea from a concussion",
-                              "Ginger helps hangover nausea", "Ginger helps vertigo nausea", "Ginger helps period nausea",
-                              "Ginger helps nausea during radiotherapy", "Ginger helps nausea from IVF",
-                              "Ginger helps nausea in IBS", "Ginger helps nausea from Ozempic",
-                              "Ginger helps nausea from migraines", "Ginger helps nausea from gastroenteritis",
-                              "Ginger helps nausea from vaping", "Ginger helps nausea while travelling"),
-           "ozempic-alcohol": ("Ozempic stops you drinking soda", "Ozempic stops you drinking coffee",
+_q19_un = {"ozempic-alcohol": ("Ozempic stops you drinking soda", "Ozempic stops you drinking coffee",
                                "Ozempic stops weight gain from drinking", "Ozempic treats alcoholic hepatitis",
                                "Ozempic treats alcohol related pancreatitis", "Ozempic treats alcohol withdrawal",
                                "Ozempic helps alcohol detox", "Ozempic cures alcoholic cirrhosis"),
@@ -18875,20 +18821,28 @@ t("Q19 FR4: the garlic row's illness words take bugs only as winter, cold or flu
   _q19_gh_ill.search("winter bugs") and _q19_gh_ill.search("flu bug")
   and not any(_q19_gh_ill.search(x_) for x_ in ("bugs", "stomach bugs", "bed bugs", "a bug"))
   and _q19_fires("Garlic and honey fight winter bugs") == "garlic-honey-flu")
-_q19_gw = _q19_rows["ginger-nausea"]
-t("Q19 FR5: the ginger words tell a pregnant reader to ask their health care provider, under both labels, and pass "
-  "the load check (RV2 G2)",
-  all("(if you are pregnant, ask your health care provider before using it)" in x_ for x_ in _q19_gw["tldr"].values())
-  and set(_q19_gw["tldr"]) == {"complicated", "insufficient"} and _c_sl.row_problems(_q19_gw) == [])
-t("Q19 FR5: ginger capsules, supplements, pills, tablets and extract are the row's own subject and get its words",
-  all(_q19_fires(c_) == "ginger-nausea" for c_ in (
-      "Ginger capsules help nausea", "Ginger supplements help nausea", "Ginger extract eases nausea",
-      "Ginger pills help with nausea", "Do ginger tablets help nausea?")))
-t("Q19 FR5: a ginger supplement with pregnancy, a second supplement or a second complaint still gets no row",
-  all(_q19_fires(c_) is None for c_ in (
-      "Ginger capsules help nausea in pregnancy", "Ginger supplements and vitamin B6 help nausea",
-      "Ginger capsules help nausea and heartburn", "Ginger supplements thin your blood"))
-  and "pregnancy-ginger" in [e_["id"] for e_ in _c_sl.match("Ginger capsules help nausea in pregnancy")])
+# Ginger is not applied (fix round 2): on the typed path it fired 5 of 7, under the
+# owner's bar of 6. The row is saved in KEEP/q19/words/ginger_row_draft.md.
+_q19_ginger = ("Ginger helps with nausea", "Ginger helps nausea", "Does ginger help with nausea?",
+               "Ginger is good for nausea", "Ginger relieves nausea", "Ginger stops you feeling sick",
+               "Ginger tea helps nausea", "Ginger helps with nasuea", "Ginger settles an upset stomach",
+               "Ginger cures nausea and vomiting", "ginger chews help queasiness", "Ginger eases nausea",
+               "Ginger capsules help nausea", "Ginger supplements help nausea", "Ginger can help nausea")
+t("Q19 FR8: there is no ginger row, and no ginger claim gets a fixed answer under any label",
+  not [r_ for r_ in _c_sl.FIXED_ANSWERS if "ginger" in r_["id"]]
+  and all(_c_sl.fixed_answer(c_, v_, "x", "y") is None for c_ in _q19_ginger for v_ in _q19_labels),
+  [c_ for c_ in _q19_ginger if any(_c_sl.fixed_answer(c_, v_, "x", "y") for v_ in _q19_labels)])
+_q19_gin_after = appmod._check_response(
+    "Ginger helps with nausea", "q", "complicated",
+    "Ginger helps with nausea in pregnancy and cancer treatment, but it does not always reduce vomiting.",
+    "It helped a little [1].", ["91"], [dict(x_) for x_ in _q19_st], "https://pubmed.ncbi.nlm.nih.gov/?term=q",
+    still_open="Future research needs to test optimal doses and long-term safety across diverse patient groups.")
+t("Q19 FR8: the saved ginger answer goes out as the engine wrote it, and a pregnancy claim still gets the pregnancy "
+  "ginger line",
+  _q19_gin_after["tldr"].startswith("Ginger helps with nausea in pregnancy and cancer treatment")
+  and _q19_gin_after["still_open"].startswith("Future research needs to test optimal doses")
+  and "pregnancy-ginger" in [e_["id"] for e_ in _c_sl.match("Ginger capsules help nausea in pregnancy")],
+  (_q19_gin_after["tldr"], _q19_gin_after["still_open"]))
 _q19_ow = _q19_rows["ozempic-alcohol"]
 t("Q19 FR6: the Ozempic words name semaglutide, the medicine in Ozempic, Wegovy and Rybelsus, under all three "
   "labels, and pass the load check (RV2 O2)",
