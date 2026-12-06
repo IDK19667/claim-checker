@@ -1169,3 +1169,44 @@ def counts_since(days: int = 30) -> list[dict]:
         rows = conn.execute("SELECT day, name, count FROM counters WHERE day >= ? ORDER BY day, name",
                             (first,)).fetchall()
     return [dict(r) for r in rows]
+
+
+# ---- the Haiku search spend guard ------------------------------------------------
+# One row per calendar day (US Pacific, named by haikusearch) holding the
+# millionths of a dollar the optional Haiku search has spent. Nothing about a
+# claim or a person goes in. It is written only when HAIKU_SEARCH is on.
+SPEND_TABLE = ("CREATE TABLE IF NOT EXISTS search_spend ("
+               "day TEXT PRIMARY KEY, micro_usd INTEGER NOT NULL DEFAULT 0)")
+
+
+def spend_add(day: str, micro_usd: int) -> int:
+    """
+    Add `micro_usd` (negative to give back) to the day's total in one atomic
+    upsert and return the new total. The add happens inside the database, so
+    several workers never lose a count. Unlike the other storage functions it
+    never falls back to the local file when Turso is configured but failing: a
+    guard that quietly counted somewhere nobody else reads would let the money
+    out. A storage failure raises, and the caller spends nothing.
+    """
+    stmts = [(SPEND_TABLE, ()),
+             ("INSERT INTO search_spend (day, micro_usd) VALUES (?, ?) "
+              "ON CONFLICT(day) DO UPDATE SET micro_usd = micro_usd + excluded.micro_usd",
+              (day, int(micro_usd))),
+             ("SELECT micro_usd FROM search_spend WHERE day = ?", (day,))]
+    if _turso_config() is not None:
+        if not _turso_usable():
+            raise TursoError("Turso is being skipped")
+        _tl.turso = True
+        try:
+            with get_conn() as conn:
+                total = int(_run_many(conn, stmts)[-1].fetchone()["micro_usd"])
+            _turso_ok()
+        except Exception as e:  # noqa: BLE001
+            _turso_failed(TursoError(type(e).__name__) if not isinstance(e, TursoError) else e)
+            raise
+        finally:
+            _tl.turso = False
+    else:
+        with get_conn() as conn:
+            total = int(_run_many(conn, stmts)[-1].fetchone()["micro_usd"])
+    return total
