@@ -53,8 +53,8 @@ MIN_CANDIDATES = 3
 ABSTRACT_CHARS = 1200
 
 # Time: one Haiku call, and the whole Haiku path (its PubMed fetches included).
-CALL_SECONDS = 8
-PATH_SECONDS = 20
+CALL_SECONDS = 12
+PATH_SECONDS = 30
 
 # Normal (not batch) Haiku price, US dollars per million tokens, as of
 # 2026-11-03 (the harness's config.py). Change it here and only here.

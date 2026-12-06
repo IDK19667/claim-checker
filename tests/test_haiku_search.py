@@ -278,7 +278,7 @@ t("  with the tested prompts word for word (queries, and choose)",
   and p1["messages"][0]["content"] == f'Claim: "{claim}"')
 t("  the chooser sees numbered candidates with title, year, journal, types and abstract",
   "[1] Title 1 (2021, J)\nType: Journal Article\nAbstract: An abstract about the claim." in p2["messages"][0]["content"])
-t("  each call is limited to 8 seconds", all(0 < o["timeout"] <= 8 and o["max_retries"] == 0 for o in FAKE.options))
+t("  each call is limited to 12 seconds", all(0 < o["timeout"] <= 12 and o["max_retries"] == 0 for o in FAKE.options))
 t("  the key is the one that was set, and it is in no log line",
   MADE == [KEY] and not any(KEY in x for x in CAP.lines))
 
@@ -384,7 +384,14 @@ reset([queries_msg("a")])
 t("the check's own overall limit shortens the path: a deadline already past falls back",
   hs.search("any claim", 8, deadline=time.monotonic() - 1) is None
   and any("timeout" in x for x in CAP.lines))
-t("PATH_SECONDS is 20 and CALL_SECONDS is 8", hs.PATH_SECONDS == 20 and hs.CALL_SECONDS == 8)
+t("PATH_SECONDS is 30 and CALL_SECONDS is 12", hs.PATH_SECONDS == 30 and hs.CALL_SECONDS == 12)
+reset([lambda: (time.sleep(1.5), queries_msg("a"))[1]])
+t0 = time.monotonic()
+res_ = hs.search("any claim", 8, deadline=time.monotonic() + 0.4)
+t("the check's own remaining time wins when it is smaller than 30 seconds: a slow call falls back at the deadline",
+  res_ is None and time.monotonic() - t0 < 1.2 and FAKE.options and FAKE.options[0]["timeout"] <= 0.4 + 0.01
+  and any("timeout" in x for x in CAP.lines), (time.monotonic() - t0, FAKE.options))
+time.sleep(1.3)
 
 # ---- 5. the spend guard -------------------------------------------------------------------
 reset([queries_msg("a"), choose_msg(1, 2)])
@@ -698,7 +705,7 @@ t("guard: a call that came back (even unreadable) is settled to its real usage",
   total_micro() == hs._micro((1000 * 0.10 + 200 * 0.50 + 1000 * 0.10 + 100 * 0.50) / 1e6), total_micro())
 import inspect  # noqa: E402
 t("the two time limits are named constants near the top of the module, in seconds",
-  inspect.getsource(hs).index("CALL_SECONDS = 8") < inspect.getsource(hs).index("def enabled"))
+  inspect.getsource(hs).index("CALL_SECONDS = 12") < inspect.getsource(hs).index("def enabled"))
 
 t("no test opened a network connection", not NET_TRIES, NET_TRIES[:5])
 print(f"\n{sum(results)}/{len(results)} passed")
