@@ -56,7 +56,7 @@
 
     <h2 class="section-label">The steps</h2>
     <ol class="steps">
-      <li><strong>Your claim becomes a search.</strong> An AI model{% if provider != "an AI model API" %} ({{ provider }}){% endif %} turns the claim into the terms researchers use, and Evident searches PubMed, the U.S. National Library of Medicine's index of medical research, for the most relevant records. If nothing matches, it tries once more with a broader search.{% if haiku_search %} On this site a second AI model, Anthropic's Claude Haiku, also writes the PubMed searches and picks which of the records found are read.{% endif %}</li>
+      <li><strong>Your claim becomes a search.</strong> An AI model{% if provider != "an AI model API" %} ({{ provider }}){% endif %} turns the claim into the terms researchers use, and Evident searches PubMed, the U.S. National Library of Medicine's index of medical research, for the most relevant records. If nothing matches, it tries once more with a broader search.{% if haiku_search %} On this site Anthropic's Claude Haiku writes the PubMed searches and picks which of the records found are read; the search described above is used if it is unavailable.{% endif %}</li>
       <li><strong>It reads up to {{ max_studies }} abstracts.</strong> An abstract is the summary at the top of a paper. Evident reads the summary, not the full paper.</li>
       <li><strong>Each study is sorted by its design,</strong> from PubMed's own labels, and by whether it was run in people or in animals or cells. Reviews that pool many studies and randomized trials count most; single case reports and opinion pieces count least.</li>
       <li><strong>The AI model writes the verdict</strong> from those abstracts only, and must name the studies it relied on.</li>

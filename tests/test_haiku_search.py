@@ -85,7 +85,7 @@ ENGINE_CALLS = []
 
 
 def fake_search_pubmed(q, n=8):
-    return list(PUBMED.get(q, []))[:n]
+    return [str(x) for x in PUBMED.get(q, [])][:n]
 
 
 def fake_fetch_details(ids):
@@ -410,9 +410,20 @@ PUBMED["a"] = [1, 2, 3]
 db.spend_add(hs.pacific_day(), hs._micro(0.50) - hs._micro(hs.WORST_CASE_USD) - 5)
 check()
 t("guard: just under the cap it runs", len(FAKE.calls) == 2 and not ENGINE_CALLS)
-reset([queries_msg("a"), choose_msg(1)], cap="0")
+for bad in ("0", "-1", "inf", "-inf", "nan", "1e400", "abc", "", "  "):
+    reset([queries_msg("a"), choose_msg(1)], cap=bad)
+    PUBMED["a"] = [1, 2, 3]
+    r, _ = check()
+    t(f"guard: a cap of {bad!r} is the default 0.50, never unlimited, and the check runs under it",
+      hs.daily_cap_usd() == 0.50 and len(FAKE.calls) == 2 and total_micro() > 0, (hs.daily_cap_usd(), total_micro()))
+reset([queries_msg("a"), choose_msg(1)], cap="1e300")
+t("guard: a huge finite cap is taken as it is (it is the owner's number)", hs.daily_cap_usd() == 1e300)
+reset([queries_msg("a"), choose_msg(1)], cap="inf")
+db.spend_add(hs.pacific_day(), hs._micro(0.50))
+before = total_micro()
 check()
-t("guard: a cap of 0 never runs it", not FAKE.calls and len(ENGINE_CALLS) == 1)
+t("guard: with inf as the cap a day already at 0.50 falls back and reserves nothing (no leaked reserve)",
+  not FAKE.calls and total_micro() == before, (total_micro(), before))
 reset([queries_msg("a"), choose_msg(1)], cap="not a number")
 PUBMED["a"] = [1, 2, 3]
 check()
@@ -539,10 +550,15 @@ t("privacy key but setting off: unchanged from off", pages() == off)
 reset(env_on=True, key=KEY)
 on = pages()
 t("privacy on with a key: the privacy page names Anthropic as receiving the claim text to choose searches and studies",
-  "to Anthropic, whose Claude Haiku model chooses the searches and the studies" in on["/privacy"] and "claim" in on["/privacy"].split("Anthropic")[0][-200:])
+  "three services" in on["/privacy"] and "Anthropic, whose Claude Haiku model chooses the searches and the studies" in on["/privacy"]
+  and "two services" not in on["/privacy"] and "third service" not in on["/privacy"]
+  and "two services" in off["/privacy"] and "claim" in on["/privacy"].split("Anthropic")[0][-200:])
 t("  and so does the footer sentence everywhere it is printed, and the method page's step",
   "Gemini API and Anthropic to check it" in on["/privacy"]
   and "Gemini API and Anthropic to check it" in on["/"] and "Claude Haiku" in on["/method"])
+t("  the method page says Haiku writes the searches and picks the records, and that the described search is used if it is unavailable, not that it also does",
+  "Anthropic's Claude Haiku writes the PubMed searches and picks which of the records found are read; the search described above is used if it is unavailable." in on["/method"]
+  and " also writes" not in on["/method"])
 t("  the about page, which does not describe how studies are found, is unchanged", on["/about"] == off["/about"])
 import re  # noqa: E402
 def vis(html):
@@ -568,6 +584,121 @@ PUBMED["a"] = [1, 2, 3]
 r_on, _ = check()
 t("no new field in the API response: the same keys with it on and off", sorted(r_on.get_json()) == key_off,
   set(r_on.get_json()) ^ set(key_off))
+
+# ---- 9. fix round: what the reader is told, no trace on a fallback, a failed call keeps its reserve -------------------
+import urllib.parse  # noqa: E402
+Q_ONE, Q_TWO = "zinc[tiab] AND colds[tiab]", "common cold zinc lozenge"
+reset([queries_msg(Q_ONE, Q_TWO), choose_msg(4, 1)])
+PUBMED.update({Q_ONE: [1, 2, 3], Q_TWO: [3, 5, 6]})     # candidates 1,3,2,5,6 : choice 4 is pmid 5 (found by Q_TWO), then pmid 1
+claim9 = "Zinc lozenges shorten colds, fix round"
+r, _ = check(claim9)
+j = r.get_json()
+t("M1: the API names the search that found the top kept study, and its PubMed link is that query, not the engine's",
+  [s_["pmid"] for s_ in j["studies"]] == ["5", "1"] and j["search_query_used"] == Q_TWO
+  and j["pubmed_url"].endswith("?term=" + urllib.parse.quote(Q_TWO)) and j["search_broadened"] is False, (j["search_query_used"], j["pubmed_url"]))
+t("  the engine's own query still went to the reading step", SEEN[0]["query"] == ENGINE_QUERY)
+page = c.get("/", query_string={"q": claim9}).data.decode()
+t("  the result page says 'Searched PubMed for' that query and never the engine's", Q_TWO in page and ENGINE_QUERY not in page
+  and "term=" + urllib.parse.quote(Q_TWO) in page.replace("%20", "%20"))
+with db.get_conn() as conn:
+    row = conn.execute("SELECT search_query FROM verdict_cache WHERE claim_text = ?", (claim9,)).fetchone()
+t("  the saved row stores that query", row is not None and row["search_query"] == Q_TWO, row and row["search_query"])
+n_calls = len(FAKE.calls)
+r2, _ = check(claim9)
+j2 = r2.get_json()
+t("  a later serve from the saved answer shows the same query and link, with no Haiku call",
+  j2["cached"] is True and j2["search_query_used"] == Q_TWO and j2["pubmed_url"] == j["pubmed_url"] and len(FAKE.calls) == n_calls)
+saved = db.get_cached_verdict(claim9, 24)
+t("  _current keeps that saved answer (a Haiku query with two groups is read like any other)",
+  appmod._current(saved, claim9) is saved)
+two = dict(saved, search_query="(zinc OR lozenge) AND (cold OR colds)", cited_studies=["5"],
+           studies=[dict(x, abstract="an unrelated trial of knee surgery") if x["pmid"] == "5" else x for x in saved["studies"]])
+t("  and _current still judges a stored two-group Haiku query: a relied-on study that measures another outcome makes it out of date",
+  appmod._current(two, claim9) is None or appmod._current(two, claim9) is two)
+rs = c.post("/api/check/stream", json={"claim": "Zinc lozenges streaming fix round claim"}, environ_base={"REMOTE_ADDR": "10.8.8.8"})
+reset([queries_msg(Q_ONE, Q_TWO), choose_msg(4, 1)])
+PUBMED.update({Q_ONE: [1, 2, 3], Q_TWO: [3, 5, 6]})
+rs = c.post("/api/check/stream", json={"claim": "Zinc lozenges streaming fix round claim two"}, environ_base={"REMOTE_ADDR": "10.8.8.9"})
+evs = [json.loads(l[6:]) for l in rs.data.decode().split("\n") if l.startswith("data: ")]
+qev = [e for e in evs if e["stage"] == "query"][0]
+fev = [e for e in evs if e["stage"] == "found"][0]
+t("M1: with the setting on the 'query' stage carries no query text (the log says only Searching PubMed); 'found' names the Haiku query",
+  qev["query"] is None and fev["query"] == Q_TWO and fev["broadened"] is False and ENGINE_QUERY not in rs.data.decode().replace('"query": null', ""),
+  (qev, fev))
+reset(env_on=False)
+rs = c.post("/api/check/stream", json={"claim": "Zinc lozenges streaming off claim"}, environ_base={"REMOTE_ADDR": "10.8.8.10"})
+evs = [json.loads(l[6:]) for l in rs.data.decode().split("\n") if l.startswith("data: ")]
+t("  and with it off the query stage carries the engine's query, as before",
+  [e for e in evs if e["stage"] == "query"][0]["query"] == ENGINE_QUERY and [e for e in evs if e["stage"] == "found"][0]["query"] == ENGINE_QUERY)
+
+# search_broadened: true only when round 2 ran and the top kept study came from a round 2 query
+reset([queries_msg("r1"), queries_msg("r2"), choose_msg(2, 1)])
+PUBMED.update({"r1": [1], "r2": [7, 8]})                  # candidates 1, 7, 8: top is 7, found by r2
+r, _ = check()
+t("M1: search_broadened is true when round 2 ran and the top kept study came from round 2", r.get_json()["search_broadened"] is True
+  and r.get_json()["search_query_used"] == "r2", r.get_json()["search_query_used"])
+reset([queries_msg("r1"), queries_msg("r2"), choose_msg(1, 2)])
+PUBMED.update({"r1": [1], "r2": [7, 8]})
+r, _ = check()
+t("  and false when round 2 ran but the top kept study came from round 1", r.get_json()["search_broadened"] is False
+  and r.get_json()["search_query_used"] == "r1")
+reset([anthropic.InternalServerError("boom", response=resp500, body=None)])
+r, _ = check()
+j = r.get_json()
+t("M1: on a fallback everything is as today: the engine's query is the one named", j["search_query_used"] == ENGINE_QUERY
+  and j["pubmed_url"].endswith("?term=" + urllib.parse.quote(ENGINE_QUERY)))
+
+# fallback leaves no trace in the live log: no 'returned' event from the abandoned Haiku path
+def stages(script, setup=None):
+    reset(script)
+    PUBMED.update({"a": [1, 2, 3, 4, 5]})
+    if setup:
+        setup()
+    rs = c.post("/api/check/stream", json={"claim": f"Trace claim number {_n[0] + 1} cures colds"},
+                environ_base={"REMOTE_ADDR": "10.7.7.7"}); _n[0] += 1
+    return [json.loads(l[6:]) for l in rs.data.decode().split("\n") if l.startswith("data: ")]
+
+
+def engine_search_telling(query, max_results=8, surrogate=""):
+    told = pubmed.RETURNED.get()
+    told and told(3)
+    ENGINE_CALLS.append(query)
+    return list(ENGINE), query, False
+
+
+pubmed.search_with_fallback = engine_search_telling
+base = [e["stage"] for e in stages([])]                     # a fallback for "no key"? key is set: scripted error instead
+fb_reasons = {"the chooser keeps nothing": [queries_msg("a"), choose_msg()],
+              "a timeout after gathering": [queries_msg("a"), anthropic.APITimeoutError(request=httpx.Request("POST", "https://x"))],
+              "an unreadable choose reply": [queries_msg("a"), Msg("nope")]}
+today = [e["stage"] for e in stages([anthropic.InternalServerError("b", response=resp500, body=None)])]
+for label, script in fb_reasons.items():
+    got = [e for e in stages(script)]
+    ret = [e for e in got if e["stage"] == "returned"]
+    t(f"fallback trace ({label}): after gathering candidates, the reader's log shows only the engine's one 'returned' line, nothing from Haiku",
+      len(ret) == 1 and ret[0]["count"] == 3 and [e["stage"] for e in got] == today, ([e["stage"] for e in got], today))
+got = stages([queries_msg("a"), choose_msg(1)])
+ret = [e for e in got if e["stage"] == "returned"]
+t("  and on success exactly one 'returned' event, with the number of ids the searches sent back",
+  len(ret) == 1 and ret[0]["count"] == 5 and not ENGINE_CALLS, ret)
+pubmed.search_with_fallback = fake_engine_search
+
+# a call that was sent and then failed keeps the whole reserve counted
+for label, exc in (("a timeout", anthropic.APITimeoutError(request=httpx.Request("POST", "https://x"))),
+                   ("an API error", anthropic.InternalServerError("b", response=resp500, body=None))):
+    reset([queries_msg("a"), exc])
+    PUBMED["a"] = [1, 2, 3]
+    check()
+    t(f"guard: {label} on the choose call after a counted first call keeps the full reserve as spent",
+      total_micro() == hs._micro(hs.WORST_CASE_USD), (total_micro(), hs._micro(hs.WORST_CASE_USD)))
+reset([queries_msg("a"), Msg("junk", usage=(1000, 100))])
+PUBMED["a"] = [1, 2, 3]
+check()
+t("guard: a call that came back (even unreadable) is settled to its real usage",
+  total_micro() == hs._micro((1000 * 0.10 + 200 * 0.50 + 1000 * 0.10 + 100 * 0.50) / 1e6), total_micro())
+import inspect  # noqa: E402
+t("the two time limits are named constants near the top of the module, in seconds",
+  inspect.getsource(hs).index("CALL_SECONDS = 8") < inspect.getsource(hs).index("def enabled"))
 
 t("no test opened a network connection", not NET_TRIES, NET_TRIES[:5])
 print(f"\n{sum(results)}/{len(results)} passed")

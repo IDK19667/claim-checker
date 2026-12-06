@@ -27,6 +27,7 @@ import concurrent.futures as cf
 import contextvars
 import json
 import logging
+import math
 import os
 import threading
 import time
@@ -89,9 +90,10 @@ _client_lock = threading.Lock()
 class Fallback(Exception):
     """The Haiku path cannot give a list for this check. `reason` is one of FALLBACKS."""
 
-    def __init__(self, reason: str):
+    def __init__(self, reason: str, detail: str = ""):
         super().__init__(reason)
         self.reason = reason
+        self.detail = detail
 
 
 # ---- the setting and the key -----------------------------------------------------------
@@ -113,11 +115,14 @@ def disclosed() -> bool:
 
 
 def daily_cap_usd() -> float:
+    """The daily cap. Anything that is not a finite number above zero (junk,
+    empty, inf, nan, zero, negative) is the default: never unlimited, never a
+    cap that quietly turns the feature off."""
     try:
         v = float((os.environ.get("HAIKU_SEARCH_DAILY_USD") or "").strip())
-        return v if v >= 0 else DEFAULT_DAILY_USD
     except ValueError:
         return DEFAULT_DAILY_USD
+    return v if math.isfinite(v) and v > 0 else DEFAULT_DAILY_USD
 
 
 # ---- the spend guard -------------------------------------------------------------------
@@ -148,8 +153,7 @@ def _reserve() -> tuple[str, int]:
         reserved = _micro(WORST_CASE_USD)
         total = db.spend_add(day, reserved)
     except Exception as e:  # noqa: BLE001
-        log.warning("Haiku search guard could not read or write its total (%s)", type(e).__name__)
-        raise Fallback("guard database") from None
+        raise Fallback("guard database", type(e).__name__) from None
     if total > _micro(daily_cap_usd()):
         try:
             db.spend_add(day, -reserved)
@@ -195,6 +199,7 @@ class _Run:
     def __init__(self, key: str, claim: str, deadline: float):
         self.key, self.claim, self.deadline = key, claim, deadline
         self.spent = 0.0
+        self.sent_and_failed = False   # a call was sent and then failed or timed out
         self.lock = threading.Lock()
 
     def left(self) -> float:
@@ -214,12 +219,11 @@ class _Run:
             msg = _client_for(self.key).with_options(
                 timeout=min(CALL_SECONDS, self.left()), max_retries=0).messages.create(**params)
         except anthropic.APITimeoutError:
-            with self.lock:   # a call that timed out may still have been billed: count its largest output
-                self.spent += step["max_tokens"] * PRICE_OUT / 1e6
+            self.sent_and_failed = True   # it may have been billed: the whole reserve stays spent
             raise Fallback("timeout") from None
         except Exception as e:  # noqa: BLE001 - any API failure, non-200 and connection errors included
-            log.warning("Haiku search call failed (%s)", type(e).__name__)
-            raise Fallback("api error") from None
+            self.sent_and_failed = True
+            raise Fallback("api error", type(e).__name__) from None
         with self.lock:
             self.spent += cost_usd(_usage_of(msg.usage))
         if getattr(msg, "stop_reason", None) == "refusal":
@@ -245,7 +249,7 @@ def _queries(d: dict) -> list[str]:
     return [q for q in qs if isinstance(q, str) and q.strip()][:MAX_QUERIES]
 
 
-def _gather(run: _Run, queries: list[str]) -> list[dict]:
+def _gather(run: _Run, queries: list[str]):
     """Every query on PubMed (the engine's own search), interleaved, capped at
     40 distinct ids, fetched and parsed with the engine's own functions, the
     ones with an abstract kept, in that interleaved order."""
@@ -270,13 +274,16 @@ def _gather(run: _Run, queries: list[str]) -> list[dict]:
                 seen.add(ids[i])
                 merged.append(ids[i])
     merged = merged[:MAX_CANDIDATES]
-    told = pubmed.RETURNED.get()
-    if told is not None and merged:
-        told(len(merged))
+    found_by = {}      # the first query whose list holds the id
+    for q, ids in zip(queries, lists):
+        for p in ids:
+            found_by.setdefault(p, q)
     run.left()
     recs = pubmed.fetch_details(merged) if merged else []
     order = {p: n for n, p in enumerate(merged)}
-    return sorted(pubmed.usable(recs), key=lambda r: order.get(r["pmid"], 99))
+    # Nothing is reported to the reader's live log from here: an abandoned
+    # Haiku path must leave no trace (search() reports once it has succeeded).
+    return sorted(pubmed.usable(recs), key=lambda r: order.get(r["pmid"], 99)), found_by, len(merged)
 
 
 def _block(n: int, r: dict) -> str:
@@ -287,19 +294,22 @@ def _block(n: int, r: dict) -> str:
             f"Type: {', '.join(r.get('publication_types') or []) or 'not specified'}\nAbstract: {ab}")
 
 
-def _find(run: _Run, max_studies: int) -> list[dict]:
+def _find(run: _Run, max_studies: int):
+    """(studies, the query that found the top one, whether that is a round 2
+    query, how many ids the searches sent back)."""
     claim = run.claim
     sysq = _prompt("search_queries.md")
     queries1 = _queries(run.call(sysq, f'Claim: "{claim}"', _QSCHEMA, QUERIES_STEP))
     if not queries1:
         raise Fallback("no queries")
-    cands = _gather(run, queries1)
+    cands, found_by, returned = _gather(run, queries1)
+    queries2 = []
     if len(cands) < MIN_CANDIDATES:          # one more round, once
         sys2 = sysq + "\n\n" + _prompt("search_queries_round2.md")
         user = (f'Claim: "{claim}"\n\nQueries already tried (they returned {len(cands)} usable records):\n'
                 + "\n".join("- " + q for q in queries1))
         queries2 = _queries(run.call(sys2, user, _QSCHEMA, QUERIES_STEP))
-        cands = _gather(run, queries1 + queries2)
+        cands, found_by, returned = _gather(run, queries1 + queries2)
     if not cands:
         raise Fallback("no candidates")
     user = (f'Claim: "{claim}"\n\nCandidates:\n\n' + "\n\n".join(_block(n, r) for n, r in enumerate(cands, 1)))
@@ -311,14 +321,17 @@ def _find(run: _Run, max_studies: int) -> list[dict]:
             keep.append(cands[n - 1])
     if not keep:
         raise Fallback("nothing kept")
-    return keep[:max_studies]
+    keep = keep[:max_studies]
+    top_query = found_by.get(keep[0]["pmid"]) or queries1[0]
+    return keep, top_query, (top_query in queries2 and top_query not in queries1), returned
 
 
 # ---- the one entry point ---------------------------------------------------------------
 
 def search(claim: str, max_studies: int, deadline: float | None = None):
     """
-    The studies Haiku chose for `claim`, best first, or None when this check
+    (studies Haiku chose for `claim`, best first; the query that found the top
+    one; whether that query came from round 2), or None when this check
     must use the engine's own search instead (one line is logged saying why).
     Never raises. `deadline` is the check's own overall limit (time.monotonic()),
     when it has one: the Haiku path never runs past it.
@@ -337,19 +350,29 @@ def search(claim: str, max_studies: int, deadline: float | None = None):
         ctx = contextvars.copy_context()
         future = _pool.submit(ctx.run, _find, run, max_studies)
         try:
-            return future.result(timeout=run.left())
+            keep, query, broadened, returned = future.result(timeout=run.left())
         except cf.TimeoutError:
             raise Fallback("timeout") from None
+        # Only now, with the path a success, does the reader's live log hear of it.
+        told = pubmed.RETURNED.get()
+        if told is not None and returned:
+            told(returned)
+        return keep, query, broadened
     except Fallback as f:
-        log.warning("Haiku search fell back to the current search: %s", f.reason)
+        log.warning("Haiku search fell back to the current search: %s%s", f.reason,
+                    f" ({f.detail})" if f.detail else "")
     except Exception as e:  # noqa: BLE001 - nothing inside this path may fail a check
         log.warning("Haiku search fell back to the current search: error (%s)", type(e).__name__)
     finally:
         if reserved is not None:
-            if future is not None and not future.done():
+            if run is not None and run.sent_and_failed:
+                # A call was sent and failed: it may have been billed, so the
+                # whole reserve for this check stays counted as spent.
+                pass
+            elif future is not None and not future.done():
                 # Still running past its wait: it may yet spend, so the whole
                 # reserve stays counted (this errs toward spending less).
-                log.warning("Haiku search left a call running; its reserve stays counted")
+                pass
             else:
                 _settle(day, reserved, run.spent if run is not None else 0.0)
     return None

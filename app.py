@@ -2066,8 +2066,10 @@ def _run_check_stages(claim: str, client_ip: str, base_url: str):
                 again = db.get_cached_query(claim, verdict.QUERY_PROMPT_VERSION)
                 if again:
                     search_query, surrogate, _ = again
-        yield {"stage": "query", "query": search_query, "claim": claim if typed else None,
-               "typed_reason": reason}
+        # With the optional Haiku search on, the engine's query may not be the
+        # search that runs, so the live log says only "Searching PubMed".
+        yield {"stage": "query", "query": None if haikusearch.enabled() else search_query,
+               "claim": claim if typed else None, "typed_reason": reason}
         chosen = None
         if haikusearch.enabled():
             # Optional, off by default: Haiku writes the searches and picks the
@@ -2075,12 +2077,15 @@ def _run_check_stages(claim: str, client_ip: str, base_url: str):
             chosen = yield from _reporting(haikusearch.search, claim, MAX_STUDIES, verdict.DEADLINE.get())
         if chosen:
             # The engine's own query still names the claim's subject and outcome
-            # for every later step; only the list of studies came from Haiku.
-            studies, query_used, broadened = chosen, search_query, False
+            # for every later engine step (query_used). The reader is told, and
+            # the saved answer records, the search that really found the studies.
+            studies, shown_query, broadened = chosen
+            query_used = search_query
         else:
             studies, query_used, broadened = yield from _reporting(
                 pubmed.search_with_fallback, search_query, max_results=MAX_STUDIES, surrogate=surrogate)
-        yield {"stage": "found", "count": len(studies), "query": query_used, "broadened": broadened}
+            shown_query = query_used
+        yield {"stage": "found", "count": len(studies), "query": shown_query, "broadened": broadened}
         kept = _steady(claim, studies)
         if kept:
             yield from_cache(kept, typed, reason, claim if typed else None)
@@ -2162,13 +2167,13 @@ def _run_check_stages(claim: str, client_ip: str, base_url: str):
     # included, so there the writes come first as before.
     shows_saved = not (studies and display.relied_pmids(result["cited_studies"], studies))
     if shows_saved:
-        _save_and_log(claim, query_used, result, studies)
+        _save_and_log(claim, shown_query, result, studies)
     else:
         # What is saved is what was there before the response was built,
         # as when the writes came first.
         kept = copy.deepcopy((result, studies))
     response = _check_response(
-        claim, query_used, result["verdict"], result["tldr"], result["explanation"],
+        claim, shown_query, result["verdict"], result["tldr"], result["explanation"],
         result["cited_studies"], studies, base_url, broadened=broadened,
         still_open=result.get("still_open", ""), breakdown=result.get("breakdown"), typed=typed,
         typed_reason=reason)
@@ -2178,7 +2183,7 @@ def _run_check_stages(claim: str, client_ip: str, base_url: str):
         yield {"stage": "done", "result": response}
     finally:
         if not shows_saved:
-            _save_and_log(claim, query_used, *kept)
+            _save_and_log(claim, shown_query, *kept)
 
 
 def _without_references(studies):
