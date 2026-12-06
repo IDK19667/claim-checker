@@ -987,8 +987,10 @@ _STOP_DENIED = re.compile(
 
 
 def _stop_denied(claim: str) -> bool:
+    """A "not" right on the stopping word, in a claim that surely says no
+    (negation.surely_denies). Any other wording is read as on main."""
     import negation  # late: negation reads this module
-    return bool(_STOP_DENIED.search(claim or "")) and not negation.is_plain(claim)
+    return bool(_STOP_DENIED.search(claim or "")) and negation.surely_denies(claim)
 
 
 def _stopping_guidance(text: str, claim: str) -> str | None:

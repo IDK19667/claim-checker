@@ -296,8 +296,18 @@ for claim in ("Stop taking statins", "Antibiotics cure colds", "Do antibiotics c
     t(f"guidance_may_rate: plain {claim!r} may still be rated False by guidance alone",
       verdict.guidance_may_rate(claim, "false"))
 for claim in ("You should not stop taking statins", "Never stop your blood pressure medicine",
-              "Antibiotics do not cure colds", "Insulin cannot cure diabetes", "Don't stop taking antibiotics early?"):
+              "Antibiotics do not cure colds", "Insulin cannot cure diabetes", "You shouldn't ever skip a dose of warfarin"):
     t(f"guidance_may_rate: {claim!r} is not rated False by guidance alone", not verdict.guidance_may_rate(claim, "false"))
+# RV2 B4: claims to forgo or cure with a "not", "no" or "n't" anywhere but on the stopping or cure word: as on main
+for claim in ("You don't need to take your blood pressure medicine if you feel fine", "You don't need statins if you eat well",
+              "Stop statins if you have no side effects", "Stop your insulin, you don't need it",
+              "Don't be afraid to stop your antidepressants", "Don't hesitate to quit your blood pressure pills",
+              "You can't go wrong if you stop taking statins", "It is fine to stop antidepressants cold turkey, don't worry",
+              "Doctors won't tell you to stop statins but you should", "You can stop your blood thinner if you have no symptoms",
+              "Antibiotics cure colds, no prescription needed", "Ivermectin cures covid with no side effects",
+              "Don't stop taking antibiotics early?"):
+    t(f"guidance_may_rate: {claim!r} may still be rated False by guidance alone, as on main",
+      verdict.guidance_may_rate(claim, "false"))
 t("guidance_may_rate: the pregnancy and child exception is unchanged",
   verdict.guidance_may_rate("Alcohol is not safe in pregnancy", "true")
   and verdict.guidance_may_rate("No amount of alcohol is safe in pregnancy", "true")

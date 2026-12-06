@@ -1461,8 +1461,11 @@ def guidance_may_rate(claim: str, stamp: str) -> bool:
     one, so the two paths cannot drift. Applies even with nothing cited."""
     # The forgo and cure words are read without their direction ("You
     # should not stop taking statins" reads as a claim to stop), so the
-    # exception holds only for a claim that plainly says what it says.
-    if forgoes_treatment(claim) and stamp == "false" and negation.is_plain(claim):
+    # exception is off only where the "not" sits right on the stopping word
+    # (breakdown._stop_denied) or right on cure or treat (_cure_denied), in
+    # a claim that surely says no. Any other wording is read as on main.
+    kind = forgoes_treatment(claim)
+    if kind and stamp == "false" and not (breakdown._stop_denied(claim) if kind == "forgo" else _cure_denied(claim)):
         return True
     return bool(vulnerable_group(claim)) and not (says_safe(claim) and stamp == "true")
 
@@ -1579,6 +1582,16 @@ def _follow_guidelines(result: dict, studies: list[dict], claim: str, ahead=None
                        view["verdict"], line, tldr)
     return _restamp(result, view["verdict"], line, group_doctor if group else "", claim,
                     keep_still=True)
+
+
+_CURE_DENIED = re.compile(r"(?:\b(?:not|never|cannot|cant|dont|doesnt|wont)|\w+n[\u2019']t)\s+(?:\w+\s+)?"
+                          r"(?:cur(?:e|es|ed|ing)|treat(?:s|ed|ing)?|heal(?:s|ed|ing)?)\b", re.IGNORECASE)
+
+
+def _cure_denied(claim: str) -> bool:
+    """A "not" right on cure, treat or heal, in a claim that surely says no
+    ("Antibiotics do not cure colds")."""
+    return bool(_CURE_DENIED.search(claim or "")) and negation.surely_denies(claim)
 
 
 def _guidance_points(view: dict, claim: str) -> bool:
