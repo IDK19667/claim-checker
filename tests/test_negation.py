@@ -21,6 +21,9 @@ os.environ["TURSO_AUTH_TOKEN"] = ""
 logging.disable(logging.CRITICAL)
 _tmp = tempfile.mkdtemp(prefix="negation-")
 os.environ["DB_PATH"] = os.path.join(_tmp, "t.db")
+os.environ["VERDICT_CACHE_HOURS"] = "0"
+for k in ("RATE_LIMIT_GLOBAL_PER_MINUTE", "RATE_LIMIT_PER_USER", "RATE_LIMIT_GLOBAL_PER_DAY"):
+    os.environ[k] = "100000"
 
 import dotenv  # noqa: E402
 dotenv.load_dotenv = lambda *a, **k: None
@@ -240,8 +243,19 @@ for claim in ("Vaccines fail to cause autism", "Nothing in vaccines causes autis
     t(f"settled still open: {claim!r} never gets it", page(claim, "false")["still_open"] == "Whether rare cases differ.",
       page(claim, "false")["still_open"])
 # a claim against the practice in negative words is still against it, as before
-t("settled still open: 'Vaccines don't work' still gets it", page("Vaccines don't work", "false")["still_open"]
-  == appmod.SETTLED_STILL_OPEN)
+for claim in ("Vaccines don't work", "Sunscreen doesn't prevent skin cancer", "You don't need sunscreen",
+              "Vaccines are useless"):
+    t(f"settled still open: {claim!r} still gets it", page(claim, "false")["still_open"] == appmod.SETTLED_STILL_OPEN)
+# a claim for the practice, in negative words the practice reader takes as against it
+t("settled still open: 'Raw milk is not healthier than pasteurized milk' never gets it",
+  page("Raw milk is not healthier than pasteurized milk", "false")["still_open"] == "Whether rare cases differ.")
+t("settled still open: 'Raw milk is healthier than pasteurized milk' still gets it",
+  page("Raw milk is healthier than pasteurized milk", "false")["still_open"] == appmod.SETTLED_STILL_OPEN)
+for claim, want in (("Vaccines don't work", "vaccines work"), ("It's a myth that saunas detox you", "saunas detox you"),
+                    ("Raw milk is not healthier than pasteurized milk", "raw milk is healthier than pasteurized milk"),
+                    ("Saunas detox you", None), ("Nothing cures a cold faster than rest", None),
+                    ("Is it true that vaccines don't work?", None)):
+    t(f"plain_form: {claim!r} gives {want!r}", negation.plain_form(claim) == want, negation.plain_form(claim))
 
 # ---- the guidance rule (verdict.guidance_may_rate, verdict._follow_guidelines) ---
 import verdict  # noqa: E402

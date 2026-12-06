@@ -99,6 +99,13 @@ def _cues(text: str) -> tuple[int, bool]:
     """(denials, unclear) in the normalised claim `text`. Each denial is one
     span of the claim; spans that overlap ("no evidence that", "no better
     than") count once."""
+    kept, unclear = _spans(text)
+    return len(kept), unclear
+
+
+def _spans(text: str) -> tuple[list[tuple[int, int]], bool]:
+    """The denial spans in the normalised claim `text`, and whether it is
+    unclear (_cues)."""
     unclear = bool((_NO_SUBJECT.search(text) and not _FRAME.match(text)) or _HALF.search(text))
     body = _NOT_ONLY.sub(lambda m: " " * len(m.group(0)), _LIMIT.sub(lambda m: " " * len(m.group(0)), text))
     if _NOT_GERUND.search(body):
@@ -127,7 +134,7 @@ def _cues(text: str) -> tuple[int, bool]:
             kept[-1] = (kept[-1][0], max(b, kept[-1][1]))
         else:
             kept.append((a, b))
-    return len(kept), unclear
+    return kept, unclear
 
 
 def claim_direction(claim) -> str:
@@ -136,7 +143,7 @@ def claim_direction(claim) -> str:
     if not text:
         return UNCLEAR
     question = text.rstrip().endswith("?")
-    text = _ASK_TRAIL.sub("", _ASK_LEAD.sub("", text)).strip().rstrip("?.! ")
+    text = _asked(text)
     if not text:
         return UNCLEAR
     denials, unclear = _cues(text)
@@ -147,6 +154,28 @@ def claim_direction(claim) -> str:
     if denials == 1 and not question:
         return NEGATED
     return UNCLEAR
+
+
+def _asked(claim) -> str:
+    """The normalised claim with the frames that only ask taken off."""
+    text = _normal(claim)
+    return _ASK_TRAIL.sub("", _ASK_LEAD.sub("", text)).strip().rstrip("?.! ")
+
+
+def plain_form(claim) -> str | None:
+    """For a claim that says no, the claim with its one denial taken out, in
+    lower case ("Vaccines don't work" gives "vaccines work"; "It's a myth
+    that saunas detox you" gives "saunas detox you"). Not always good
+    English: it is for word readers that ask what the plain claim would be,
+    never for a reader to see. None for any other claim."""
+    if claim_direction(claim) != NEGATED:
+        return None
+    text = _asked(claim)
+    spans, _unclear = _spans(text)
+    if len(spans) != 1:
+        return None
+    a, b = spans[0]
+    return re.sub(r"\s+", " ", text[:a] + " " + text[b:]).strip()
 
 
 def is_plain(claim) -> bool:

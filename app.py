@@ -1560,6 +1560,23 @@ SETTLED_STILL_OPEN = ("No large, well run study supports this; one that did woul
                       "to change this answer.")
 
 
+def _settled_fits(claim) -> bool:
+    """Whether the settled still open line may stand on this claim's
+    wording, given that the practice reader calls it against the practice.
+    A plain claim, yes. A claim code cannot read the direction of ("Nothing
+    in vaccines causes autism"), no. A claim that says no, only when the
+    same claim said plainly is not against the practice: "Vaccines don't
+    work" (said plainly, "vaccines work", is not against) keeps the line;
+    "Raw milk is not healthier than pasteurized milk" (said plainly, it is
+    against) does not, because the reader saw the practice words and not
+    the "not"."""
+    direction = negation.claim_direction(claim)
+    if direction == negation.PLAIN:
+        return True
+    plain = negation.plain_form(claim) if direction == negation.NEGATED else None
+    return bool(plain) and not (evidence.protective_practice(plain) or {}).get("against")
+
+
 def _locked_result(entry, base_url, typed=None, typed_reason=None):
     """
     The saved, checked answer for a claim on the checked library (library.py),
@@ -1786,10 +1803,10 @@ def _check_response(claim, search_query, verdict_value, tldr, explanation, cited
         tldr, still_open = fixed["tldr"], fixed["still_open"]
     # Never on a claim that itself denies the harm (evidence.denies_harm):
     # "Vaccines do not cause autism" is a true statement, whatever verdict.
-    # Nor on a claim code cannot read the direction of ("Nothing in vaccines
-    # causes autism"): there the engine's own still open stands.
+    # Nor where code cannot be sure the claim is against the practice
+    # (_settled_fits): there the engine's own still open stands.
     if verdict_value == "false" and (evidence.protective_practice(claim) or {}).get("against") \
-            and not evidence.denies_harm(claim) and negation.claim_direction(claim) != negation.UNCLEAR:
+            and not evidence.denies_harm(claim) and _settled_fits(claim):
         still_open = SETTLED_STILL_OPEN
     safety = safety_lines.safety(claim)
     # The most serious line also ends the short answer, after every rule
