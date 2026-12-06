@@ -1346,10 +1346,22 @@ def natural(text: str) -> str:
 # "a" before a vowel sound, "an" before a consonant one. Swapping a word
 # changes the sound after the article, so the article has to follow it.
 # "u" is left alone in both directions: "a unique dose" and "an unusual
-# one" are both right, and no rule above produces either.
+# one" are both right, and no rule above produces either. A capital "A"
+# after a word is a name, not an article ("vitamin A is", "hepatitis A
+# infection"): only a capital at the head of a sentence or after an opening
+# bracket or quote is read as the article.
+_SENTENCE_HEAD = re.compile(r"(?:^|[.!?:;]\s+|[(\[\"\u201c']\s*)$")
+
+
+def _an(m: re.Match) -> str:
+    if m.group(1) == "A" and not _SENTENCE_HEAD.search(m.string[:m.start()]):
+        return m.group(0)
+    return m.group(1) + "n "
+
+
 def _fix_articles(text: str) -> str:
     text = re.sub(r"\b([Aa])n (?=[bcdfgjklmnpqrstvwxyz])", r"\1 ", text)
-    return re.sub(r"\b([Aa]) (?=[aeio])", r"\1n ", text)
+    return re.sub(r"\b([Aa]) (?=[aeio])", _an, text)
 
 
 def _recase(original: str, replacement: str) -> str:

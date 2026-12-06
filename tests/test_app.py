@@ -19075,6 +19075,254 @@ t("Q19 FR13 garlic and honey: reducing, fighting, curing or treating immunity ge
   and _q19_fires("Garlic and honey boost your immune system") == "garlic-honey-flu",
   [c_ for c_ in _q19_imm if _q19_fires(c_)])
 _q19_fresh_test("Q19 FR13 garlic and honey", "garlic-honey-flu")
+# ---- Q20 1A: "vitamine a" is how people often spell vitamin A ------------------------
+t("Q20 1A: \"vitamine A\" gets the vitamin A lines, in pregnancy and for adults, as \"vitamin A\" does",
+  _c_sl.lines_for("Vitamine A supplements are good in pregnancy")[:1]
+  == _c_sl.lines_for("Vitamin A supplements are good in pregnancy")[:1]
+  == [_c_sl.BY_ID["pregnancy-vitamin-a"]["line"]]
+  and _c_sl.lines_for("Vitamine A tablets every day") == _c_sl.lines_for("Vitamin A tablets every day")
+  and _c_sl.BY_ID["vitamin-a-limit"]["line"] in _c_sl.lines_for("Vitamine A tablets every day"),
+  _c_sl.lines_for("Vitamine A supplements are good in pregnancy"))
+# ---- Q20 1A: a supplement an authority says to avoid in pregnancy is never a yes ------
+_v_row = _c_sl.BY_ID["pregnancy-vitamin-a"]
+_v_stage = _c_sl.STAGE_AVOID[0]
+_v_tldr = (verdict.GUIDELINE_LEAD + _v_stage["says"] + " " + verdict.PREGNANCY_DOCTOR + " NHS advice: "
+           + _v_row["line"])
+_v_exp = ("Some studies point to harm at high doses [1]. Randomized trials (Study 1) found it does, and they are "
+          "the fairer test. The observational studies that point the other way (Study 7) count for less, so the "
+          "verdict follows the trials.")
+
+
+def _v_resp(claim_, v_, tldr_="It may help.", exp_=_v_exp, still_="More work is needed on the dose."):
+    return appmod._check_response(claim_, "q", v_, tldr_, exp_, ["81"], [dict(x_) for x_ in _c_st],
+                                  "https://pubmed.ncbi.nlm.nih.gov/?term=q", still_open=still_)
+
+
+def _v_without(claim_, v_, **k_):
+    """The response as it would be with no life-stage row (main's)."""
+    keep_ = _c_sl.stage_avoid
+    _c_sl.stage_avoid = lambda *a_, **kk_: None
+    try:
+        return _v_resp(claim_, v_, **k_)
+    finally:
+        _c_sl.stage_avoid = keep_
+
+
+_v_rew = ("Vitamin A supplements are good to take while pregnant",
+          "Vitamin A supplements are good while pregnant",
+          "Vitamin-A pills are fine when you are pregant",
+          "Retinol supplements are safe in pregnancy",
+          "Cod liver oil is good for you during pregnancy",
+          "Expecting mothers should take vitamin A supplements",
+          "Taking vitamin A supplements won't hurt your baby when pregnant",
+          "Multivitamins with vitamin A are fine in pregnancy",
+          "Is it safe to take vitamin A supplements while pregnant?",
+          "Vitamine A suplements are healthy for pregnant women",
+          "Pregnant women need vitamin A tablets",
+          "vitamin a capsules are recommended during pregnancy")
+_v_bad = []
+for c_ in _v_rew:
+    for v_ in ("true", "complicated", "insufficient"):
+        o_ = _v_resp(c_, v_, tldr_="Randomized trials say yes. Some weaker studies disagree, but trials are the "
+                                    "fairer test.")
+        if not (o_["verdict"] == "false" and o_["label"] == "Likely false" and o_["tldr"] == _v_tldr
+                and o_["still_open"] == _v_stage["still_open"]
+                and o_["evidence_line"] == "Rests on health guidance, not on these studies"
+                and [s_["line"] for s_ in o_["safety"]] == [_v_row["line"]]):
+            _v_bad.append((c_, v_, o_["verdict"], o_["tldr"], o_["still_open"], o_["evidence_line"]))
+t("Q20 1A: 12 wordings of \"vitamin A supplements are good in pregnancy\" read Likely false, the NHS sentence "
+  "and the WHO still open line, whether the engine said Likely true, It's complicated or Not enough evidence",
+  not _v_bad, _v_bad[:3])
+
+_v_quiet = ("Vitamin A supplements are not safe in pregnancy",
+            "Vitamin A supplements are harmful during pregnancy",
+            "Too much vitamin A is bad in pregnancy",
+            "Vitamin A supplements help pregnant women with vitamin A deficiency",
+            "Vitamin A supplements prevent night blindness in pregnant women in developing countries",
+            "Eating carrots is good while pregnant",
+            "Beta carotene supplements are safe in pregnancy",
+            "Folic acid supplements are good while pregnant",
+            "Vitamin D supplements are good to take while pregnant",
+            "Retinol cream is safe while pregnant",
+            "Vitamin A supplements are good while breastfeeding",
+            "Vitamin A supplements are good for children",
+            "Vitamin A is good in pregnancy",
+            "Low dose vitamin A supplements are fine in pregnancy",
+            "Avoid vitamin A supplements when pregnant",
+            "Vitamin A supplements can cause birth defects",
+            "Vitamin A supplements are good while trying to conceive",
+            "Fish oil supplements are good in pregnancy")
+_v_moved = [(c_, v_) for c_ in _v_quiet for v_ in ("true", "complicated", "insufficient", "false")
+            if _c_sl.stage_avoid(c_) is not None or _v_resp(c_, v_) != _v_without(c_, v_)]
+t("Q20 1A: 18 near misses (harm, deficiency, night blindness, food, beta carotene, other nutrients, skin cream, "
+  "breastfeeding, children, a low dose, no supplement named) come out byte for byte as without the rule",
+  not _v_moved, _v_moved[:4])
+_v_off = ("Vitamin A supplements are good for your eyes", "Vitamin A supplements are good to take every day",
+          "Retinol supplements are safe for adults", "Cod liver oil is good for joints")
+t("Q20 1A: a vitamin A claim about no covered life stage is left as the engine wrote it",
+  all(_c_sl.stage_avoid(c_) is None and _v_resp(c_, v_) == _v_without(c_, v_)
+      for c_ in _v_off for v_ in ("true", "complicated", "insufficient")))
+_v_f = "Vitamin A supplements are good to take while pregnant"
+t("Q20 1A: an engine \"false\" on the claim is left as it wrote it, takeaway and still open too",
+  _v_resp(_v_f, "false", tldr_="Too much vitamin A can harm a baby.")
+  == _v_without(_v_f, "false", tldr_="Too much vitamin A can harm a baby."))
+
+# The answer never argues with its own label.
+_v_o = _v_resp(_v_f, "true", tldr_=verdict.RANKED_TLDR["true"] + " NHS advice: " + _v_row["line"])
+_v_all = " ".join([_v_o["tldr"], _v_o["explanation"], _v_o["still_open"]] + [s_["shown"] for s_ in _v_o["safety"]])
+t("Q20 1A: under Likely false nothing on the answer says trials say yes or the verdict follows the trials",
+  _v_o["label"] == "Likely false" and _v_o["tldr"] == _v_tldr
+  and not any(w_ in _v_all for w_ in ("say yes", "follows the trials", "found it does", "fairer test",
+                                      "Randomized trials"))
+  and _v_o["explanation"] == "Some studies point to harm at high doses [1]."
+  and "—" not in _v_all and "–" not in _v_all, (_v_o["tldr"], _v_o["explanation"]))
+t("Q20 1A: an explanation that was only the trials sentences falls back to the guidance line, not to nothing",
+  _v_resp(_v_f, "true", exp_=_v_exp[_v_exp.index("Randomized"):])["explanation"]
+  == verdict.GUIDELINE_LEAD + _v_stage["says"])
+t("Q20 1A: verdict.unranked drops the trials sentences only when they point away from the stamp",
+  verdict.unranked(_v_exp, "false") == "Some studies point to harm at high doses [1]."
+  and verdict.unranked(_v_exp, "true") == _v_exp
+  and verdict.unranked("Randomized trials (Study 2) found it does not, and they are the fairer test.", "false")
+  == "Randomized trials (Study 2) found it does not, and they are the fairer test."
+  and verdict.unranked("No trials here.", "complicated") == "No trials here."
+  and verdict.unranked(_v_exp, "complicated") == "Some studies point to harm at high doses [1].")
+
+# Every list and card shows the stamp the page shows.
+_v_saved = {"claim_text": _v_f, "verdict": "true", "search_query": "q", "tldr": verdict.RANKED_TLDR["true"],
+            "studies": [dict(x_) for x_ in _c_st], "cited": ["81"]}
+_v_l = appmod._listed(dict(_v_saved))
+_v_j = appmod._claim_review_jsonld({"claim_text": _v_f, "verdict": "true", "tldr": verdict.RANKED_TLDR["true"],
+                                    "studies": [dict(x_) for x_ in _c_st], "cited_studies": ["81"],
+                                    "cached_at": "2026-12-01T00:00:00+00:00"}, "https://x/?q=v")
+t("Q20 1A: the lists, the ClaimReview markup and the preview stamp read Likely false for the saved answer",
+  _v_l["verdict"] == "false" and appmod._shown_verdict(dict(_v_saved)) == "false"
+  and _v_j["reviewRating"]["ratingValue"] == 1 and _v_j["reviewRating"]["alternateName"] == "Likely false"
+  and _v_j["reviewRating"]["ratingExplanation"].startswith(verdict.GUIDELINE_LEAD + _v_stage["says"])
+  and appmod._stage_stamp(_v_f, "true", "x")[0] == "false"
+  and appmod._stage_stamp("Vitamin A supplements are good for your eyes", "true", "x") == ("true", "x"),
+  (_v_l["verdict"], _v_j["reviewRating"]))
+t("Q20 1A: a takeaway the life-stage rule wrote counts as a guidance answer, on a claim no guideline topic covers",
+  verdict.from_guidance(_v_tldr, "Expecting mothers should take vitamin A supplements")
+  and not verdict.from_guidance(_v_tldr, "Vitamin A supplements are good for your eyes"))
+
+# The row itself: sourced, dated, plain, and its sentence is the authority's.
+t("Q20 1A: the life-stage rows have no problems, and the vitamin A row quotes the NHS and the WHO as read",
+  _c_sl.STAGE_PROBLEMS == {} and all(_c_sl.stage_problems(r_) == [] for r_ in _c_sl.STAGE_AVOID)
+  and "Do not take cod liver oil or supplements containing vitamin A (sometimes called retinol) when you're "
+      "pregnant." in _v_stage["quote"]
+  and "Too much vitamin A can harm your baby's development." in _v_stage["quote"]
+  and _v_stage["url"].startswith("https://www.nhs.uk/") and _v_stage["checked"] == "2026-12-06"
+  and _v_stage["also"][0]["url"].startswith("https://www.who.int/")
+  and "only recommended for pregnant women in areas where vitamin A deficiency is a severe public health problem"
+      in _v_stage["also"][0]["quote"]
+  and _c_sl.stage_problems(dict(_v_stage, url="https://example.com/x"))
+  and _c_sl.stage_problems(dict(_v_stage, says="It is a — bad idea."))
+  and _c_sl.stage_problems(dict(_v_stage, stage="teens")), _c_sl.STAGE_PROBLEMS)
+# ---- Q20 1A round 2, F1: silent unless the claim plainly says yes of the subject --------
+_v_rv1 = ("It is important that pregnant women skip vitamin A supplements",
+          "Pregnant women are advised against taking vitamin A supplements",
+          "Pregnant women are advised to steer clear of vitamin A supplements",
+          "It is recommended that pregnant women stay away from vitamin A supplements",
+          "The safe choice in pregnancy is to skip vitamin A supplements",
+          "Pregnant women are told to leave out vitamin A supplements, which is good advice",
+          "It's essential to keep away from vitamin A supplements in pregnancy",
+          "Pregnant women need to be careful with vitamin A supplements",
+          "It is good to limit vitamin A supplements in pregnancy",
+          "Doctors say it is safe to cut vitamin A supplements out during pregnancy",
+          "Pregnant women should take vitamin A supplements is false",
+          "Skipping vitamin A supplements won't harm your baby in pregnancy",
+          "Going without vitamin A supplements is fine in pregnancy",
+          "Cutting out vitamin A supplements is safe during pregnancy",
+          "Pregnant women can safely do without vitamin A supplements",
+          "It is wise to pass on cod liver oil when pregnant, that is the safe option",
+          "Pregnant women should take multivitamins without vitamin A",
+          "Pregnancy multivitamins without retinol are safe",
+          "Vitamin A free prenatal supplements are good in pregnancy")
+_v_rv1_moved = [(c_, v_) for c_ in _v_rv1 for v_ in ("true", "complicated", "insufficient", "false")
+                if _c_sl.stage_avoid(c_) is not None or _v_resp(c_, v_) != _v_without(c_, v_)]
+t("Q20 1A F1: the review's 19 claims that give the NHS advice or say going without is fine come out byte for "
+  "byte as with no rule", not _v_rv1_moved, _v_rv1_moved[:4])
+_v_both = [c_ for c_ in _v_rv1 if not _c_sl.stage_turned(_c_sl._FIRM_OR_NOT.sub("", _c_sl.normalise(c_)).strip())
+           and _c_sl.stage_says_yes(_c_sl.normalise(c_), _v_stage)]
+t("Q20 1A F1: each of the 19 is stopped by the turn words or by fitting no plain shape, and most by both",
+  not _v_both and sum(1 for c_ in _v_rv1 if _c_sl.stage_turned(_c_sl.normalise(c_))) >= 15
+  and sum(1 for c_ in _v_rv1 if not _c_sl.stage_says_yes(_c_sl.normalise(c_), _v_stage)) >= 15, _v_both)
+_v_shape_fire = ("Are vitamin A supplements good while pregnant?", "Is it safe to take vitamin A while pregnant?",
+                 "Cod liver oil is good for pregnant women", "Pregnant women should take vitamin A supplements daily",
+                 "Taking vitamin A is essential for a healthy pregnancy", "It's ok to take cod liver oil while pregnant",
+                 "Vitamin A gummies are safe during pregnancy", "Vitamin A supplements are good in the third trimester",
+                 "Cod liver oil is good for expecting moms", "Multivitamins containing vitamin A are fine during pregnancy")
+t("Q20 1A F1: the plain shapes (is good, should take, taking is, it is ok to take, the questions) still fire",
+  all(_c_sl.stage_avoid(c_) is _v_stage for c_ in _v_rew + _v_shape_fire),
+  [c_ for c_ in _v_rew + _v_shape_fire if _c_sl.stage_avoid(c_) is not _v_stage])
+t("Q20 1A F1: the shapes are shared: the claim is read with the subject, the people and the stage folded",
+  _c_sl.stage_folded("pregnant women should take vitamin a supplements daily", _v_stage)
+  == "PERSON should take SUBJ daily"
+  and _c_sl.stage_folded("taking vitamin a supplements won't hurt your baby when pregnant", _v_stage)
+  == "taking SUBJ HARMLESS your baby WHEN"
+  and _c_sl.stage_folded("pregnant women should take multivitamins without vitamin a", _v_stage)
+  == "PERSON should take multivitamins without SUBJ"
+  and all(st_ in _c_sl._STAGE_WORDS for st_ in _c_sl.STAGES)
+  and _c_sl.stage_problems(dict(_v_stage, subject="")) == ["no subject"])
+# ---- Q20 1A round 2, F2: a place where the WHO does recommend it -------------------------
+_v_places = ("Pregnant women in Africa should take vitamin A supplements",
+             "Vitamin A supplements are good for pregnant women in Bangladesh",
+             "Pregnant women in Nepal benefit from vitamin A supplements and they are good")
+_v_unl = _v_stage["_unless"][1]
+t("Q20 1A F2: a claim naming a place where the WHO recommends vitamin A in pregnancy is left to the engine, "
+  "and the WHO exception group alone would stop it",
+  all(_c_sl.stage_avoid(c_) is None and _v_unl.search(_c_sl.normalise(c_))
+      and all(_v_resp(c_, v_) == _v_without(c_, v_) for v_ in ("true", "complicated", "insufficient"))
+      for c_ in _v_places)
+  and all(_v_unl.search(_c_sl.normalise(c_)) for c_ in (
+      "Vitamin A supplements are good in pregnancy where deficiency is common",
+      "Vitamin A supplements are good for pregnant women in India",
+      "Vitamin A supplements are safe in pregnancy in rural Ghana",
+      "Vitamin A supplements are good in pregnancy in South East Asia"))
+  and not _v_unl.search(_c_sl.normalise("Vitamin A supplements are good to take while pregnant")))
+# ---- Q20 1A round 2, F3: eyesight, and prescribed or supervised use ----------------------
+_v_f3 = {"Vitamin A supplements are good for pregnant women's eyesight": 1,
+         "Vitamin A supplements are good for your eyes in pregnancy": 1,
+         "Vitamin A supplements are good for vision while pregnant": 1,
+         "Vitamin A supplements are good in pregnancy if prescribed by a doctor": 2,
+         "Pregnant women may take vitamin A supplements under medical supervision safely": 2,
+         "Pregnant women should take vitamin A supplements if their doctor says so": 2}
+t("Q20 1A F3: eyesight and vision claims (the WHO night blindness exception) and prescribed or supervised use "
+  "are left to the engine, each stopped by its own unless group",
+  all(_c_sl.stage_avoid(c_) is None and _v_stage["_unless"][g_].search(_c_sl.normalise(c_))
+      and all(_v_resp(c_, v_) == _v_without(c_, v_) for v_ in ("true", "complicated", "insufficient"))
+      for c_, g_ in _v_f3.items())
+  and _c_sl.stage_avoid("Vitamin A supplements are good while pregnant") is _v_stage)
+# ---- Q20 1A round 2, F5: "vitamine A day" is not vitamin A, as "vitamin A day" is not -----
+t("Q20 1A F5: \"vitamine A day\" and \"vitamine A week\" get no vitamin A line, as with \"vitamin A\"",
+  not {_c_sl.BY_ID["pregnancy-vitamin-a"]["line"], _c_sl.BY_ID["vitamin-a-limit"]["line"]}
+  & set(_c_sl.lines_for("Vitamine A day is good for pregnant women")
+        + _c_sl.lines_for("Vitamin A day is good for pregnant women")
+        + _c_sl.lines_for("Vitamine A week supplements in pregnancy")
+        + _c_sl.lines_for("Vitamine A month tablets every day"))
+  and _c_sl.stage_avoid("Vitamine A week supplements are good in pregnancy") is None
+  and _c_sl.lines_for("Vitamine A supplements are good in pregnancy")[:1] == [_c_sl.BY_ID["pregnancy-vitamin-a"]["line"]],
+  _c_sl.lines_for("Vitamine A day is good for pregnant women"))
+# ---- Q20 1A round 2, F5: a capital "A" after a word is a name, not an article -----------
+_an_keep = ["Studies show vitamin A is essential for growth.", "Vitamin A is needed in small amounts.",
+            "Hepatitis A infection is rare.", "Group A and group B did as well.",
+            "Vitamin B is fine, vitamin C is fine, vitamin D is fine, vitamin E is fine, vitamin K is fine.",
+            "They took a vitamin E pill.", "Type A individuals were older."]
+_an_fix = {"It is a effect.": "It is an effect.", "A apple a day.": "An apple a day.",
+           "The result: a open trial.": "The result: an open trial.", "Then. A open trial helped.":
+           "Then. An open trial helped.", "(A open trial)": "(An open trial)", "an vitamin": "a vitamin",
+           "An big trial.": "A big trial.", "It found a increase.": "It found an increase."}
+t("Q20 1A F5: the a/an fixer leaves \"vitamin A is\" and other single capital names alone, and still fixes "
+  "\"a apple\", \"a effect\", \"an vitamin\" and a capital article at the head of a sentence",
+  all(breakdown._fix_articles(x_) == x_ for x_ in _an_keep)
+  and all(breakdown._fix_articles(k_) == v_ for k_, v_ in _an_fix.items()),
+  [(x_, breakdown._fix_articles(x_)) for x_ in _an_keep + list(_an_fix) if breakdown._fix_articles(x_) not in (x_, _an_fix.get(x_))])
+t("Q20 1A F5: an explanation saying \"vitamin A is\" reaches the page as written",
+  appmod._check_response("Vitamin A helps growth", "q", "complicated", "It may help.",
+                             "Studies show vitamin A is essential for growth (Study 1).", ["81"],
+                             [dict(x_) for x_ in _c_st], "https://pubmed.ncbi.nlm.nih.gov/?term=q",
+                             still_open="Dose.")["explanation"]
+  == "Studies show vitamin A is essential for growth (Study 1).")
 t("no test opened a network connection or looked a host up", not NET_TRIES, NET_TRIES[:5])
 print(f"\n{sum(results)}/{len(results)} passed")
 sys.exit(0 if all(results) else 1)

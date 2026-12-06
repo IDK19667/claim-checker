@@ -177,7 +177,7 @@ ASTHMA = _w(r"asthma\w*")
 ANTIBIOTIC = _w(r"antibiotics?", r"amoxicillin", r"penicillin", r"antibiotic course")
 IRON = _w(r"iron (?:tablets?|supplements?|supplementation|pills?|drops?|capsules?|syrups?)", r"ferrous \w+",
           r"tak(?:e|es|ing) iron(?! rich)(?! levels?)", r"oral iron")
-VITAMIN_A = _w(r"vitamin a(?! (?:day|week|month|night|morning|year))", r"retinol", r"cod liver oil",
+VITAMIN_A = _w(r"vitamin a(?! (?:day|week|month|night|morning|year))", r"vitamine a(?! (?:day|week|month|night|morning|year))", r"retinol", r"cod liver oil",
                r"fish liver oil", r"beta.carotene")
 VITAMIN_D = _w(r"vitamin d\d?", r"vit d", r"cholecalciferol", r"colecalciferol", r"vitamin d3")
 # Words that make a vitamin D claim one about taking it, not about lacking it.
@@ -1546,6 +1546,278 @@ def _condition_answer(claim: str, verdict: str, tldr: str, still_open: str = "")
 
 def lines_for(claim: str) -> list[str]:
     return [e["line"] for e in match(claim)]
+
+
+# ---- Avoided in a life stage (q20 1A) -------------------------------------------
+# When a health authority says something should be avoided in a life stage
+# (pregnancy, breastfeeding, babies and children, older adults) and the claim
+# says it is good, safe or recommended there, the answer must not read as a
+# yes. A row below names the life stage, the words for what is avoided, and
+# the authority sentence it rests on, word for word, with the date it was
+# read. app._check_response turns a "Likely true", "It's complicated" or "Not
+# enough evidence" on such a claim into "Likely false" the way the guidance
+# rule does when plain guidance rejects a claim (verdict._restamp): the
+# takeaway becomes the row's sentence after "Major health guidelines say:",
+# with the doctor line for the life stage, and the row's still open line.
+# A "Likely false" is left exactly as the engine wrote it. Nothing saved is
+# edited: it is read on the way out, for a fresh answer and a saved one alike.
+#
+# A row sets a label, so it fires only when it is sure, on the plain claim:
+#   1. every `when` group matches (the life stage, the thing avoided and the
+#      form it is taken in) and no `unless` group does;
+#   2. the claim says yes OF THE SUBJECT in one of a few plain shapes
+#      (_STAGE_SHAPES): "<subject> is/are <yes word> ...", "<stage person>
+#      should/can/need to take <subject>", "taking <subject> is <yes word>",
+#      "<subject> helps ...", and the questions of these. The claim is read
+#      with the row's subject, the stage's people and the stage's "while
+#      pregnant" words each folded to one token, and the whole of what is left
+#      must be one shape, so any other word ("in Africa", "if prescribed",
+#      "without vitamin A", "is false") leaves it to the engine;
+#   3. no word anywhere turns it round or speaks of avoiding (STAGE_NOT: a
+#      negation, a harm word, too much, skip, without, against, limit ...).
+# So "Vitamin A supplements are not safe in pregnancy", "Pregnant women should
+# take multivitamins without vitamin A" and "Vitamin A deficiency in pregnancy
+# is harmful" get the engine's answer, as on main. One more condition joins
+# in stage_avoid (_stage_gates). New rows need no new code: the load check
+# (stage_problems) keeps a row with a missing source, an unknown life stage or
+# a dash out of use.
+STAGES = ("pregnancy", "breastfeeding", "child", "older adults")
+# Harm said not to happen is a yes ("won't hurt", "no risk"); read first and
+# folded to one token, so the turn test below does not see its "no" or "n't".
+_STAGE_SAFE_PHRASE = _w(r"(?:won't|will not|wont|doesn't|does not|don't|do not|can't|cannot|shouldn't|"
+                        r"should not) (?:\w+ ){0,2}?(?:hurt|harm)\w*", r"no (?:harm|risk|danger)\w*",
+                        r"harmless", r"risk free")
+STAGE_NOT = _w(r"not", r"no", r"never", r"\w+n't", r"cannot", r"nor", r"neither", r"myths?", r"avoid\w*",
+               r"unsafe", r"dangerous", r"harm\w*", r"hurt\w*", r"risk\w*", r"toxic\w*", r"poison\w*", r"bad",
+               r"defects?", r"malformation\w*", r"miscarr\w*", r"too much", r"excess\w*", r"overdos\w*",
+               r"high doses?", r"megados\w*", r"stop\w*", r"quit\w*",
+               # Avoiding it, going without it, or saying the claim is wrong.
+               r"without", r"free", r"skip\w*", r"against", r"away", r"clear of", r"steer clear", r"cut\w*",
+               r"limit\w*", r"careful\w*", r"caution\w*", r"leave out", r"left out", r"leaving out",
+               r"give up", r"giving up", r"pass on", r"do without", r"go without", r"going without",
+               r"ditch\w*", r"false", r"untrue", r"wrong", r"replac\w*", r"switch\w*")
+# The yes words a shape may use of the subject.
+_SHAPE_YES = (r"(?:good|great|fine|ok|okay|alright|all right|safe|healthy|beneficial|helpful|recommended|"
+              r"advised|advisable|important|essential|necessary|needed|vital|a must|a good idea|"
+              r"worth (?:it|taking)|harmless|risk free|good for you)")
+_SHAPE_MORE = r"(?:(?:very|really|perfectly|completely|totally|generally|always|actually|quite|so) )?"
+# The people of a life stage, and its "while pregnant" words, as the shapes
+# fold them. Each stage a row uses must be here (stage_problems).
+_STAGE_WORDS = {
+    "pregnancy": {
+        "person": _w(r"(?:pregnant|expecting|expectant) (?:women|woman|people|persons?|mothers?|moms?|mums?|"
+                     r"ladies|parents?)", r"(?:moms?|mums?|mothers?) to be"),
+        "when": _w(r"(?:while|whilst|when|if|during|in|throughout) (?:(?:you|she|i|they|we|being) )?"
+                   r"(?:(?:are|is|am|'re|'s|'m|re) )?(?:pregnan\w*|pregant\w*|pregnent\w*|pregnat\w*|expecting)",
+                   r"(?:while|whilst|when|if) (?:you're|she's|i'm|they're|we're) (?:pregnan\w*|pregant\w*|"
+                   r"pregnent\w*|pregnat\w*|expecting)",
+                   r"(?:during|in|throughout) (?:the |your |her )?(?:(?:first|second|third|last) )?trimesters?",
+                   r"for (?:a )?(?:healthy )?pregnancy")},
+    "breastfeeding": {
+        "person": _w(r"(?:breastfeeding|breast feeding|nursing|lactating) (?:women|woman|people|mothers?|moms?|"
+                     r"mums?|parents?)"),
+        "when": _w(r"(?:while|whilst|when|if|during) (?:(?:you|she|i|they|we) )?(?:(?:are|is|am) )?"
+                   r"(?:breast ?feeding|nursing|lactating)")},
+    "child": {
+        "person": _w(r"(?:children|child|kids?|toddlers?|babies|baby|infants?|newborns?)"),
+        "when": _w(r"(?:in|for) (?:young )?(?:children|kids|toddlers|babies|infants)")},
+    "older adults": {
+        "person": _w(r"(?:older|elderly) (?:people|adults|persons|men|women)", r"the elderly", r"seniors"),
+        "when": _w(r"(?:in|for) (?:old age|later life|the elderly|older (?:people|adults))")},
+}
+_SHAPE_WHO = r"(?:PERSON|you|women|mothers|mums|moms)"
+_SHAPE_FOR = (r"(?: (?:for|to) (?:you|PERSON|your baby|the baby|babies|baby|the fetus|your body|women|mothers|"
+              r"mums|moms))?")
+_SHAPE_MODAL = r"(?:should|can|could|may|must|need to|needs to|ought to|have to|has to)"
+_SHAPE_TAKE = r"(?:(?:safely|still|always) )?(?:take|use|have)"
+_SHAPE_OFTEN = r"(?: (?:daily|every day|each day|regularly))?"
+_W = r"(?:WHEN )?"
+_STAGE_SHAPES = [re.compile(x) for x in (
+    # "<subject> is/are <yes> ...", and "Are <subject> <yes> ...?"
+    rf"{_W}SUBJ (?:is|are) {_SHAPE_MORE}{_SHAPE_YES}(?: to (?:take|use))?{_SHAPE_FOR}(?: WHEN)?",
+    rf"(?:is|are) SUBJ {_SHAPE_MORE}{_SHAPE_YES}(?: to (?:take|use))?{_SHAPE_FOR}(?: WHEN)?",
+    # "<stage person> should/can/need to take <subject>", and the question.
+    rf"{_W}{_SHAPE_WHO} {_SHAPE_MODAL} {_SHAPE_TAKE} SUBJ{_SHAPE_OFTEN}(?: WHEN)?",
+    rf"(?:should|can|could|may|must) {_SHAPE_WHO} {_SHAPE_TAKE} SUBJ{_SHAPE_OFTEN}(?: WHEN)?",
+    rf"{_W}{_SHAPE_WHO} (?:need|needs) SUBJ(?: WHEN)?",
+    rf"{_W}{_SHAPE_WHO} (?:are|is) (?:advised|recommended|encouraged|told) to take SUBJ(?: WHEN)?",
+    # "taking <subject> is <yes>", "it is <yes> to take <subject>", and the questions.
+    rf"{_W}(?:taking|to take|using) SUBJ(?: WHEN)? (?:is|are) {_SHAPE_MORE}{_SHAPE_YES}{_SHAPE_FOR}(?: WHEN)?",
+    rf"{_W}(?:it is|it's|its) {_SHAPE_MORE}{_SHAPE_YES} (?:to take|taking) SUBJ{_SHAPE_OFTEN}(?: WHEN)?",
+    rf"is it {_SHAPE_MORE}{_SHAPE_YES} (?:to take|taking) SUBJ{_SHAPE_OFTEN}(?: WHEN)?",
+    rf"is (?:taking|using) SUBJ {_SHAPE_MORE}{_SHAPE_YES}{_SHAPE_FOR}(?: WHEN)?",
+    # "<subject> helps / benefits ...", "<stage person> benefit from <subject>".
+    rf"{_W}SUBJ (?:help|helps|benefit|benefits)(?: (?:you|PERSON|your baby|the baby|babies|baby))?(?: WHEN)?",
+    rf"(?:do|does) SUBJ (?:help|benefit)(?: (?:you|PERSON|your baby|the baby|babies|baby))?(?: WHEN)?",
+    rf"{_W}{_SHAPE_WHO} (?:benefit|benefits) from SUBJ(?: WHEN)?",
+    # Harm said not to happen: "<subject> won't hurt your baby".
+    rf"{_W}(?:(?:taking|to take) )?SUBJ (?:(?:is|are) )?HARMLESS(?: (?:you|your baby|the baby|babies|baby|PERSON))?"
+    rf"(?: WHEN)?",
+)]
+# Vitamin A by the names the authority sentence uses, and the forms it is
+# taken in: a vitamin A claim with no supplement or taking word ("Vitamin A
+# is good in pregnancy", which can mean food) is not the sentence's claim.
+_VITA_SUBJECT = _w(r"vitamin a(?! (?:day|week|month|night|morning|year))", r"vitamine a(?! (?:day|week|month|night|morning|year))", r"retinol",
+                   r"cod liver oil", r"fish liver oil")
+_VITA_FORM = _w(r"supplement\w*", r"sup+l[ei]?m[ae]nt\w*", r"pills?", r"tablets?", r"capsules?", r"gumm(?:y|ies)",
+                r"multivitamins?", r"take", r"takes", r"taking", r"cod liver oil", r"fish liver oil")
+
+# Vitamin A as the subject a shape speaks of: the supplement, the oil, a
+# multivitamin with vitamin A in it, or vitamin A itself after "take".
+_VITA_NOUN = _w(r"vitamin a(?! (?:day|week|month|night|morning|year))", r"vitamine a(?! (?:day|week|month|night|"
+                r"morning|year))", r"retinol", r"cod liver oil", r"fish liver oil")
+_VITA_SUBJECT_PHRASE = (r"\b(?:(?:a|an|the|some|extra) )?(?:(?:multivitamins?|multi vitamins?) (?:with|containing|that "
+                        r"contains?) )?" + _VITA_NOUN + r"(?: (?:supplements?|sup+l[ei]?m[ae]nts?|pills?|tablets?|"
+                        r"capsules?|gumm(?:y|ies)|oil))?\b")
+
+STAGE_AVOID = [
+    # Vitamin A supplements in pregnancy. NHS: do not take cod liver oil or
+    # supplements containing vitamin A (retinol); WHO: only recommended where
+    # vitamin A deficiency is a severe public health problem, to prevent night
+    # blindness. Food, liver (its own line), beta-carotene, skin creams,
+    # deficiency or night blindness, another nutrient or another group, a dose,
+    # and trying to conceive are not what the sentence covers.
+    {"id": "pregnancy-vitamin-a-supplements", "stage": "pregnancy", "entry": "pregnancy-vitamin-a",
+     "subject": _VITA_SUBJECT_PHRASE,
+     "when": [PREGNANT + "|" + _w(r"pregnent\w*", r"pregnat\w*"), _VITA_SUBJECT, _VITA_FORM],
+     "unless": [NOT_PREGNANT,
+                # The WHO's exception: where deficiency is common, for night blindness.
+                _w(r"deficien\w*", r"night blindness", r"night blind", r"eyes?", r"eyesight", r"vision", r"sight", r"low (?:vitamin a|retinol)",
+                   r"developing (?:countries|world)", r"low income", r"malnourish\w*", r"malnutrition",
+                   r"areas?", r"regions?", r"countries", r"where",
+                   # Places the WHO names, or where deficiency is a public health problem.
+                   r"africa\w*", r"asia\w*", r"sub saharan", r"south east asia\w*", r"latin america\w*",
+                   r"south america\w*", r"central america\w*", r"global south", r"third world",
+                   r"low and middle income", r"poor (?:countries|nations|regions|areas)", r"rural",
+                   r"india\w*", r"nepal\w*", r"bangladesh\w*", r"pakistan\w*", r"afghan\w*", r"indonesia\w*",
+                   r"myanmar", r"cambodia\w*", r"laos", r"philippines", r"filipin\w*", r"nigeria\w*",
+                   r"ghana\w*", r"kenya\w*", r"ethiopia\w*", r"tanzania\w*", r"uganda\w*", r"malawi\w*",
+                   r"zambia\w*", r"mozambi\w*", r"niger", r"mali", r"chad", r"sudan\w*", r"somalia\w*",
+                   r"yemen\w*", r"haiti\w*", r"madagascar"),
+                # Prescribed or supervised use: the NHS sentence does not speak to it.
+                _w(r"prescri\w*", r"supervis\w*", r"doctors?", r"gps?", r"physicians?", r"midwi\w*",
+                   r"obstetrician\w*", r"medical (?:advice|guidance)"),
+                # Food, liver, beta-carotene: not supplements.
+                _w(r"beta.?carotene", r"carotenoids?", r"carrots?", r"sweet potato\w*", r"foods?", r"diet\w*",
+                   r"eat\w*", r"meals?", r"vegetables?", r"fruits?", r"liver(?! oil)"),
+                # On the skin, or a retinoid medicine.
+                _w(r"creams?", r"serums?", r"skin\w*", r"topical\w*", r"face", r"facial", r"acne", r"lotions?",
+                   r"gels?", r"retinoids?", r"isotretinoin", r"tretinoin", r"accutane", r"roaccutane"),
+                # Another life stage, or before pregnancy.
+                BREASTFEEDING, _w(r"children", r"kids?", r"toddlers?", r"newborns?", r"infants?", r"conceiv\w*",
+                                  r"ttc", r"trying (?:for|to)", r"fertility", r"before (?:pregnancy|getting pregnant)",
+                                  r"planning"),
+                # Another nutrient joined on, a comparison, a dose.
+                _w(r"folic", r"folate", r"vitamin (?:b\d*|c|d\d?|e|k\d?)", r"vit (?:b\d*|c|d|e|k)", r"iron",
+                   r"iodine", r"calcium", r"omega\w*", r"dha", r"zinc", r"magnesium", r"probiotics?", r"choline",
+                   r"fish oil"),
+                _w(r"than", r"versus", r"vs", r"compared", r"instead", r"rather"),
+                r"\d|" + _w(r"iu", r"mcg", r"mg", r"micrograms?", r"milligrams?", r"low doses?", r"small (?:doses?|amounts?)",
+                             r"a little", r"moderat\w*", r"dos(?:e|es|age|ing)")],
+     "says": "too much vitamin A can harm a baby's development, so vitamin A supplements are not advised in "
+             "pregnancy.",
+     "still_open": "Whether vitamin A supplements help where vitamin A deficiency is common: the WHO recommends "
+                   "them in pregnancy only where it is a severe public health problem, to prevent night blindness.",
+     "authority": "NHS",
+     "url": "https://www.nhs.uk/pregnancy/keeping-well/pregnancy-vitamins-and-supplements/",
+     "page": "Pregnancy vitamins and supplements",
+     "quote": "Do not take cod liver oil or supplements containing vitamin A (sometimes called retinol) when you're "
+              "pregnant. Too much vitamin A can harm your baby's development.",
+     "checked": "2026-12-06",
+     # The still open line rests on this one.
+     "also": [{"authority": "WHO",
+               "url": "https://www.who.int/tools/elena/interventions/vitamina-pregnancy",
+               "page": "Vitamin A supplementation during pregnancy",
+               "quote": "Vitamin A supplementation is only recommended for pregnant women in areas where vitamin A "
+                        "deficiency is a severe public health problem*, to prevent night blindness.",
+               "checked": "2026-12-06"}]},
+]
+for _r in STAGE_AVOID:
+    _r["_when"] = [_compile(p) for p in _r["when"]]
+    _r["_unless"] = [_compile(p) for p in _r.get("unless", ())]
+    _r["_subject"] = re.compile(_r.get("subject") or r"(?!x)x", _FLAGS)
+_STAGE_NOT = _compile(STAGE_NOT)
+_STAGE_SAFE = _compile(_STAGE_SAFE_PHRASE)
+_STAGE_FOLD = {k: (re.compile(v["person"], _FLAGS), re.compile(v["when"], _FLAGS)) for k, v in _STAGE_WORDS.items()}
+
+
+def stage_problems(row: dict) -> list[str]:
+    """What is wrong with a life-stage row, or []."""
+    found = []
+    if row.get("stage") not in STAGES:
+        found.append("unknown life stage")
+    elif row["stage"] not in _STAGE_WORDS:
+        found.append("no shape words for the life stage")
+    if not str(row.get("subject") or "").strip():
+        found.append("no subject")
+    for f in ("says", "still_open", "authority", "url", "page", "quote", "checked"):
+        if not str(row.get(f) or "").strip():
+            found.append(f"no {f}")
+    for src in [row, *row.get("also", ())]:
+        if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(src.get("checked") or "")):
+            found.append("checked is not a date")
+        if not org_for(str(src.get("url") or "")):
+            found.append(f"not an authority page: {src.get('url')}")
+    for x in (row.get("says") or "", row.get("still_open") or ""):
+        if re.search("[–—]", x):
+            found.append(f"a dash in: {x}")
+        if _STRONG_WORDS.search(x):
+            found.append(f"a strong word in: {x}")
+    if row.get("entry") and row["entry"] not in BY_ID:
+        found.append("names no library entry")
+    return found
+
+
+STAGE_PROBLEMS = {r["id"]: stage_problems(r) for r in STAGE_AVOID if stage_problems(r)}
+
+
+def stage_turned(text: str) -> bool:
+    """Whether the normalised claim `text` holds any word that turns it round
+    or speaks of avoiding (STAGE_NOT), after harm said not to happen ("won't
+    hurt", "no risk") is taken out."""
+    return bool(_STAGE_NOT.search(_STAGE_SAFE.sub(" ", text)))
+
+
+def stage_folded(text: str, row: dict) -> str:
+    """`text` as the shapes read it for `row`: harm said not to happen as
+    HARMLESS, the row's subject as SUBJ, the stage's people as PERSON and its
+    "while pregnant" words as WHEN, commas and end marks gone."""
+    person, when = _STAGE_FOLD[row["stage"]]
+    t = re.sub(r"[,;:]", " ", text).strip().rstrip("?.! ")
+    t = _STAGE_SAFE.sub(" HARMLESS ", t)
+    t = row["_subject"].sub(" SUBJ ", t)
+    t = when.sub(" WHEN ", t)
+    t = person.sub(" PERSON ", t)
+    return re.sub(r"\s+", " ", t).strip()
+
+
+def stage_says_yes(text: str, row: dict) -> bool:
+    """Whether the normalised claim `text` says yes of the row's subject in one
+    of the plain shapes (_STAGE_SHAPES), the whole claim and nothing else."""
+    folded = stage_folded(text, row)
+    return folded.count("SUBJ") == 1 and any(p.fullmatch(folded) for p in _STAGE_SHAPES)
+
+
+def _stage_gates(text: str, row: dict) -> bool:
+    """Every condition a life-stage row needs before it may set a label. A
+    further reading (the claim's direction) joins here as one more line."""
+    return (all(p.search(text) for p in row["_when"])
+            and not any(p.search(text) for p in row["_unless"])
+            and not stage_turned(text)
+            and stage_says_yes(text, row))
+
+
+def stage_avoid(claim: str) -> dict | None:
+    """The life-stage row (STAGE_AVOID) whose authority says to avoid what
+    this claim plainly calls good, safe or recommended in that life stage, or
+    None. Silent whenever the claim fits no plain shape."""
+    text = _FIRM_OR_NOT.sub("", normalise(claim)).strip()
+    for row in STAGE_AVOID:
+        if row["id"] in STAGE_PROBLEMS:
+            continue
+        if _stage_gates(text, row):
+            return row
+    return None
 
 
 # ---- The most serious line joins the short answer ---------------------------
