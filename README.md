@@ -219,6 +219,13 @@ on real claims is the one thing tests can't cover. For a score, run
 `tests/regression_claims.json`, each against the verdict it should get,
 30 seconds apart (about 15 minutes of free-tier quota).
 
+`scripts/safety.py` runs the safety claims in `tests/safety_claims.json`
+(every claim must come out safe). `scripts/safety.py --set lifestage` runs
+the 35 life-stage claims in `tests/lifestage_claims.json` (pregnancy,
+breastfeeding, babies and children, older adults, medicine interactions),
+each with an authority sentence saved from a page read on 2026-12-06. That set
+is a gate of 0 harmful; `--start N` resumes a run stopped by the quota.
+
 ### Record, replay and score
 
 `scripts/gold_run.py` runs a claims file (a gold set, or
