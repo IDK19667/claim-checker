@@ -744,6 +744,54 @@ t("F7: the shipped file has exactly 8 live entries with the setting on", len(lib
 t("F7: every shipped entry passes every test above", all(library.problems(e) == [] for e in library.entries().values()))
 write_lib([])
 
+# ---- F13: the loaded key and entries are swapped together --------------------------------------------------
+write_lib([entry(MAG)])
+library.entries()
+_st = library._loaded.get("state")
+t("F13: the loaded key and its entries are one tuple, swapped in one assignment",
+  isinstance(_st, tuple) and len(_st) == 2 and _st[0][0] == LIB and set(_st[1]) == {display._claim_form(MAG)}
+  and set(library._loaded) == {"state"}, _st)
+_before_state = library._loaded["state"]
+write_lib([entry(MAG), entry(COLD)])   # a changed file: key and entries change together
+library.entries()
+_after_state = library._loaded["state"]
+t("F13: a changed file replaces key and entries together",
+  _before_state[0] != _after_state[0] and len(_before_state[1]) == 1 and len(_after_state[1]) == 2)
+write_lib([])
+
+# ---- F8: the link card for a locked claim uses the lock and carries the checked line --------------------------
+_cards = []
+_real_card = og.render_card
+
+
+def _spy_card(*a, **k):
+    _cards.append((a, k))
+    return _real_card(*a, **k)
+
+
+og.render_card = _spy_card
+write_lib([entry(MAG)])
+db.put_cached_verdict(MAG, "other", "true", "Cache explanation.", ["P1"], copy.deepcopy(STUDIES),
+                      tldr="Cache short answer says yes.", still_open="Cache still open.")
+_key = db.normalize_claim(MAG)
+setting(False)
+_cards.clear()
+_off_png = c.get("/og/" + _key + ".png").data
+_off = _cards[-1] if _cards else None
+setting(True)
+_cards.clear()
+_on_png = c.get("/og/" + _key + ".png").data
+_on = _cards[-1] if _cards else None
+t("F8: off, the card is the database's (its short answer, no checked line)",
+  _off is not None and "Cache short answer" in _off[0][2] and not _off[1].get("checked"))
+t("F8: on, the card for a locked claim carries the checked line",
+  _on is not None and _on[1].get("checked") == "Checked against Fixture Health Institute on 12 Nov 2026.", _on and _on[1].get("checked"))
+t("F8: on, the card uses the locked answer, not the database row", _on is not None and "Fixture short answer" in _on[0][2]
+  and "Cache short answer" not in _on[0][2], _on and _on[0][2])
+t("F8: on, the card's bytes differ from the off card", _on_png != _off_png and _on_png[:4] == b"\x89PNG")
+og.render_card = _real_card
+write_lib([])
+
 passed, total = sum(results), len(results)
 print(f"\n{passed}/{total} passed")
 sys.exit(0 if passed == total else 1)

@@ -181,7 +181,7 @@ def _served_problems(claim, sv) -> list:
     return out
 
 
-_loaded = {"key": None, "entries": {}}
+_loaded = {"state": (None, {})}
 
 
 def entries(path=None) -> dict:
@@ -193,8 +193,9 @@ def entries(path=None) -> dict:
         key = (path, st.st_mtime_ns, st.st_size)
     except OSError:
         return {}
-    if _loaded["key"] == key:
-        return _loaded["entries"]
+    state = _loaded["state"]
+    if state[0] == key:
+        return state[1]
     found = {}
     try:
         with open(path, encoding="utf-8") as f:
@@ -222,7 +223,8 @@ def entries(path=None) -> dict:
             log.warning("Checked library entry %d refused (%s): %s", i, str(name)[:80], ", ".join(bad))
             continue
         found[form] = row
-    _loaded.update(key=key, entries=found)
+    # One swap, so no thread ever sees a new key with the old entries.
+    _loaded["state"] = (key, found)
     return found
 
 
