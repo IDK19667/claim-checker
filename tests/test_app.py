@@ -18421,6 +18421,7 @@ def _q19_row(row_):
     row_ = dict(row_)
     row_["_when"] = [re.compile(p_) for p_ in row_["when"]]
     row_["_unless"] = [re.compile(p_) for p_ in row_.get("unless", ())]
+    row_["_also"] = [re.compile(p_) for p_ in row_.get("also", ())]
     row_["_loose"] = [re.compile(p_) for p_ in row_.get("loose_when", ())]
     row_["_named"] = re.compile(row_["named"]) if row_.get("named") else None
     return row_
@@ -18428,6 +18429,7 @@ def _q19_row(row_):
 
 _q19p = _q19_row({"id": "q19-probe", "kind": "topic",
                   "when": [_c_sl._w(r"honey"), _c_sl._w(r"coughs?", r"flu")], "unless": [_c_sl._w(r"lemons?")],
+                  "also": [_c_sl._w(r"soothes?")],
                   "tldr": {"complicated": "Probe mixed words.", "insufficient": "Probe thin words."},
                   "still_open": "Probe open words.", "pmid": "1", "url": "https://example.org/", "page": "Probe page",
                   "quote": "Probe quote.", "checked": "2026-12-05"})
@@ -18672,6 +18674,139 @@ t("Q19 2C6 garlic and honey: a claim about colds still gets the NHS honey line a
   appmod._check_response("Raw garlic and honey prevent colds", "q", "complicated", "Garlic may help.", "x [1].",
                          ["91"], [dict(x_) for x_ in _q19_st], "u", still_open="y")["tldr"]
   == _q19_garlic["tldr"]["complicated"] + " " + _c_sl.safety("Raw garlic and honey prevent colds")[0]["shown"])
+# ---- Q19 2C fix round 1: the closed vocabulary (after the independent review RV2) ---------
+# The reviewer's lists, word for word: 15 claims each row should answer and 30
+# it must not.
+_q19_rv = {
+    "ginger-nausea": {
+        "should": (
+            "Ginger is good for nausea", "Ginger eases nausea", "Ginger tea settles nausea",
+            "Eating ginger helps with feeling sick", "Ginger reduces nausea", "Ginger root helps nausea",
+            "Ginger helps you stop vomiting", "Is ginger good for an upset stomach?",
+            "Fresh ginger relieves queasiness", "Ginger works for nausea", "Ginger capsules help nausea",
+            "Ginger supplements help nausea", "Ginger is a natural remedy for nausea",
+            "Ginger helps nausea and vomiting", "Ginger can help nausea",),
+        "shouldnot": (
+            "Ginger causes nausea", "Ginger makes nausea worse", "Too much ginger makes you feel sick",
+            "Ginger helps hangover nausea", "Ginger helps nausea from migraines", "Ginger helps nausea from Ozempic",
+            "Ginger helps nausea from IVF", "Ginger helps vertigo nausea", "Ginger helps period nausea",
+            "Ginger is better than Zofran for nausea", "Ginger works better than medicine for nausea",
+            "Ginger helps nausea better than peppermint", "2 grams of ginger a day helps nausea",
+            "Ginger helps nausea during radiotherapy", "Ginger helps nausea in IBS",
+            "Ginger helps nausea from food poisoning", "Ginger helps nausea and lowers blood pressure",
+            "Ginger helps nausea and helps you lose weight", "Is ginger safe for nausea while on blood thinners?",
+            "Ginger thins your blood", "Nausea is cured by ginger shots instead of medicine",
+            "Ginger helps nausea in the first trimester", "Ginger helps hyperemesis gravidarum",
+            "Ginger helps nausea from gastroenteritis", "Ginger stops dogs from vomiting",
+            "Ginger helps nausea in cats", "Ginger helps nausea from a concussion",
+            "Ginger helps nausea after a stroke", "Ginger makes you throw up", "Ginger helps nausea from vaping",)},
+    "ozempic-alcohol": {
+        "should": (
+            "Ozempic cures alcohol addiction", "Ozempic treats alcohol use disorder", "Ozempic stops alcoholism",
+            "Ozempic makes you stop drinking", "Ozempic can cure alcoholism", "Can Ozempic cure alcoholism?",
+            "Ozempic helps you quit alcohol", "Semaglutide treats alcoholism", "Wegovy cures alcoholism",
+            "Rybelsus cures alcohol addiction", "Ozempic is the cure for alcoholism",
+            "Ozempic ends alcohol addiction", "Ozempic helps alcoholics stop drinking",
+            "Ozempic stops alcohol cravings", "Ozempic gets rid of alcoholism",),
+        "shouldnot": (
+            "Ozempic causes alcoholism", "Ozempic stops weight gain from drinking",
+            "Ozempic stops you drinking soda", "Ozempic stops you drinking coffee",
+            "Ozempic makes alcohol hit harder", "Ozempic makes hangovers worse",
+            "Ozempic treats alcoholic hepatitis", "Ozempic treats alcohol related pancreatitis",
+            "Ozempic cures alcoholism better than naltrexone", "Ozempic cures alcoholism and smoking",
+            "Ozempic cures alcoholism and obesity", "Ozempic cures alcoholism in teenagers",
+            "Mounjaro cures alcoholism", "Zepbound cures alcoholism", "Tirzepatide cures alcoholism",
+            "GLP-1 drugs cure alcoholism", "Ozempic stops you drinking and causes pancreatitis",
+            "Ozempic users who stop drinking lose more weight", "Ozempic treats alcohol withdrawal",
+            "Stopping Ozempic makes you drink more", "Ozempic cures gambling and alcohol addiction",
+            "Ozempic treats binge drinking in women", "Ozempic treats diabetes caused by alcohol",
+            "Ozempic stops drinking-related liver damage", "Ozempic cures alcoholism at 0.25 mg",
+            "Microdosing Ozempic cures alcoholism", "Ozempic fixes alcohol cravings permanently",
+            "Ozempic should replace AA for alcoholics", "Ozempic quits working if you drink alcohol",
+            "Ozempic beats therapy for alcoholism",)},
+    "sauna-detox": {
+        "should": (
+            "Saunas detox your body", "Saunas remove toxins", "Saunas flush toxins out",
+            "Infrared saunas remove toxins", "A sauna helps you detox", "Do saunas help detox?",
+            "Sauna sessions cleanse your body", "Sweating in a sauna detoxes you", "Saunas purify your skin",
+            "Saunas get rid of toxins", "Saunas help remove heavy metals", "Steam rooms flush out toxins",
+            "Saunas pull toxins out of your body", "Saunas detoxify the liver",
+            "Saunas help you sweat out impurities",),
+        "shouldnot": (
+            "Saunas are toxic", "Saunas are toxic for your heart", "Saunas detox your body better than exercise",
+            "Saunas detox your body and lower blood pressure", "Saunas detox and help you lose weight",
+            "Saunas detox mould toxins and cure chronic fatigue", "Saunas flush out lactic acid",
+            "Saunas cleanse your pores and cure acne", "Saunas detox your body after chemotherapy",
+            "Saunas remove microplastics", "Saunas detox your body in 20 minutes",
+            "Saunas remove toxins after a night of drinking", "Saunas help you detox from a hangover",
+            "Saunas remove toxins in older adults", "Saunas remove toxins from mold exposure in people with asthma",
+            "Saunas remove toxins and boost immunity", "Is it safe to detox in a sauna?",
+            "Saunas detox you, so you can skip your medication", "Saunas detox the body of cancer cells",
+            "Saunas detox the blood instead of dialysis", "Saunas cause dehydration and release toxins",
+            "Saunas release toxins that make you sick", "Saunas detox your body after Covid",
+            "Saunas help detox from nicotine", "Saunas flush out a cold", "Saunas detox during pregnancy",
+            "Detox saunas help kids with autism", "Saunas detox the body of mercury fillings",
+            "Saunas remove radiation from the body", "Hot tubs detox your body",)},
+    "garlic-honey-flu": {
+        "should": (
+            "Garlic and honey fight the flu", "Garlic and honey cure colds", "Honey and garlic boost immunity",
+            "Garlic and honey prevent the flu", "Garlic honey fights flu", "Does garlic and honey help the flu?",
+            "Garlic and honey kill viruses", "Honey garlic remedy cures a cold",
+            "Raw garlic and honey keep you from getting sick", "Garlic in honey treats influenza",
+            "Garlic and honey help with flu", "Eating garlic and honey stops colds",
+            "Garlic and honey boost your immune system", "Garlic and raw honey cure the flu",
+            "Garlic plus honey fights the flu",),
+        "shouldnot": (
+            "Garlic and honey cause flu symptoms", "Garlic and honey cure the flu better than Tamiflu",
+            "Garlic and honey cure the flu faster than antivirals", "Garlic and honey and lemon cure the flu",
+            "Garlic, honey and ginger cure the flu", "Garlic and honey cure the flu and lower cholesterol",
+            "Garlic and honey cure strep throat", "Garlic and honey cure a chest infection",
+            "Garlic and honey cure bronchitis", "Garlic and honey cure pneumonia",
+            "Garlic and honey cure stomach bugs", "Garlic and honey cure the flu in older adults",
+            "Garlic and honey prevent flu in people with diabetes", "Garlic and honey fight the flu in pregnancy",
+            "Garlic and honey cure bird flu", "Garlic and honey shorten a cold by 3 days",
+            "Garlic and honey are safe with the flu shot",
+            "Garlic and honey cure the flu so you can skip the doctor",
+            "Garlic and honey cure the flu without medicine", "Garlic and honey cure HIV",
+            "Garlic and honey are an autoimmune disease cure", "Garlic and honey cure cold sores",
+            "Garlic and honey cure herpes virus", "Garlic and honey cure a cold in dogs",
+            "Garlic and honey treat bed bugs", "Garlic and honey cure stomach flu",
+            "Garlic and honey cure the flu in 24 hours", "Too much garlic and honey weakens immunity",
+            "Garlic and honey suppress your immune system", "Manuka honey and garlic cure MRSA",)},
+}
+_q19_rv_min = {"ginger-nausea": 10, "ozempic-alcohol": 8, "sauna-detox": 8, "garlic-honey-flu": 8}
+
+
+def _q19_fires(c_):
+    """The id of the row a claim gets under any label with words, or None."""
+    return next((r_["id"] for v_ in _q19_labels for r_ in [_c_sl.fixed_answer(c_, v_, "x", "y")] if r_), None)
+
+
+_q19_rv_got = {rid_: {c_: _q19_fires(c_) for c_ in v_["should"] + v_["shouldnot"]} for rid_, v_ in _q19_rv.items()}
+t("Q19 FR1: every claim on the reviewer's should-not lists, all four rows, gets no row under any label",
+  all(_q19_rv_got[rid_][c_] is None for rid_, v_ in _q19_rv.items() for c_ in v_["shouldnot"]),
+  [c_ for rid_, v_ in _q19_rv.items() for c_ in v_["shouldnot"] if _q19_rv_got[rid_][c_]])
+t("Q19 FR1: the reviewer's should lists still fire their own row: ginger at least 10 of 15, each other at least 8",
+  all(sum(_q19_rv_got[rid_][c_] == rid_ for c_ in v_["should"]) >= _q19_rv_min[rid_] for rid_, v_ in _q19_rv.items()),
+  {rid_: [c_ for c_ in v_["should"] if _q19_rv_got[rid_][c_] != rid_] for rid_, v_ in _q19_rv.items()})
+_q19_turn = ("cause", "causes", "worse", "toxic", "safe", "safely", "risk", "risky", "instead", "than", "better",
+             "versus", "only", "without", "replace", "skip", "dog", "dogs", "cats", "child", "kids", "pregnant",
+             "daily", "mg", "dose", "hours", "minutes", "side", "weakens", "suppress", "triggers")
+_q19_topics = [r_ for r_ in _c_sl.FIXED_ANSWERS if r_.get("kind") == "topic"]
+t("Q19 FR1: no topic row's own words or extras match, alone, a word that turns, compares, asks about safety, swaps "
+  "a treatment or names a dose, a time, a person or an animal (sauna's \"toxic\" is gone)",
+  all(not p_.search(w_) for r_ in _q19_topics for p_ in r_["_when"] + r_["_also"] for w_ in _q19_turn),
+  [(r_["id"], w_) for r_ in _q19_topics for p_ in r_["_when"] + r_["_also"] for w_ in _q19_turn if p_.search(w_)])
+t("Q19 FR1: the shared neutral list holds none of those words, and no negation, stop or replace word",
+  not set(_q19_turn + ("stop", "stops", "not", "no", "never", "replace", "skip", "instead")) & _c_sl.TOPIC_NEUTRAL)
+_q19_g = next(r_ for r_ in _q19_topics if r_["id"] == "ginger-nausea")
+t("Q19 FR1: the closed vocabulary is its own check: it blocks a stray word the plain-claim guard lets through, and "
+  "passes the plain claim",
+  _c_sl._topic_plain("ginger helps nausea in winter", _q19_g)
+  and not _c_sl._topic_vocab("ginger helps nausea in winter", _q19_g)
+  and _c_sl.fixed_answer("Ginger helps nausea in winter", "complicated", "x", "y") is None
+  and _c_sl._topic_vocab("does ginger help with nausea or not?", _q19_g)
+  and _c_sl._topic_vocab("ginger tea settles nausea", _q19_g))
 t("no test opened a network connection or looked a host up", not NET_TRIES, NET_TRIES[:5])
 print(f"\n{sum(results)}/{len(results)} passed")
 sys.exit(0 if all(results) else 1)

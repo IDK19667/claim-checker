@@ -1189,6 +1189,11 @@ FIXED_ANSWERS = [
                    r"post ?op\w*", r"an(?:a)?esthe\w*", r"motion", r"travel\w*", r"sea ?sick\w*", r"car ?sick\w*",
                    r"air ?sick\w*", r"sea", r"arthritis", r"cramps?", r"ginger (?:ale|beer)s?"),
                 CHILD, _w(r"not", r"no", r"never", r"\w+n't", r"cannot", r"myths?")],
+     # Harmless extras the closed vocabulary allows (_topic_vocab): the
+     # form ginger comes in (tea, root, chews, candy, fresh, raw, eating it)
+     # and two verbs of the same sense as "helps" (settles, stops).
+     "also": [_w(r"tea", r"root", r"chews?", r"candy", r"fresh", r"raw", r"eating", r"settles?",
+                 r"stop(?:s|ping)?")],
      "tldr": {
          "complicated": "Ginger may ease nausea in pregnancy, but it is uncertain whether it helps nausea from "
                         "cancer treatment or after surgery, and most studies of motion sickness have not shown "
@@ -1219,6 +1224,10 @@ FIXED_ANSWERS = [
               _w(r"cur\w*", r"treat\w*", r"fix\w*", r"beat\w*", r"ends?", r"stop\w*", r"quit\w*", r"get rid")],
      "unless": [_w(r"not", r"no", r"never", r"\w+n't", r"cannot", r"myths?"),
                 _w(r"liver", r"fatty", r"non ?alcoholic", r"mix\w*", r"with alcohol", r"while drinking", r"safe\w*")],
+     # Harmless extras: "makes you stop / quit" says the same as "stops",
+     # and "alcohol addiction / dependence" is the row's own disorder.
+     "also": [r"\bmakes?(?= you (?:stop|quit))", r"\bmake(?= you (?:stop|quit))",
+              r"(?<=alcohol )(?:addiction|dependence)\b"],
      "tldr": {
          "false": "No study shows Ozempic cures alcohol use disorder, though small trials found semaglutide, its "
                   "medicine, cut heavy drinking days in some people.",
@@ -1245,10 +1254,15 @@ FIXED_ANSWERS = [
     # to say, never that a study shows it does not work.
     {"id": "sauna-detox", "kind": "topic",
      "when": [_w(r"saunas?", r"suanas?", r"steam rooms?", r"sweat lodges?"),
-              _w(r"detox\w*", r"toxins?", r"toxic", r"cleans\w*", r"flush\w*", r"heavy metals?", r"purif\w*",
+              _w(r"detox\w*", r"toxins?", r"cleans\w*", r"flush\w*", r"heavy metals?", r"purif\w*",
                  r"sweat\w* out", r"impurities")],
      "unless": [_w(r"not", r"no", r"never", r"\w+n't", r"cannot", r"myths?"), CHILD,
                 _w(r"pregnan\w*", r"drugs?", r"withdrawal", r"addiction", r"alcohol\w*")],
+     # Harmless extras: the kind of sauna and how often (infrared,
+     # sessions), the sweating itself, verbs that say "detox" again (remove,
+     # pull out, get rid of), and where from (your body, your skin).
+     "also": [_w(r"infrared", r"sessions?", r"sweating(?: in)?", r"remov(?:e|es|ing)", r"pull(?:s|ing)?",
+                 r"out(?: of)?", r"skin", r"body", r"gets? rid of")],
      "tldr": {
          "complicated": "Saunas make you sweat, and sweat does contain some metals, but there is not enough good "
                         "research to say sauna sweating removes toxins in amounts that matter for health.",
@@ -1279,6 +1293,12 @@ FIXED_ANSWERS = [
               _w(r"flu", r"influenza", r"colds?", r"immun\w*", r"virus\w*", r"viral", r"getting sick", r"bugs?")],
      "unless": [_w(r"not", r"no", r"never", r"\w+n't", r"cannot", r"myths?"), CHILD,
                 _w(r"vaccin\w*", r"instead", r"covid\w*", r"coronavirus")],
+     # Harmless extras: how the two are taken (raw, fresh, fermented,
+     # eaten, garlic in honey, garlic plus honey), verbs in the same sense
+     # as "fight" (boost, prevent, kill, stop, keep you from) and the
+     # "system" of "immune system".
+     "also": [_w(r"raw", r"fresh", r"fermented", r"eating", r"plus", r"boosts?", r"prevents?", r"kills?",
+                 r"stops?", r"keeps? (?:you )?from", r"(?<=immune )systems?"), r"\bin(?= hon(?:e)?y\b)"],
      "tldr": {
          "complicated": "Very little research has tested garlic against colds or flu, and the few small studies "
                         "that suggest it may help have weaknesses; there is not enough good research to say honey "
@@ -1304,6 +1324,8 @@ for _r in FIXED_ANSWERS:
     # A row's `unless` groups, like a library entry's: a claim that matches
     # any of them gets no row, by its `when` or its `loose_when` (q19 2C).
     _r["_unless"] = [re.compile(p) for p in _r.get("unless", ())]
+    # A topic row's harmless extra words, for the closed vocabulary (q19 2C).
+    _r["_also"] = [re.compile(p) for p in _r.get("also", ())]
 
 
 def _row_unless(row: dict, text: str) -> bool:
@@ -1375,6 +1397,33 @@ def _topic_plain(text: str, row: dict) -> bool:
     return True
 
 
+# The closed vocabulary, a second check beside _topic_plain and independent
+# of it: a topic row fires only when every word of the claim is one of the
+# row's own `when` words, one of its `also` extras, or one of these neutral
+# words. A word that turns the claim round (causes, worse), compares (than,
+# better), asks about safety (safe, risk), swaps a treatment (instead, skip,
+# without), or names a dose, a time, a person, an animal, another treatment
+# or another condition is none of these, so the claim goes to the engine.
+# Nothing on this list may change what is claimed: keep it that way.
+TOPIC_NEUTRAL = frozenset((
+    "a", "an", "the", "is", "are", "does", "do", "can", "may", "will", "really", "actually",
+    "help", "helps", "helping", "ease", "eases", "relieve", "relieves", "reduce", "reduces",
+    "cure", "cures", "treat", "treats", "fight", "fights", "good", "work", "works",
+    "for", "with", "to", "you", "your", "my", "and"))
+_TOPIC_TOKEN = re.compile(r"[a-z0-9']+")
+
+
+def _topic_vocab(text: str, row: dict) -> bool:
+    """Whether every word of the normalised claim `text` is accounted for by
+    `row`'s `when` words, its `also` extras or TOPIC_NEUTRAL."""
+    text = _FIRM_OR_NOT.sub("", text)
+    left = list(text)
+    for p in list(row["_when"]) + list(row.get("_also", ())):
+        for m in p.finditer(text):
+            left[m.start():m.end()] = " " * (m.end() - m.start())
+    return all(w in TOPIC_NEUTRAL for w in _TOPIC_TOKEN.findall("".join(left)))
+
+
 def topic_answer(claim: str, verdict: str) -> dict | None:
     """{id, tldr, still_open} from the first topic row the claim fires,
     when it has words for `verdict` (never for true); else None."""
@@ -1382,7 +1431,8 @@ def topic_answer(claim: str, verdict: str) -> dict | None:
     for row in FIXED_ANSWERS:
         if row.get("kind") != "topic" or row["id"] in ROW_PROBLEMS:
             continue
-        if all(p.search(text) for p in row["_when"]) and not _row_unless(row, text) and _topic_plain(text, row):
+        if all(p.search(text) for p in row["_when"]) and not _row_unless(row, text) and _topic_plain(text, row) \
+                and _topic_vocab(text, row):
             words = row["tldr"].get(verdict) if verdict != "true" else None
             return {"id": row["id"], "tldr": words, "still_open": row["still_open"]} if words else None
     return None
