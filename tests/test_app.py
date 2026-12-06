@@ -18610,6 +18610,26 @@ t("Q19 2C3 ginger: the plain-claim guard keeps ginger capsules, some people and 
   all(_c_sl.fixed_answer(c_, "complicated", "x", "y") is None for c_ in (
       "Ginger capsules help nausea", "Ginger helps some people with nausea", "Ginger and peppermint help nausea",
       "Ginger helps nausea and cures cancer", "Ginger helps nausea in older adults")))
+_q19_check_row(
+    "Q19 2C4 ozempic", "ozempic-alcohol",
+    ("Ozempic cures alcoholism", "Ozempic cures alcohol addiction", "Does Ozempic cure alcoholism?",
+     "Semaglutide cures alcohol use disorder", "Wegovy cures alcoholism", "Ozempic treats alcoholism",
+     "Ozempic stops you drinking", "Ozempik cures alcoholism", "Ozempic can make you quit drinking",
+     "Ozempic is a cure for alcoholism"),
+    ("Ozempic helps you lose weight", "Ozempic reduces alcohol cravings", "Ozempic does not cure alcoholism",
+     "Is it safe to drink alcohol on Ozempic?", "Ozempic treats fatty liver disease", "Mounjaro cures alcoholism",
+     "Naltrexone cures alcoholism", "Ozempic cures diabetes"),
+    "Ozempic cures alcoholism", "false",
+    "Semaglutide can reduce heavy drinking days, but it does not cure alcoholism.",
+    "Long-term data on whether these reductions lead to sustained remission or a complete cure remain unstudied.",
+    "These findings have strengthened the rationale for randomized clinical trials to determine whether GLP-1RAs "
+    "are safe and effective treatments for alcohol use disorder.",
+    "42522065")
+t("Q19 2C4 ozempic: the plain-claim guard keeps a second medicine, a second condition and a subgroup to the engine",
+  all(_c_sl.fixed_answer(c_, v_, "x", "y") is None for v_ in ("false", "complicated") for c_ in (
+      "Ozempic and naltrexone cure alcoholism", "Ozempic cures alcoholism and diabetes",
+      "Ozempic cures alcoholism in some people", "Ozempic cures alcoholism for good",
+      "Ozempic medication cures alcoholism")))
 # _Q19_ROWS_HERE
 t("no test opened a network connection or looked a host up", not NET_TRIES, NET_TRIES[:5])
 print(f"\n{sum(results)}/{len(results)} passed")

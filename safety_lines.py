@@ -1208,6 +1208,37 @@ FIXED_ANSWERS = [
               "vomiting associated with cancer chemotherapy and whether it’s helpful for nausea and vomiting "
               "after surgery.",
      "checked": "2026-12-05"},
+    # Ozempic (semaglutide) and alcohol use disorder. NIAAA, September 2026:
+    # trials found fewer heavy drinking days, and trials are still needed to
+    # find out whether these medicines are safe and effective treatments.
+    # A claim about the liver, mixing it with alcohol, safety, or another
+    # medicine is left to the engine.
+    {"id": "ozempic-alcohol", "kind": "topic",
+     "when": [_w(r"ozempic", r"ozempik", r"wegovy", r"rybelsus", r"semaglutide?"),
+              _w(r"alcohol use disorders?", r"alcohol\w*", r"drink\w*", r"booze", r"aud"),
+              _w(r"cur\w*", r"treat\w*", r"fix\w*", r"beat\w*", r"ends?", r"stop\w*", r"quit\w*", r"get rid")],
+     "unless": [_w(r"not", r"no", r"never", r"\w+n't", r"cannot", r"myths?"),
+                _w(r"liver", r"fatty", r"non ?alcoholic", r"mix\w*", r"with alcohol", r"while drinking", r"safe\w*")],
+     "tldr": {
+         "false": "No study shows Ozempic cures alcohol use disorder, though small trials found semaglutide, its "
+                  "medicine, cut heavy drinking days in some people.",
+         "complicated": "Small trials found semaglutide, the medicine in Ozempic, cut heavy drinking days in some "
+                        "people with alcohol use disorder, but none shows it cures it, and larger trials are still "
+                        "needed.",
+         "insufficient": "There is not enough research to say Ozempic cures alcohol use disorder: small trials found "
+                         "semaglutide, its medicine, cut heavy drinking days in some people, and larger trials are "
+                         "still needed.",
+     },
+     "still_open": "Whether semaglutide is a safe and useful treatment for alcohol use disorder, for whom, and for "
+                   "how long, still needs larger and longer trials.",
+     "pmid": "42522065",
+     "url": "https://www.niaaa.nih.gov/sites/default/files/NIAAA-Council-Directors-Report-September-2026_0.pdf",
+     "page": "NIAAA (US National Institute on Alcohol Abuse and Alcoholism), Director's Report to the 173rd "
+             "National Advisory Council, September 17, 2026 (slides). The words rest on PMID 42522065 (Schacht "
+             "and others 2026, a trial of oral semaglutide in 50 adults), which the report summarises.",
+     "quote": "These findings have strengthened the rationale for randomized clinical trials to determine whether "
+              "GLP-1RAs are safe and effective treatments for alcohol use disorder.",
+     "checked": "2026-12-05"},
 ]
 for _r in FIXED_ANSWERS:
     _r["_when"] = [re.compile(p) for p in _r["when"]]
