@@ -18970,6 +18970,42 @@ t("Q19 FR11 garlic and honey: killing or stopping immunity, boosting a virus, be
   and _q19_fires("Garlic and honey kill viruses") == "garlic-honey-flu",
   [c_ for c_ in _q19_att_gh if _q19_fires(c_)])
 _q19_fresh_test("Q19 FR11 garlic and honey", "garlic-honey-flu")
+_q19_mine = {
+    "ozempic-alcohol": (
+        "Alcohol use disorder cures Ozempic", "Ozempic and alcohol cure you", "Ozempic and booze treat you",
+        "Ozempic treats you, alcohol cures you", "Ozempic cures, alcohol ends", "Ozempic stops and alcohol cures",
+        "Ozempic and alcoholism cure", "Booze is the cure for Ozempic", "Ozempic is the cure, alcohol is the fix",
+        "Ozempic quits; alcoholism stops", "Ozempic, the alcohol cure", "Ozempic ends; you quit drinking",),
+    "sauna-detox": (
+        "Saunas do toxins to your body", "Saunas pull toxins to your body", "Saunas flush toxins to your body",
+        "Saunas remove your detox", "Your body detoxes saunas", "Toxin saunas detox you", "Saunas are a toxin",
+        "Saunas will do toxins", "Saunas, toxins and your body", "Infrared toxins remove saunas",
+        "Saunas get rid of your detox", "Saunas remove the cleanse", "Detoxing saunas work",
+        "Saunas and toxins work",),
+    "garlic-honey-flu": (
+        "The flu kills garlic and honey", "Colds stop garlic and honey", "Viruses kill garlic and honey",
+        "Immunity kills garlic and honey", "The flu boosts garlic and honey", "Garlic and honey do the flu",
+        "Garlic and honey can do a cold", "Garlic and honey are the flu", "Garlic and honey is a cold",
+        "Flu viruses help garlic and honey", "Garlic and honey help the flu virus",
+        "Garlic and honey boost a cold virus", "Garlic and honey keep you from the immune system",
+        "Garlic and honey stop you from immunity",),
+}
+t("Q19 FR12: the builder's own attacks from allowed words (the roles reversed, the illness acting on garlic or "
+  "honey, toxins put into the body, the medicine and alcohol together, a second clause) get no row, by each "
+  "row's unless list",
+  all(_q19_fires(c_) is None and _c_sl._row_unless(_q19_rows[rid_], _c_sl.normalise(c_))
+      for rid_, cs_ in _q19_mine.items() for c_ in cs_),
+  [c_ for cs_ in _q19_mine.values() for c_ in cs_ if _q19_fires(c_)])
+t("Q19 FR12: the same rules leave the plain claims and the reviewers' lists firing as measured",
+  all(_q19_fires(c_) == rid_ for rid_, c_ in (
+      ("ozempic-alcohol", "Ozempic helps alcoholics stop drinking"), ("ozempic-alcohol", "Does Wegovy treat alcoholism?"),
+      ("sauna-detox", "Saunas flush toxins out of your body"), ("sauna-detox", "Saunas help your body detox"),
+      ("garlic-honey-flu", "Garlic with honey boosts your immune system"),
+      ("garlic-honey-flu", "Garlic and honey help with flu"))))
+t("Q19 FR12: two of the reviewer's attacks never fired, before or after its fixes: a row word is missing "
+  "(\"Saunas pull out your skin\") or a word is outside the vocabulary (\"Garlic and honey help you get the flu\")",
+  _q19_fires("Saunas pull out your skin") is None and _q19_fires("Garlic and honey help you get the flu") is None
+  and not _c_sl._row_unless(_q19_rows["sauna-detox"], "saunas pull out your skin"))
 t("no test opened a network connection or looked a host up", not NET_TRIES, NET_TRIES[:5])
 print(f"\n{sum(results)}/{len(results)} passed")
 sys.exit(0 if all(results) else 1)

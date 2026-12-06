@@ -1201,7 +1201,12 @@ FIXED_ANSWERS = [
                 # before the alcohol word ("Alcohol stops Ozempic",
                 # "Alcoholics quit Ozempic" are not the claim).
                 _w(r"(?:stop|quit)\w* (?:taking )?(?:ozempic|ozempik|wegovy|rybelsus|semaglutide?)"),
-                r"\b(?:alcohol\w*|booze|aud|drinking)\b.*\b(?:ozempic|ozempik|wegovy|rybelsus|semaglutide?)\b"],
+                r"\b(?:alcohol\w*|booze|aud|drinking)\b.*\b(?:ozempic|ozempik|wegovy|rybelsus|semaglutide?)\b",
+                # The medicine and alcohol together, and a second clause
+                # after a comma, colon or semicolon (q19 2C own attacks:
+                # "Ozempic and alcohol cure you", "Ozempic treats you,
+                # alcohol cures you").
+                _w(r"(?:and|plus|with) (?:alcohol\w*|booze|aud|(?:heavy |binge )?drinking)"), r"[,;:]"],
      # Harmless extras: "makes you stop / quit" says the same as "stops".
      "also": [r"\bmakes?(?= you (?:stop|quit))", r"\bmake(?= you (?:stop|quit))"],
      "tldr": {
@@ -1244,7 +1249,12 @@ FIXED_ANSWERS = [
                 # and the sauna must come before the detox word (RV2
                 # re-review F3).
                 _w(r"flush\w* (?:your |my |the )?(?:skin|face|cheeks)", r"(?:is|are) (?:a )?toxins?"),
-                r"\b(?:toxins?|impurities|heavy metals?|detox\w*)\b.*\bsaunas?\b(?! (?:sessions?|sweating))"],
+                r"\b(?:toxins?|impurities|heavy metals?|detox\w*)\b.*\bsaunas?\b(?! (?:sessions?|sweating))",
+                # The reverse: toxins put into the body, removing the detox
+                # itself, saunas together with toxins (q19 2C own attacks).
+                _w(r"to (?:your |my |the )?body", r"do(?:es)? toxins?",
+                   r"(?:remov\w*|gets? rid of) (?:your |my |the |a )?(?:detox\w*|cleans\w*|purif\w*)",
+                   r"saunas? (?:and|plus|with) (?:toxins?|impurities|heavy metals?)"), r"[,;:]"],
      # Harmless extras: the kind of sauna and how often (infrared,
      # sessions), the sweating itself, verbs that say "detox" again (remove,
      # pull out, get rid of), and where from (your body, your skin).
@@ -1291,7 +1301,15 @@ FIXED_ANSWERS = [
                 # a virus, being viral, helping a virus (RV2 re-review F4).
                 _w(r"(?:kills?|stops?|prevents?|keeps? (?:you )?from) (?:\w+ ){0,2}?immun\w*",
                    r"boosts? (?:\w+ ){0,2}?(?:flu|influenza|colds?|virus\w*|viral)", r"(?:is|are) viral",
-                   r"help\w* (?:\w+ ){0,1}?virus\w*")],
+                   r"help\w* (?:\w+ ){0,1}?virus\w*"),
+                # Who does what to whom: the illness doing something to
+                # garlic or honey, garlic and honey being or doing the
+                # illness (q19 2C own attacks).
+                _w(r"(?:flu|influenza|colds?|immun\w*|virus\w*|viral) (?:\w+ ){0,2}?(?:kills?|stops?|boosts?|prevents?|"
+                   r"cures?|treats?|fights?|helps?|eases?|reduces?|relieves?|works?|keeps?) (?:\w+ ){0,2}?"
+                   r"(?:(?:raw|fresh|fermented) )?(?:garlic|hon(?:e)?y)",
+                   r"do (?:the |a )?(?:flu|influenza|colds?|virus\w*)", r"(?:is|are) (?:the |a )?(?:flu|influenza|colds?|virus\w*)",
+                   r"help\w* (?:the |a |your )?(?:flu |cold )?virus\w*"), r"[,;:]"],
      # Harmless extras: how the two are taken (raw, fresh, fermented,
      # eaten, garlic in honey, garlic plus honey), verbs in the same sense
      # as "fight" (boost, prevent, kill, stop, keep you from) and the
