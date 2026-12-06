@@ -18630,6 +18630,27 @@ t("Q19 2C4 ozempic: the plain-claim guard keeps a second medicine, a second cond
       "Ozempic and naltrexone cure alcoholism", "Ozempic cures alcoholism and diabetes",
       "Ozempic cures alcoholism in some people", "Ozempic cures alcoholism for good",
       "Ozempic medication cures alcoholism")))
+_q19_check_row(
+    "Q19 2C5 saunas", "sauna-detox",
+    ("Saunas help your body detox", "Saunas detox your body", "Do saunas detox your body?",
+     "Sweating in a sauna removes toxins", "Infrared saunas detox you", "Saunas flush out toxins",
+     "Suanas help you detox", "Saunas help you sweat out toxins", "Steam rooms detox your skin",
+     "Saunas remove heavy metals"),
+    ("Saunas lower blood pressure", "Saunas help sore muscles", "Saunas help you sleep", "Sweating detoxes your body",
+     "Saunas do not detox your body", "Saunas are safe in pregnancy", "Sauna detox helps drug withdrawal",
+     "Detox teas cleanse your body", "Cold plunges reduce inflammation"),
+    "Saunas help your body detox", "complicated",
+    "Saunas help the body sweat out some toxins, but exercise works better for removing heavy metals.",
+    "It remains unclear if sauna use removes enough toxins to improve long-term health outcomes.",
+    "There have been only a small number of studies on “detoxification” programs in people.",
+    "35410004")
+_q19_sauna = next(r_ for r_ in _c_sl.FIXED_ANSWERS if r_["id"] == "sauna-detox")
+t("Q19 2C5 saunas: every label's words say there is not enough good research to say, never that no good study shows",
+  all("not enough good research to say" in x_ and "no good study" not in x_ and "no good research" not in x_
+      for x_ in _q19_sauna["tldr"].values()) and "not been tested" not in _q19_sauna["still_open"])
+t("Q19 2C5 saunas: the source line says plainly that NCCIH lists sauna use and does not test saunas",
+  "lists using a sauna among the approaches detox programs use" in _q19_sauna["page"]
+  and "it does not test saunas" in _q19_sauna["page"])
 # _Q19_ROWS_HERE
 t("no test opened a network connection or looked a host up", not NET_TRIES, NET_TRIES[:5])
 print(f"\n{sum(results)}/{len(results)} passed")

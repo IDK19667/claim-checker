@@ -1239,6 +1239,36 @@ FIXED_ANSWERS = [
      "quote": "These findings have strengthened the rationale for randomized clinical trials to determine whether "
               "GLP-1RAs are safe and effective treatments for alcohol use disorder.",
      "checked": "2026-12-05"},
+    # Saunas and detox. No authority rules on saunas themselves: NCCIH lists
+    # sauna use among detox approaches and finds few studies of detox
+    # programs, so every label's words say there is not enough good research
+    # to say, never that a study shows it does not work.
+    {"id": "sauna-detox", "kind": "topic",
+     "when": [_w(r"saunas?", r"suanas?", r"steam rooms?", r"sweat lodges?"),
+              _w(r"detox\w*", r"toxins?", r"toxic", r"cleans\w*", r"flush\w*", r"heavy metals?", r"purif\w*",
+                 r"sweat\w* out", r"impurities")],
+     "unless": [_w(r"not", r"no", r"never", r"\w+n't", r"cannot", r"myths?"), CHILD,
+                _w(r"pregnan\w*", r"drugs?", r"withdrawal", r"addiction", r"alcohol\w*")],
+     "tldr": {
+         "complicated": "Saunas make you sweat, and sweat does contain some metals, but there is not enough good "
+                        "research to say sauna sweating removes toxins in amounts that matter for health.",
+         "insufficient": "There is not enough good research to say saunas detox your body: sweat does contain some "
+                         "metals, but it is not known whether sauna sweating removes toxins in amounts that matter "
+                         "for health.",
+         "false": "Saunas make you sweat, but there is not enough good research to say sauna sweating removes "
+                  "toxins from your body in amounts that matter for health.",
+     },
+     "still_open": "Whether sauna sweating lowers the amount of any toxin in the body enough to change health still "
+                   "needs good studies.",
+     "pmid": "35410004",
+     "url": "https://www.nccih.nih.gov/health/detoxes-and-cleanses-what-you-need-to-know",
+     "page": "NCCIH (US National Center for Complementary and Integrative Health), \u201cDetoxes\u201d and "
+             "\u201cCleanses\u201d: What You Need To Know, last updated March 2025. The page lists using a sauna "
+             "among the approaches detox programs use; it does not test saunas and gives no finding on them. "
+             "That sweat contains some metals rests on PMID 35410004 (2022, metals measured in the sweat of 12 "
+             "students running or sitting in a sauna).",
+     "quote": "There have been only a small number of studies on \u201cdetoxification\u201d programs in people.",
+     "checked": "2026-12-05"},
 ]
 for _r in FIXED_ANSWERS:
     _r["_when"] = [re.compile(p) for p in _r["when"]]
