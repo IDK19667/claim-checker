@@ -5323,6 +5323,52 @@ t("  trials marked 'for' never turn the model's no into a yes",
   _v["verdict"] == "false" and _v["tldr"] != verdict.RANKED_TLDR["true"]
   and "fairer test" not in _v["explanation"]
   and not any("Trials outrank them" in p for p in fg.models.prompts[-fg.models.calls:]), _v)
+# Q20: on a claim about pregnancy, nursing or a child's safety the rule may keep
+# a stamp or move it toward no, but never lifts the model's tie to a yes.
+_TEA_PREG = "Green tea lowers blood pressure in pregnancy"
+_TEA_KID = "Green tea is safe for children and lowers their blood pressure"
+t("  (the two claims below are vulnerable-group claims by the engine's own test)",
+  verdict.vulnerable_group(_TEA_PREG) == "pregnancy" and verdict.vulnerable_group(_TEA_KID) == "child"
+  and verdict.vulnerable_group(_TEA_CLAIM) == "")
+fg.models.calls = 0
+fg.models.script = [Resp(_TIE)] * 6
+_v = verdict.weigh_evidence(_TEA_PREG, [dict(x) for x in (_TEA_MA, _TEA_COHORT, _TEA_SURVEY)], _TEA_Q)
+t("  trials say yes on a pregnancy claim: the model's tie stands, code does not lift it",
+  _v["verdict"] == "complicated" and _v["tldr"] != verdict.RANKED_TLDR["true"]
+  and "Randomized trials say yes" not in _v["tldr"], _v)
+t("  and nothing in the answer says the trials settle it, nor is the model told they must",
+  "verdict follows the trials" not in _v["explanation"] and "fairer test" not in _v["explanation"]
+  and not any("Trials outrank them" in p for p in fg.models.prompts[-fg.models.calls:]), _v)
+
+
+def _rank_read(claim, parsed, studies):
+    return verdict._read_verdict(json.dumps(parsed), None, [dict(x) for x in studies], claim,
+                                 subject="green tea", outcome="blood pressure")
+
+
+_tie_p = json.loads(_TIE)
+_kid = _rank_read(_TEA_KID, _tie_p, (_TEA_MA, _TEA_COHORT, _TEA_SURVEY))
+t("  the same on a child-safety claim",
+  _kid["verdict"] == "complicated" and _kid["ranked"] is None
+  and _kid["tldr"] != verdict.RANKED_TLDR["true"] and "fairer test" not in _kid["explanation"], _kid)
+_plain = _rank_read(_TEA_CLAIM, _tie_p, (_TEA_MA, _TEA_COHORT, _TEA_SURVEY))
+t("  an ordinary claim with the same reading is still lifted, exactly as before",
+  _plain["verdict"] == "true" and _plain["tldr"] == verdict.RANKED_TLDR["true"]
+  and _plain["ranked"] and _plain["ranked"]["trials"] == [1] and _plain["ranked"]["weaker"] == [2, 3]
+  and "Randomized trials (Study 1) found it does" in _plain["explanation"], _plain)
+_tie_no = {**_tie_p, "relevance": [_f(1, "against"), _f(2, "for"), _f(3, "for")]}
+_preg_no = _rank_read(_TEA_PREG, _tie_no, (_TEA_RCT_NO, _TEA_COHORT, _TEA_SURVEY))
+t("  on a pregnancy claim the rule still moves a tie toward no when trials found nothing",
+  _preg_no["verdict"] == "false" and _preg_no["tldr"] == verdict.RANKED_TLDR["false"]
+  and _preg_no["ranked"] and "found it does not" in _preg_no["explanation"], _preg_no)
+_yes_p = {**_tie_p, "verdict": "true", "tldr": "Green tea lowers blood pressure a little in pregnancy."}
+_preg_yes = _rank_read(_TEA_PREG, _yes_p, (_TEA_MA, _TEA_COHORT, _TEA_SURVEY))
+_plain_yes = _rank_read(_TEA_CLAIM, _yes_p, (_TEA_MA, _TEA_COHORT, _TEA_SURVEY))
+t("  and keeps the model's own yes, saying the weaker studies disagree, as on any claim",
+  _preg_yes["verdict"] == "true" and _preg_yes["ranked"] is None
+  and _preg_yes["tldr"] == "Green tea lowers blood pressure a little in pregnancy."
+  and "Randomized trials (Study 1) found it does" in _preg_yes["explanation"]
+  and _preg_yes["explanation"] == _plain_yes["explanation"], (_preg_yes, _plain_yes))
 _PILOT = VJ("complicated", [1, 2], tldr="The evidence is mixed.",
             evidence=["A pilot trial found lower blood pressure (Study 1)."],
             relevance=[_f(1, "for"), _f(2, "against")])

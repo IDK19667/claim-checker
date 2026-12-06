@@ -3117,6 +3117,13 @@ def _read_verdict(raw, stop_note, studies: list[dict], claim: str = "",
     # claim's own words ("cures diabetes") is the answer the claim needs.
     if ranked and verdict == "false" and ranked["verdict"] == "true":
         ranked = None
+    # On a claim about pregnancy, nursing or a child's safety it never lifts
+    # the model's tie to a yes either: it may keep a stamp or move it toward
+    # no. A trial that says yes there is rarely a test of the claim in that
+    # group, and a wrong yes is the answer that can hurt. With no lift there
+    # is nothing for the trials sentence to explain, so it goes too.
+    if ranked and ranked["verdict"] == "true" and verdict != "true" and vulnerable_group(claim):
+        ranked = None
     ranked = _flagged_cannot_win(ranked, verdict)
     forced_rank = None
     # Set when a takeaway below is code's own, written for the stamp it set:
