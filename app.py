@@ -357,6 +357,8 @@ def _claim_review_jsonld(cached: dict, url: str) -> dict:
     """
     studies = cached.get("studies") or []
     cited = display.relied_pmids(cached.get("cited_studies"), studies)
+    # The stamp and takeaway the page shows after the life-stage rule.
+    stamp, short = _stage_stamp(cached["claim_text"], cached["verdict"], cached.get("tldr"))
     return {
         "@context": "https://schema.org",
         "@type": "ClaimReview",
@@ -372,11 +374,11 @@ def _claim_review_jsonld(cached: dict, url: str) -> dict:
         },
         "reviewRating": {
             "@type": "Rating",
-            "ratingValue": RATING.get(cached["verdict"], 3),
+            "ratingValue": RATING.get(stamp, 3),
             "bestRating": 5,
             "worstRating": 1,
-            "alternateName": shown_label(cached["claim_text"], cached["verdict"]),
-            "ratingExplanation": cached.get("tldr") or cached.get("explanation") or "",
+            "alternateName": shown_label(cached["claim_text"], stamp),
+            "ratingExplanation": short or cached.get("explanation") or "",
         },
         "itemReviewed": {"@type": "Claim", "text": cached["claim_text"]},
         "citation": [_citation(s, s.get("pmid") in cited) for s in studies],
@@ -744,11 +746,12 @@ def _render_home():
             typed = claim if cached else None
         block = library.checked_block(entry) if entry else None
         if cached:
-            label = shown_label(cached["claim_text"], cached["verdict"])
+            stamp, short = _stage_stamp(cached["claim_text"], cached["verdict"], cached["tldr"])
+            label = shown_label(cached["claim_text"], stamp)
             share_url = f"{_base_url()}/?q={quote(cached['claim_text'])}"
             preview = {
                 "title": f"{label}: “{cached['claim_text']}”",
-                "description": cached["tldr"] or cached["explanation"],
+                "description": short or cached["explanation"],
                 "image": f"{_base_url()}/og/{quote(db.normalize_claim(cached['claim_text'] if typed else claim), safe='')}.png",
                 "url": share_url,
             }
@@ -1458,11 +1461,48 @@ def _nothing_relied(claim, verdict_value, tldr, studies=None):
     return "insufficient", out, True
 
 
+# The doctor line after a takeaway a life-stage row set, as the guidance
+# rule writes it for the same life stage.
+STAGE_DOCTOR = {"pregnancy": verdict.PREGNANCY_DOCTOR, "breastfeeding": verdict.PREGNANCY_DOCTOR,
+                "child": verdict.CHILD_DOCTOR}
+
+
+def _stage_avoided(claim, verdict_value):
+    """The life-stage row (safety_lines.stage_avoid) that sets this answer to
+    "false", or None. A "false" is left as the engine wrote it, and so is an
+    unknown stamp."""
+    if verdict_value not in ("true", "complicated", "insufficient"):
+        return None
+    return safety_lines.stage_avoid(claim)
+
+
+def _stage_tldr(row) -> str:
+    """The takeaway a life-stage row writes: its sentence after the guidance
+    lead, then the doctor line for the life stage."""
+    return f"{verdict.GUIDELINE_LEAD}{row['says']} {STAGE_DOCTOR.get(row['stage'], '')}".strip()
+
+
+def _stage_stamp(claim, verdict_value, tldr):
+    """(stamp, takeaway) after the life-stage rule, for a surface that shows
+    a saved answer's stamp without building the whole page."""
+    row = _stage_avoided(claim, verdict_value)
+    return ("false", _stage_tldr(row)) if row else (verdict_value, tldr)
+
+
 def _shown_verdict(v: dict) -> str:
     """The verdict a saved answer's result page shows. Every public list
     reads a saved answer's stamp from here (or from _listed, which this is),
     so no list is ever surer than the page it links to."""
     return _listed(v)["verdict"]
+
+
+def _stage_listed(out: dict) -> dict:
+    """A list entry after the life-stage rule, which sets the stamp last, as
+    on the page (_check_response)."""
+    row = _stage_avoided(out.get("claim_text"), out.get("verdict"))
+    if row:
+        return dict(out, verdict="false", **({"tldr": _stage_tldr(row)} if "tldr" in out else {}))
+    return out
 
 
 def _listed(v: dict) -> dict:
@@ -1476,16 +1516,16 @@ def _listed(v: dict) -> dict:
             stamp, tldr, unseated = _nothing_relied(v.get("claim_text"), v.get("verdict"), v.get("tldr"),
                                                     v.get("studies"))
             if unseated:
-                return dict(v, verdict=stamp, **({"tldr": tldr} if "tldr" in v else {}))
+                return _stage_listed(dict(v, verdict=stamp, **({"tldr": tldr} if "tldr" in v else {})))
     outcome = _outcome_group(v.get("search_query"))
     try:
         if any(_capped_true(v["verdict"], v["claim_text"], v["studies"], used, outcome, v.get("tldr"))
                for used in _readings(v["studies"], cited, v.get("search_query"))):
-            return dict(v, verdict="complicated")
+            return _stage_listed(dict(v, verdict="complicated"))
     except Exception:  # noqa: BLE001
         if v.get("verdict") == "true" and not _from_guidance(v.get("tldr"), v.get("claim_text")):
-            return dict(v, verdict="complicated")
-    return v
+            return _stage_listed(dict(v, verdict="complicated"))
+    return _stage_listed(v)
 
 
 def _retracted_review_rules(explanation, breakdown, studies, cited):
@@ -1632,6 +1672,25 @@ def _check_response(claim, search_query, verdict_value, tldr, explanation, cited
         # already on the page, and repeating it would pass it off as reasoning.
         explanation = breakdown_mod.held_to_sources(explanation, studies, relied, claim=claim)
         breakdown = breakdown_mod.hold_breakdown(breakdown, studies, relied, claim=claim)
+    # A claim that something an authority says to avoid in a life stage is
+    # good, safe or recommended there (safety_lines.stage_avoid) never reads
+    # as a yes: the stamp becomes "false" the way the guidance rule sets it
+    # (verdict._restamp), with the row's sourced sentence as the takeaway and
+    # its still open line, and every rule below treats it as a guidance
+    # answer. On the way out, so a saved answer gets it too.
+    stage_row = _stage_avoided(claim, verdict_value)
+    if stage_row:
+        restamped = verdict._restamp(
+            {"verdict": verdict_value, "tldr": tldr, "explanation": explanation, "breakdown": breakdown,
+             "still_open": still_open}, "false", verdict.GUIDELINE_LEAD + stage_row["says"],
+            STAGE_DOCTOR.get(stage_row["stage"], ""), claim)
+        verdict_value, tldr = restamped["verdict"], restamped["tldr"]
+        # Code's own "the verdict follows the trials" goes when the trials
+        # pointed the other way (verdict.unranked).
+        explanation = (verdict.unranked(restamped["explanation"], "false")
+                       or verdict.GUIDELINE_LEAD + stage_row["says"])
+        breakdown = restamped["breakdown"]
+        still_open = stage_row["still_open"]
     # An answer the guidance rule set is never followed by words saying the
     # claim cannot be rated: the page says it rests on that guidance instead.
     if verdict.from_guidance(tldr, claim):

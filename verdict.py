@@ -35,6 +35,7 @@ from concurrent.futures import ThreadPoolExecutor, TimeoutError as _FutureTimeou
 import breakdown
 import evidence
 import pubmed
+import safety_lines
 
 # "insufficient" is "Not enough evidence": nothing found tests the claim.
 # It is not a softer "complicated", which is for real evidence that is
@@ -1742,8 +1743,11 @@ def from_guidance(tldr, claim) -> bool:
     on a claim the rule reads at all (guideline_topic: follow_guidelines
     writes the lead on no other claim). A lead on any other claim (a row
     saved before the model's own lead was taken off) is an ordinary answer.
-    Guidance only added to a "Not enough evidence" takeaway does not count."""
-    return str(tldr or "").startswith(GUIDELINE_LEAD) and guideline_topic(claim)
+    Guidance only added to a "Not enough evidence" takeaway does not count.
+    A claim a life-stage row speaks to (safety_lines.stage_avoid) counts as
+    one guidance is read for: app._check_response writes the lead there."""
+    return str(tldr or "").startswith(GUIDELINE_LEAD) and (
+        guideline_topic(claim) or safety_lines.stage_avoid(claim) is not None)
 
 
 def unrated_said(text: str) -> str:
@@ -3500,6 +3504,22 @@ def _ranked_sentence(ranked: dict) -> str:
     return (f"Randomized trials ({_refs(ranked['trials'])}) found {found}, and they are the "
             f"fairer test. The {ranked['kinds']} that point the other way "
             f"({_refs(ranked['weaker'])}) count for less, so the verdict follows the trials.")
+
+
+# The two sentences _ranked_sentence writes, found again in a saved
+# explanation, with the way the trials pointed ("does" or "does not").
+_RANKED_SAID = re.compile(
+    r"\s*Randomized trials \([^()]*\) found it (does not|does), and they are the fairer test\."
+    r"(?:\s*The [^.]*? that point the other way \([^()]*\) count for less, so the verdict follows the trials\.)?")
+
+
+def unranked(explanation: str, stamp: str) -> str:
+    """`explanation` without code's own "the verdict follows the trials"
+    sentences when the trials pointed the other way from `stamp`: under a
+    stamp set later by a rule that outranks them, they would argue with it."""
+    want = {"true": "does", "false": "does not"}.get(stamp)
+    return _RANKED_SAID.sub(lambda m: m.group(0) if m.group(1) == want else "",
+                            explanation or "").strip()
 
 
 # What the answer says when the harm guard has to act. The risk sentence
