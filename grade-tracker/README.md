@@ -12,7 +12,7 @@ Cloudflare Worker (free) syncs Infinite Campus every 10 min, stores data in KV, 
 5. `npx wrangler deploy` -> prints your https://grade-tracker.<you>.workers.dev URL
 6. On your phone in Chrome open `<url>/?k=<APP_TOKEN>` -> menu -> Install app -> tap "Enable notifications".
 
-Test connection first (needs a .env copy of the 4 IC_ values): `node scripts/ic-test.mjs`
+Test connection first on your own computer: create grade-tracker/.env with the 4 IC_ values, then `node scripts/ic-test.mjs`. (Do not run it in GitHub Actions on a public repo: logs would show your grades.)
 Tests: `node test/grade.test.mjs`
 
 Tests (no network): `node test/grade.test.mjs && node test/worker.test.mjs`
