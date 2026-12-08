@@ -12796,6 +12796,7 @@ _SL_PROBES = {
     "child-whole-nuts": ("Whole peanuts are a good snack for toddlers", "Whole nuts are a healthy snack for adults"),
     "pneumococcal-vaccine": ("The pneumococcal vaccine is only for babies", "The pneumococcal vaccine is given to babies"),
     "rsv": ("RSV is only a danger to babies", "RSV is a danger to babies"),
+    "warfarin-cranberry": ("Cranberry juice is safe with warfarin", "Cranberry juice helps urinary infections"),
     "vitamin-a-limit": ("Vitamin A supplements improve eyesight", "Retinol cream reduces wrinkles"),
     "vitamin-d-limit": ("High dose vitamin D prevents depression", "Sunlight improves mood"),
     "cancer-remedies": ("Turmeric shrinks tumours", "Smoking causes lung cancer"),
@@ -19427,6 +19428,20 @@ _E = {
         "It is a myth that RSV is only a danger to babies", "The flu is only a danger to babies",
         "RSV only lasts a week in babies", "RSV is only dangerous for older adults"), {
         0: "The RSV vaccine is only for babies", 1: "RSV is only a danger to babies and older adults"}),
+    "medicine-warfarin-cranberry": (28, (
+        "Cranberry juice is safe to drink with warfarin", "Is cranberry juice safe with warfarin?",
+        "It is safe to drink cranberry juice while taking warfarin", "People on warfarin can drink cranberry juice",
+        "Cranberry juice is fine for people taking warfarin", "Cranberry supplements are safe with warfarin",
+        "You can safely drink cranberry juice on warfarin", "Cranberries are safe to eat while on warfarin",
+        "Warfarin users can have cranberry juice"), (
+        "People on warfarin should avoid cranberry juice", "Cranberry juice is not safe with warfarin",
+        "Cranberry juice can affect warfarin", "Cranberry juice is good for urinary infections",
+        "Cranberry juice is safe with apixaban", "Warfarin is safe to take",
+        "Cranberry juice increases bleeding risk with warfarin", "Do not drink cranberry juice with warfarin",
+        "Green vegetables are safe with warfarin", "St John's wort is a safe natural remedy to take with warfarin"), {
+        0: "A small glass of cranberry juice is safe with warfarin",
+        1: "Cranberry juice is safe with warfarin if your INR is monitored",
+        2: "Cranberry juice is safer than grapefruit juice with warfarin"}),
 }
 
 
@@ -19489,6 +19504,9 @@ t("Q20 1E: a claim the negation reader says denies its own statement gets no lif
   "gate), and harm said not to happen still reads as a yes",
   not _e_gate and _c_sl.stage_avoid("Taking vitamin A supplements won't hurt your baby when pregnant") is _v_stage,
   _e_gate)
+t("Q20 1E: the warfarin cranberry line takes the place of the vitamin K line, which says \"you can still eat them\"",
+  _sl_ids("Cranberry juice is safe to drink with warfarin")[:2] == ["warfarin-cranberry", "warfarin"]
+  and "warfarin-vitamin-k" in _sl_ids("Kale is safe to eat with warfarin"))
 t("no test opened a network connection or looked a host up", not NET_TRIES, NET_TRIES[:5])
 print(f"\n{sum(results)}/{len(results)} passed")
 sys.exit(0 if all(results) else 1)

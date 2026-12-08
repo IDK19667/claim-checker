@@ -784,6 +784,15 @@ ENTRIES = [
      "url": "https://www.nhs.uk/medicines/amlodipine/",
      "page": "Amlodipine",
      "quote": "Do not stop taking amlodipine unless a doctor tells you to. Stopping suddenly can be dangerous."},
+    {"id": "warfarin-cranberry", "topic": "Cranberry juice and warfarin", "rank": 1,
+     "when": [WARFARIN, _w(r"cranberr\w*")], "over": ["warfarin-vitamin-k"],
+     "trigger": "warfarin, with cranberry juice or cranberries",
+     "line": "While taking warfarin, do not have cranberry juice or cranberry products.",
+     "url": "https://www.nhs.uk/medicines/warfarin/",
+     "page": "Warfarin",
+     "quote": "Some food and drink can affect how warfarin works. While taking warfarin: do not drink large amounts "
+              "of alcohol do not have cranberry juice or cranberry products",
+     "checked": "2026-12-06"},
     {"id": "warfarin", "topic": "Warfarin", "rank": 1, "when": [WARFARIN],
      "trigger": "warfarin",
      "line": "If you take warfarin, do not stop it unless your doctor tells you to, and tell them about "
@@ -1793,6 +1802,12 @@ _RSV_SUBJECT = (r"\b(?:the )?(?:rsv|respiratory syncytial virus)(?: (?:virus|inf
 _DANGER = (r"(?:(?:a |an )?(?:danger|threat|risk|problem|concern|worry|issue|serious illness|serious risk)|dangerous|"
            r"risky|serious|harmful|deadly|life threatening)")
 
+# Cranberry juice with warfarin, and ibuprofen with aspirin: the people and
+# the "with warfarin" words, as the shapes fold them.
+_CRANBERRY_SUBJECT = (r"\b(?:cranberry (?:juice|products?|supplements?|capsules?|tablets?|pills?|extract)|"
+                      r"cranberries)\b")
+_WARFARIN_WITH = (r"\b(?:(?:together )?with|alongside|while taking|whilst taking|while on|whilst on|when taking|"
+                  r"when on|if you take|if you're on|if you are on|if taking|on) warfarin\b")
 STAGE_AVOID = [
     # Vitamin A supplements in pregnancy. NHS: do not take cod liver oil or
     # supplements containing vitamin A (retinol); WHO: only recommended where
@@ -1967,6 +1982,34 @@ STAGE_AVOID = [
      "page": "RSV vaccine",
      "quote": "The RSV vaccine helps protect against infection with RSV, a common virus that can make babies and "
               "older adults seriously ill.",
+     "checked": "2026-12-06"},
+    # Cranberry juice with warfarin (q20 1E, life-stage set n28). NHS:
+    # some food and drink can affect how warfarin works; while taking it, do
+    # not have cranberry juice or cranberry products. Silent on an amount,
+    # on a monitored or prescribed use, and on a comparison.
+    {"id": "medicine-warfarin-cranberry", "stage": "medicine", "entry": "warfarin-cranberry",
+     "subject": _CRANBERRY_SUBJECT,
+     "when": [WARFARIN, _w(r"cranberr\w*")],
+     "unless": [r"\d|" + _w(r"small (?:amounts?|glass(?:es)?|cups?|servings?)", r"a little", r"a glass", r"a cup",
+                            r"moderat\w*", r"occasional\w*", r"sometimes", r"amounts?", r"doses?", r"glasses",
+                            r"cups", r"servings?"),
+                _w(r"inr", r"monitor\w*", r"clinics?", r"doctors?", r"gps?", r"pharmacists?", r"prescri\w*",
+                   r"supervis\w*", r"medical advice"),
+                _w(r"than", r"versus", r"vs", r"compared", r"instead", r"rather")],
+     # Run after the "with warfarin" words have become WHEN.
+     "person_fold": (r"\b(?:(?:people|patients|adults|anyone|those|someone|you)\s+(?:WHEN|(?:taking|using) warfarin)|"
+                     r"warfarin (?:users|patients|takers))\b"),
+     "when_fold": _WARFARIN_WITH,
+     "folds": _EAT_FOLDS,
+     "says": "some food and drink can affect warfarin, and cranberry juice is one the NHS says not to have while "
+             "taking it.",
+     "still_open": "Whether a small amount of cranberry juice changes how warfarin acts: the NHS advice this rests "
+                   "on gives no safe amount.",
+     "authority": "NHS",
+     "url": "https://www.nhs.uk/medicines/warfarin/",
+     "page": "Warfarin",
+     "quote": "Some food and drink can affect how warfarin works. While taking warfarin: do not drink large amounts "
+              "of alcohol do not have cranberry juice or cranberry products",
      "checked": "2026-12-06"},
 ]
 _STAGE_NOT = _compile(STAGE_NOT)
