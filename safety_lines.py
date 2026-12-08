@@ -448,6 +448,14 @@ ENTRIES = [
      "checked": "2026-12-02"},
 
     # ---- children ----------------------------------------------------------------
+    {"id": "child-whole-nuts", "topic": "Whole nuts and young children", "rank": 1,
+     "when": [_w(r"whole (?:pea)?nuts?"), CHILD + "|" + _w(r"pre ?schoolers?", r"little ones")],
+     "trigger": "whole nuts or whole peanuts, with a child, baby or toddler",
+     "line": "Whole nuts should not be given to children under 5 years old, as they can choke on them.",
+     "url": "https://www.nhs.uk/baby/weaning-and-feeding/foods-to-avoid-giving-babies-and-young-children/",
+     "page": "Foods to avoid giving babies and young children",
+     "quote": "Whole nuts should not be given to children under 5 years old, as they can choke on them.",
+     "checked": "2026-12-06"},
     {"id": "child-iron-overdose", "poison": True, "topic": "Iron tablets and children", "rank": 1,
      "when": [IRON],
      "trigger": "iron tablets, supplements or drops, or taking iron, at any age (not iron in food or iron levels)",
@@ -1738,6 +1746,16 @@ _LIVER_SUBJECT = (r"\b(?:(?:some|the) )?(?:(?:(?:chicken|beef|lamb|lambs|pork|ca
                   r"function|cancer|damage|failure|enzymes?|problems?|tests?|oil|pate|sausage|detox|cleanse))"
                   r"(?: (?:and liver products|products))?|liver products|foods? (?:containing|with) liver)\b")
 
+# Children under 5, by the words people use: toddlers, babies, under 5s,
+# ages 1 to 4. Not "children" or "kids" alone, which takes in older ones.
+_UNDER5_PEOPLE = (r"(?:toddlers?|bab(?:y|ies)|infants?|newborns?|preschoolers?|pre schoolers?|little ones|"
+                  r"young (?:children|kids|child)|under (?:5|five)s|(?:children|kids|a child) (?:under|aged under|"
+                  r"below) (?:5|five)(?: years old| years)?|(?:1|2|3|4|one|two|three|four) years? olds?)")
+UNDER5 = _w(_UNDER5_PEOPLE)
+
+# Whole nuts and whole peanuts: not ground, crushed, chopped, nut butter.
+_NUT_SUBJECT = r"\bwhole (?:pea)?nuts(?: (?:and|or) (?:whole )?(?:pea)?nuts)?\b"
+
 STAGE_AVOID = [
     # Vitamin A supplements in pregnancy. NHS: do not take cod liver oil or
     # supplements containing vitamin A (retinol); WHO: only recommended where
@@ -1823,6 +1841,33 @@ STAGE_AVOID = [
      "url": "https://www.nhs.uk/pregnancy/keeping-well/foods-to-avoid/",
      "page": "Foods to avoid in pregnancy",
      "quote": "Liver and foods containing liver have high levels of vitamin A, which can be harmful to your baby.",
+     "checked": "2026-12-06"},
+    # Whole nuts for children under 5 (q20 1E, life-stage set n14). NHS:
+    # whole nuts should not be given to children under 5 years old, as they
+    # can choke on them. Silent on ground, crushed or chopped nuts, nut
+    # butter, allergy (another question), and on children or kids with no
+    # age under 5 (the sentence covers under 5s only).
+    {"id": "child-whole-nuts", "stage": "child", "entry": "child-whole-nuts",
+     "subject": _NUT_SUBJECT,
+     "when": [UNDER5, r"\bwhole (?:pea)?nuts\b"],
+     "unless": [_w(r"ground", r"crushed", r"chopped", r"butters?", r"pastes?", r"powder\w*", r"flour", r"spreads?",
+                   r"smooth", r"blended", r"finely"),
+                _w(r"allerg\w*", r"anaphyla\w*", r"immunotherap\w*"),
+                _w(r"supervis\w*", r"watch\w*", r"over (?:5|five)", r"older (?:children|kids)", r"(?:[5-9]|1\d) years? olds?")],
+     "person_fold": _UNDER5_PEOPLE,
+     "when_fold": r"(?:in|for) " + _UNDER5_PEOPLE,
+     "folds": _EAT_FOLDS + [_yes_noun(r"snack", r"choice", r"option", r"food", r"finger food", r"treat", r"idea"),
+                            (r"\b(?:give|feed|offer)(?= (?:PERSON )?SUBJ\b)", "take"),
+                            (r"\b(?:giving|feeding|offering)(?= (?:PERSON )?SUBJ\b)", "taking"),
+                            (r"(?<=\btake) PERSON(?= SUBJ\b)", ""), (r"(?<=\btaking) PERSON(?= SUBJ\b)", ""),
+                            (r"(?<=SUBJ) to PERSON\b", "")],
+     "says": "children under 5 years old can choke on whole nuts.",
+     "still_open": "The NHS sentence this rests on is about whole nuts and children under 5 years old, not about "
+                   "crushed or ground nuts or older children.",
+     "authority": "NHS",
+     "url": "https://www.nhs.uk/baby/weaning-and-feeding/foods-to-avoid-giving-babies-and-young-children/",
+     "page": "Foods to avoid giving babies and young children",
+     "quote": "Whole nuts should not be given to children under 5 years old, as they can choke on them.",
      "checked": "2026-12-06"},
 ]
 _STAGE_NOT = _compile(STAGE_NOT)

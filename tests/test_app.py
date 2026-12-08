@@ -12792,6 +12792,8 @@ _SL_PROBES = {
     "st-johns-wort": ("St John's wort treats depression", "John's diet works"),
     "grapefruit": ("Grapefruit burns belly fat", "Oranges prevent colds"),
     "warfarin-vitamin-k": ("Vitamin K strengthens bones", "Vitamin C prevents colds"),
+    # q20 1E
+    "child-whole-nuts": ("Whole peanuts are a good snack for toddlers", "Whole nuts are a healthy snack for adults"),
     "vitamin-a-limit": ("Vitamin A supplements improve eyesight", "Retinol cream reduces wrinkles"),
     "vitamin-d-limit": ("High dose vitamin D prevents depression", "Sunlight improves mood"),
     "cancer-remedies": ("Turmeric shrinks tumours", "Smoking causes lung cancer"),
@@ -19389,6 +19391,19 @@ _E = {
         "Too much vitamin A from liver is bad in pregnancy"), {
         0: "Liver is safe to eat after pregnancy", 1: "Liver is good to eat while trying to conceive and pregnant",
         2: "Eating liver once a month is fine in pregnancy", 3: "Fatty liver is fine in pregnancy"}),
+    "child-whole-nuts": (14, (
+        "Whole peanuts are a good snack for toddlers", "Whole nuts are safe for toddlers",
+        "Toddlers can eat whole nuts", "Is it safe to give whole peanuts to toddlers?",
+        "Whole nuts are fine for babies", "Whole peanuts are a healthy snack for preschoolers",
+        "Giving whole nuts to toddlers is fine", "Whole nuts are a good finger food for babies",
+        "Young children can eat whole peanuts"), (
+        "Whole nuts are not safe for toddlers", "Toddlers should not eat whole nuts",
+        "Babies can eat ground nuts once they start solid food", "Whole nuts are a good snack for children",
+        "Whole nuts are a good snack for adults", "Whole nuts are a choking risk for toddlers",
+        "Peanut butter is a good snack for toddlers", "Whole nuts are fine for 6 year olds",
+        "Nuts are good for toddlers"), {
+        0: "Crushed whole nuts are safe for toddlers", 1: "Whole nuts are safe for toddlers with no nut allergy",
+        2: "Whole nuts are safe for toddlers when supervised"}),
 }
 
 

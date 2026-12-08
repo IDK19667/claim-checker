@@ -111,6 +111,28 @@ def stays_out(key, was, now) -> bool:
     return False
 
 
+# q20 1E added library lines for six claims of the life-stage set. On these
+# claims, and on these alone, the safety step may differ from main, and only
+# by those lines: with the six new entries taken out, the step must give
+# main's output again. Every other step on them must be exactly main's.
+LINE_ADDED = {
+    "Whole peanuts are a good snack for toddlers": "child-whole-nuts",
+}
+t("allowed: six claims whose safety lines q20 1E added, no more", len(LINE_ADDED) <= 6
+  and not (MUST_MATCH & set(LINE_ADDED)) and not (set(ALLOWED) & set(LINE_ADDED)))
+
+
+def safety_without_new(claim):
+    """The safety step with the q20 1E entries taken out of the library."""
+    import safety_lines
+    keep = safety_lines.ENTRIES
+    safety_lines.ENTRIES = [e for e in keep if e["id"] not in set(LINE_ADDED.values())]
+    try:
+        return neg_steps.encode("safety", safety_lines.safety(claim))
+    finally:
+        safety_lines.ENTRIES = keep
+
+
 differ = []
 for claim, want in MAIN["rows"].items():
     row = neg_steps.steps(claim)
@@ -118,6 +140,12 @@ for claim, want in MAIN["rows"].items():
     changed = [(k, w, g) for k, w, g in zip(KEYS, want, got) if w != g]
     if not changed:
         t(f"as on main: {claim!r}", True)
+        continue
+    if claim in LINE_ADDED:
+        new_line = LINE_ADDED[claim] in [e["id"] for e in __import__("safety_lines").match(claim)]
+        t(f"only the q20 1E line differs ({LINE_ADDED[claim]}): {claim!r}",
+          new_line and [k for k, _w, _g in changed] == ["safety"]
+          and safety_without_new(claim) == want[KEYS.index("safety")], changed[:4])
         continue
     differ.append(claim)
     if claim not in ALLOWED:
