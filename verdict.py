@@ -3590,6 +3590,24 @@ def unranked(explanation: str, stamp: str) -> str:
                             explanation or "").strip()
 
 
+# Code's own sentences for a label a life-stage row replaced (q20 1F): the
+# harm guard's "an answer that steers people ..." with what follows it, and
+# the narrow-population sentence of _read_verdict. Under the row's "false"
+# they would argue with the page. The model's own prose is not touched.
+_STAGE_UNSAID = re.compile(
+    r"\s*(?:An answer that steers people [^.]*? needs a randomized trial or a major review behind it, and none "
+    r"here says so\.(?:\s*The strongest evidence here \([^()]*\) points the other way\.)?"
+    r"(?:\s*(?:" + "|".join(re.escape(p[3]) for p in evidence._PRACTICES) + r"))?"
+    r"|Every study behind this was run in one group \([^()]*\), so it answers the claim for them and not for "
+    r"people in general\.)")
+
+
+def stage_unsaid(explanation: str) -> str:
+    """`explanation` without the code-written sentences (_STAGE_UNSAID) that
+    argued for the label a life-stage row replaced."""
+    return _STAGE_UNSAID.sub("", explanation or "").strip()
+
+
 # What the answer says when the harm guard has to act. The risk sentence
 # is evidence.protective_practice's, for the practice the claim is about.
 _GUARD_TLDR = {

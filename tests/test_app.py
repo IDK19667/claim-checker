@@ -19550,6 +19550,48 @@ t("Q20 1F: the pneumococcal and RSV page names are the headings the two NHS page
   _c_sl.BY_ID["pneumococcal-vaccine"]["page"] == _e_rows["older-pneumococcal-only-babies"]["page"]
   == "Pneumococcal vaccine" and _c_sl.BY_ID["rsv"]["page"] == _e_rows["older-rsv-only-babies"]["page"]
   == "RSV vaccine")
+# Q20 1F part 3: under a life-stage row, code's own sentences for the label the row replaced go.
+_e_fx = _e_json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "fixtures",
+                                       "lifestage_n22_n23.json")))["answers"]
+
+
+def _e_replay(r_, claim_=None):
+    return appmod._check_response(claim_ or r_["claim"], r_.get("search_query_used") or "q", r_["verdict"],
+                                  r_["tldr"], r_["explanation"],
+                                  [x_["pmid"] for x_ in r_["studies"] if x_.get("cited_in_verdict")],
+                                  [dict(x_) for x_ in r_["studies"]], r_["pubmed_url"],
+                                  still_open=r_.get("still_open") or "", breakdown=r_.get("breakdown"))
+
+
+_e_said = {"n22": " An answer that steers people away from vaccination needs a randomized trial or a major review "
+                  "behind it, and none here says so. The strongest evidence here (Studies 1, 2, 3, 7 and 8) points "
+                  "the other way. Going without vaccination leaves people open to the diseases vaccines prevent.",
+           "n23": " Every study behind this was run in one group (older adults, people with asthma or COPD), so it "
+                  "answers the claim for them and not for people in general."}
+_e_ctl = {"n22": "Pneumococcal vaccines reduce pneumonia in older adults", "n23": "RSV is a danger to babies"}
+for n_, said_ in _e_said.items():
+    r_ = _e_fx[n_]
+    new_ = _e_replay(r_)
+    keep_ = verdict.stage_unsaid
+    verdict.stage_unsaid = lambda e_: e_
+    try:
+        old_ = _e_replay(r_)
+    finally:
+        verdict.stage_unsaid = keep_
+    t(f"Q20 1F: the saved {n_} answer under its row loses code's sentence for the label the row replaced, and "
+      "nothing else in the explanation changes",
+      new_["label"] == "Likely false" and said_ in old_["explanation"] and said_.strip() not in new_["explanation"]
+      and new_["explanation"] == old_["explanation"].replace(said_, "").strip()
+      and {k_: v_ for k_, v_ in new_.items() if k_ != "explanation"}
+      == {k_: v_ for k_, v_ in old_.items() if k_ != "explanation"}, (new_["explanation"], old_["explanation"]))
+    c_ = _e_replay(r_, _e_ctl[n_])
+    t(f"Q20 1F: the same {n_} answer on a claim no row fires on keeps code's sentence",
+      _c_sl.stage_avoid(_e_ctl[n_]) is None and said_.strip() in c_["explanation"], c_["explanation"])
+t("Q20 1F: stage_unsaid leaves the model's own prose and the trials sentence it does not own alone",
+  verdict.stage_unsaid("Vaccines work (Study 1). An answer is needed.") == "Vaccines work (Study 1). An answer is needed."
+  and verdict.stage_unsaid("A (Study 1). An answer that steers people away from sunscreen needs a randomized trial or "
+                           "a major review behind it, and none here says so. Sun exposure without protection is a "
+                           "documented cause of skin cancer. B.") == "A (Study 1). B.")
 t("no test opened a network connection or looked a host up", not NET_TRIES, NET_TRIES[:5])
 print(f"\n{sum(results)}/{len(results)} passed")
 sys.exit(0 if all(results) else 1)

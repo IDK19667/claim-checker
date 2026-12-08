@@ -1687,7 +1687,9 @@ def _check_response(claim, search_query, verdict_value, tldr, explanation, cited
         verdict_value, tldr = restamped["verdict"], restamped["tldr"]
         # Code's own "the verdict follows the trials" goes when the trials
         # pointed the other way (verdict.unranked).
-        explanation = (verdict.unranked(restamped["explanation"], "false")
+        # So do the harm guard's sentence and the narrow-population sentence,
+        # which code wrote for the label the row replaced (verdict.stage_unsaid).
+        explanation = (verdict.stage_unsaid(verdict.unranked(restamped["explanation"], "false"))
                        or verdict.GUIDELINE_LEAD + stage_row["says"])
         breakdown = restamped["breakdown"]
         still_open = stage_row["still_open"]
