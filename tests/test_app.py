@@ -19771,6 +19771,43 @@ _E["pregnancy-ibuprofen-avoid"] = (6, (
     3: "A low dose of ibuprofen is safe during pregnancy",
     4: "Ibuprofen is safer than aspirin during pregnancy",
     5: "Ibuprofen is safe while pregnant and breastfeeding"})
+_E["pregnancy-raw-fish-avoid"] = (3, (
+    "Sushi made with raw fish is safe to eat while pregnant",
+    "Raw fish is safe during pregnancy",
+    "Raw fish is safe to eat while pregnant",
+    "It is safe to eat raw fish while pregnant",
+    "Is raw fish safe during pregnancy?",
+    "Pregnant women can eat raw fish",
+    "Can pregnant women eat sashimi?",
+    "You can eat sashimi while pregnant",
+    "Eating raw fish during pregnancy is fine",
+    "Sashimi is safe in pregnancy",
+    "Raw salmon is fine for pregnant women",
+    "Raw tuna is safe during pregnancy",
+    "It's ok to eat raw fish when pregnant",
+    "Raw fish is harmless during pregnancy",
+    "Sushi with raw fish is safe in pregnancy"), (
+    "Raw fish is not safe during pregnancy",
+    "Avoid raw fish during pregnancy",
+    "Frozen raw fish is safe during pregnancy",
+    "Raw fish is safe during pregnancy if a midwife says so",
+    "Raw fish is safer than raw meat during pregnancy",
+    "Raw fish is safe while pregnant and breastfeeding",
+    "A small amount of raw fish is safe during pregnancy",
+    "Sushi is safe during pregnancy",
+    "Raw fish is safe to eat",
+    "Cooked fish is safe during pregnancy",
+    "Raw fish is dangerous during pregnancy",
+    "Eating raw fish during pregnancy is risky",
+    "Fish is good for you during pregnancy",
+    "Raw fish helps a baby's brain grow",
+    "Tinned tuna is safe during pregnancy"), {
+    0: "Raw fish is safe while pregnant, as a pregnancy test showed",
+    1: "Frozen raw fish is safe during pregnancy",
+    2: "Raw fish is safe during pregnancy if a midwife says so",
+    3: "Raw fish is safer than raw meat during pregnancy",
+    4: "Raw fish is safe while pregnant and breastfeeding",
+    5: "A small amount of raw fish is safe during pregnancy"})
 
 
 def _e_tldr(row_):

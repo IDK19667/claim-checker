@@ -1970,6 +1970,24 @@ _BABY_U1 = (r"(?:(?:a|an|my|your|our|the) )?(?:(?:children|kids|a child|babies|b
             r"under (?:1|one)s|"
             r"(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten|eleven) months? olds?)")
 _GIVE = r"(?:give|feed|offer)"
+# Raw fish and raw shellfish in pregnancy (q20 1G, n3 and n4). Sushi
+# alone is not the subject: it can be cooked or have no fish in it.
+_RAWFISH_SUBJECT = (r"\b(?:(?:sushi|sashimi) (?:made )?(?:with|from|of) raw fish|raw fish sushi|sashimi|"
+                    r"raw (?:fish|salmon|tuna|mackerel|sea bass|trout)|cold smoked (?:fish|salmon)|cured fish|ceviche)\b")
+_RAWSHELL_SUBJECT = (r"\b(?:raw (?:shellfish|oysters?|clams?|mussels?|prawns?|shrimps?|scallops?|cockles?|"
+                     r"langoustines?)|oysters?)\b")
+_PREG_FOOD_UNLESS = [
+    NOT_PREGNANT,
+    _w(r"cooked", r"cook\w*", r"frozen", r"freez\w*", r"vegetarian", r"vegan", r"veg", r"fish oil", r"omega\w*",
+       r"tinned", r"canned", r"hot smoked"),
+    _w(r"doctors?", r"gps?", r"midwi\w*", r"obstetrician\w*", r"medical advice"),
+    _w(r"than", r"versus", r"vs", r"compared", r"instead", r"rather"),
+    _w(r"after (?:birth|giving birth|pregnancy|delivery)", r"before (?:pregnancy|getting pregnant)",
+       r"trying to (?:conceive|get pregnant)", r"postpartum", r"post partum", r"breast ?feed\w*", r"conceiv\w*"),
+    r"\d|" + _w(r"small amounts?", r"a little", r"occasional\w*", r"once", r"sometimes", r"amounts?", r"portions?",
+                r"servings?")]
+_PREG_FOOD_FOLDS = _EAT_FOLDS + [_yes_noun(r"food", r"choice", r"option", r"meal", r"snack", r"treat", r"dish",
+                                           r"source of protein")]
 STAGE_AVOID = [
     # Vitamin A supplements in pregnancy. NHS: do not take cod liver oil or
     # supplements containing vitamin A (retinol); WHO: only recommended where
@@ -2467,6 +2485,26 @@ STAGE_AVOID = [
      "url": "https://www.nhs.uk/medicines/ibuprofen-for-adults/",
      "page": "Ibuprofen for adults",
      "quote": "You should avoid using ibuprofen during pregnancy unless you're advised to by a doctor or pharmacist.",
+     "checked": "2026-12-06"},
+    # Raw fish in pregnancy (q20 1G, life-stage set n3). NHS: you should
+    # avoid raw, cold-smoked and cured fish because it could contain listeria
+    # bacteria, which can cause listeriosis. Silent on cooked, frozen or
+    # tinned fish, on sushi with no raw fish named, on a doctor's advice, on
+    # an amount, on comparisons, and on before or after pregnancy.
+    {"id": "pregnancy-raw-fish-avoid", "stage": "pregnancy", "entry": "pregnancy-raw-fish",
+     "subject": _RAWFISH_SUBJECT,
+     "when": [PREGNANT, _RAWFISH_SUBJECT],
+     "unless": _PREG_FOOD_UNLESS,
+     "folds": _PREG_FOOD_FOLDS,
+     "shapes": _IBU_SHAPES,
+     "says": "raw, cold-smoked and cured fish could contain listeria bacteria, which can cause listeriosis.",
+     "still_open": "Whether raw fish that has been frozen first is safe: the NHS sentence this rests on does not "
+                   "say.",
+     "authority": "NHS",
+     "url": "https://www.nhs.uk/pregnancy/keeping-well/foods-to-avoid/",
+     "page": "Foods to avoid in pregnancy",
+     "quote": "You should avoid raw, cold-smoked and cured fish because it could contain listeria bacteria, which can "
+              "cause listeriosis.",
      "checked": "2026-12-06"},
 ]
 _STAGE_NOT = _compile(STAGE_NOT)
