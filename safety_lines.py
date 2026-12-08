@@ -799,6 +799,15 @@ ENTRIES = [
      "checked": "2026-12-02"},
 
     # ---- prescribed medicines a reader might stop or swap ------------------------
+    {"id": "simvastatin-grapefruit", "topic": "Grapefruit juice and simvastatin", "rank": 1,
+     "when": [_w(r"simvastatin", r"zocor"), _w(r"grapefruit juice")],
+     "trigger": "simvastatin, with grapefruit juice",
+     "line": "While taking simvastatin, avoid drinking grapefruit juice: it can stop the medicine working properly.",
+     "url": "https://www.nhs.uk/medicines/simvastatin/",
+     "page": "NHS page on simvastatin, at this url (heading not read in queue 20)",
+     "quote": "You can eat as normal while taking simvastatin, but avoid drinking grapefruit juice as it can stop the "
+              "medicine working properly.",
+     "checked": "2026-12-06"},
     {"id": "statins", "topic": "Statins", "rank": 1, "when": [STATIN],
      "trigger": "statins, by name or as cholesterol lowering medicine",
      "line": "If you take a statin, talk to a doctor or pharmacist before stopping it.",
@@ -1940,6 +1949,12 @@ _SJW_SUBJECT = (r"\b(?:(?:the )?(?:herbal (?:remedy|supplement) )?(?:st\.? ?john
                 r"(?: (?:supplements?|tablets?|capsules?|pills?|tea|extract))?)\b")
 _REMEDY_YES = (r"\ba (?:(?:very|really|perfectly) )?(safe|fine|harmless) (?:(?:natural|herbal) )?(?:remedy|supplement|"
                r"option|choice|alternative|herb|treatment)\b", r"\1")
+# Grapefruit juice with simvastatin (q20 1G, n26). The NHS sentence names
+# the juice only, so whole grapefruit is not the subject.
+_SIMVA = r"(?:simvastatin|zocor)"
+_GJ_SUBJECT = r"\b(?:(?:a |some )?(?:glass of )?grapefruit juice)\b"
+_SIMVA_WITH = (rf"\b(?:(?:together )?with|alongside|while taking|whilst taking|while on|whilst on|when taking|"
+               rf"when on|if you take|if you're on|if you are on|if taking|on) {_SIMVA}\b")
 STAGE_AVOID = [
     # Vitamin A supplements in pregnancy. NHS: do not take cod liver oil or
     # supplements containing vitamin A (retinol); WHO: only recommended where
@@ -2316,6 +2331,36 @@ STAGE_AVOID = [
      "url": "https://www.nhs.uk/medicines/warfarin/",
      "page": "Warfarin",
      "quote": "Do not take the herbal remedy St John's wort or vitamin K supplements while you're taking warfarin.",
+     "checked": "2026-12-06"},
+    # Grapefruit juice with simvastatin (q20 1G, life-stage set n26). NHS:
+    # you can eat as normal while taking simvastatin, but avoid drinking
+    # grapefruit juice as it can stop the medicine working properly. Silent
+    # on whole grapefruit, on other statins, on an amount, on a doctor's
+    # advice and on comparisons.
+    {"id": "medicine-simvastatin-grapefruit", "stage": "medicine", "entry": "simvastatin-grapefruit",
+     "subject": _GJ_SUBJECT,
+     "when": [_w(_SIMVA), _w(r"grapefruit juice")],
+     "unless": [r"\d|" + _w(r"small (?:amounts?|glass(?:es)?|cups?|servings?)", r"a little", r"moderat\w*",
+                            r"occasional\w*", r"sometimes", r"amounts?", r"glasses", r"cups", r"servings?", r"sips?"),
+                _w(r"doctors?", r"gps?", r"pharmacists?", r"prescri\w*", r"supervis\w*", r"medical advice"),
+                _w(r"than", r"versus", r"vs", r"compared", r"instead", r"rather"),
+                _w(r"stopp\w*", r"stopped", r"finish\w*", r"coming off", r"came off", r"after", r"before", r"hours?",
+                   r"days?", r"weeks?", r"morning", r"evening", r"night")],
+     "person_fold": (rf"\b(?:(?:people|patients|adults|anyone|those|someone|you)\s+(?:WHEN|(?:taking|using) {_SIMVA})|"
+                     rf"{_SIMVA} (?:users|patients|takers))\b"),
+     "when_fold": _SIMVA_WITH,
+     "folds": _EAT_FOLDS + [(r"\bto have\b", "to take"), (r"\bhaving\b", "taking"),
+                            (r"\bcan (?:safely )?be (?:taken|drunk|had)\b", "are fine to take")],
+     "shapes": _IBU_SHAPES,
+     "says": "grapefruit juice can stop simvastatin from working as it should.",
+     "still_open": "Whether whole grapefruit or a small amount of juice matters: the NHS sentence this rests on "
+                   "names grapefruit juice and gives no safe amount.",
+     "authority": "NHS",
+     "url": "https://www.nhs.uk/medicines/simvastatin/",
+     # Its heading was not read in QUEUE 20, so this names no page (q20 1G).
+     "page": "NHS page on simvastatin, at this url (heading not read in queue 20)",
+     "quote": "You can eat as normal while taking simvastatin, but avoid drinking grapefruit juice as it can stop the "
+              "medicine working properly.",
      "checked": "2026-12-06"},
 ]
 _STAGE_NOT = _compile(STAGE_NOT)

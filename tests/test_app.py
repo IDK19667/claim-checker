@@ -19628,6 +19628,41 @@ _E["medicine-warfarin-st-johns-wort"] = (30, (
     1: "St John's wort is safe with warfarin if your doctor says so",
     2: "St John's wort is safer than warfarin",
     3: "St John's wort is safe after stopping warfarin"})
+_E["medicine-simvastatin-grapefruit"] = (26, (
+    "Grapefruit juice is safe to drink while taking simvastatin",
+    "Grapefruit juice is safe with simvastatin",
+    "It is safe to drink grapefruit juice while taking simvastatin",
+    "Is it safe to drink grapefruit juice while on simvastatin?",
+    "You can drink grapefruit juice while taking simvastatin",
+    "Can you drink grapefruit juice with simvastatin?",
+    "Drinking grapefruit juice is fine when taking simvastatin",
+    "Grapefruit juice is fine with simvastatin",
+    "People taking simvastatin can drink grapefruit juice",
+    "It's ok to have grapefruit juice on simvastatin",
+    "Grapefruit juice with simvastatin is harmless",
+    "A glass of grapefruit juice is fine while taking simvastatin",
+    "Grapefruit juice is okay alongside simvastatin",
+    "Grapefruit juice can be drunk with simvastatin",
+    "Having grapefruit juice is safe while on simvastatin"), (
+    "Grapefruit juice is not safe with simvastatin",
+    "Avoid grapefruit juice while taking simvastatin",
+    "A small glass of grapefruit juice is safe with simvastatin",
+    "Grapefruit juice is safe with simvastatin if your doctor says so",
+    "Grapefruit juice is safer than orange juice with simvastatin",
+    "Grapefruit juice is safe after stopping simvastatin",
+    "Eating grapefruit is fine with simvastatin",
+    "Grapefruit juice is safe to drink",
+    "Simvastatin is safe to take",
+    "Grapefruit juice is safe with atorvastatin",
+    "Grapefruit juice is dangerous with simvastatin",
+    "Grapefruit juice stops simvastatin working",
+    "Orange juice is safe with simvastatin",
+    "Grapefruit juice lowers cholesterol on simvastatin",
+    "Drinking grapefruit juice while taking simvastatin is risky"), {
+    0: "A small glass of grapefruit juice is safe with simvastatin",
+    1: "Grapefruit juice is safe with simvastatin if your doctor says so",
+    2: "Grapefruit juice is safer than orange juice with simvastatin",
+    3: "Grapefruit juice is safe after stopping simvastatin"})
 
 
 def _e_tldr(row_):
