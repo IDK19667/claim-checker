@@ -1806,7 +1806,7 @@ _UNDER5_PEOPLE = (r"(?:toddlers?|bab(?:y|ies)|infants?|newborns?|preschoolers?|p
                   r"below) (?:5|five)(?: years old| years)?|(?:1|2|3|4|one|two|three|four) years? olds?)")
 UNDER5 = _w(_UNDER5_PEOPLE)
 # The same people as the nuts and rice rows fold them: "a 2 year old", "my toddler" (q20 1F).
-_UNDER5_FOLD = r"(?:(?:a|an|my|your|our) )?" + _UNDER5_PEOPLE
+_UNDER5_FOLD = r"\b(?:(?:a|an|my|your|our) )?" + _UNDER5_PEOPLE
 
 # Whole nuts and whole peanuts: not ground, crushed, chopped, nut butter.
 _NUT_SUBJECT = r"\bwhole (?:pea)?nuts(?: (?:and|or) (?:whole )?(?:pea)?nuts)?\b"

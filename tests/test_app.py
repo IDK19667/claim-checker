@@ -19407,8 +19407,8 @@ _E = {
         "Whole nuts are fine for babies", "Whole peanuts are a healthy snack for preschoolers",
         "Giving whole nuts to toddlers is fine", "Whole nuts are a good finger food for babies",
         "Whole nuts are safe for a 2 year old", "Whole peanuts are a good snack for my 3 year old",
-        "Is it ok to give whole nuts to a 2 year old?"), (
-        "Whole nuts are safe for a 6 year old", "Whole nuts are safe for my child", "Ground nuts are safe for a 2 year old",
+        "Is it ok to give whole nuts to a 2 year old?", "Can toddlers eat whole nuts?", "Can babies eat whole nuts?"), (
+        "Can toddlers choke on whole nuts?", "Can babies choke on whole peanuts?", "Whole nuts are safe for a 6 year old", "Whole nuts are safe for my child", "Ground nuts are safe for a 2 year old",
         "Whole nuts are not safe for a 2 year old",
         # "young children" and "little ones" reach past 5, which the NHS sentence names (q20 1F).
         "Young children can eat whole peanuts", "Whole nuts are safe for young kids",
