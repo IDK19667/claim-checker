@@ -3590,6 +3590,24 @@ def unranked(explanation: str, stamp: str) -> str:
                             explanation or "").strip()
 
 
+# Code's own sentences for a label a life-stage row replaced (q20 1F): the
+# harm guard's "an answer that steers people ..." with what follows it, and
+# the narrow-population sentence of _read_verdict. Under the row's "false"
+# they would argue with the page. The model's own prose is not touched.
+_STAGE_UNSAID = re.compile(
+    r"\s*(?:An answer that steers people [^.]*? needs a randomized trial or a major review behind it, and none "
+    r"here says so\.(?:\s*The strongest evidence here \([^()]*\) points the other way\.)?"
+    r"(?:\s*(?:" + "|".join(re.escape(p[3]) for p in evidence._PRACTICES) + r"))?"
+    r"|Every study behind this was run in one group \([^()]*\), so it answers the claim for them and not for "
+    r"people in general\.)")
+
+
+def stage_unsaid(explanation: str) -> str:
+    """`explanation` without the code-written sentences (_STAGE_UNSAID) that
+    argued for the label a life-stage row replaced."""
+    return _STAGE_UNSAID.sub("", explanation or "").strip()
+
+
 # What the answer says when the harm guard has to act. The risk sentence
 # is evidence.protective_practice's, for the practice the claim is about.
 _GUARD_TLDR = {
@@ -3635,6 +3653,45 @@ def _harm_guard(claim: str, verdict: str, parsed: dict, studies: list[dict], off
     return {**stand, "verdict": "complicated", "follows": []}
 
 
+# A claim that restricts a protective practice to a group of people ("The
+# pneumococcal vaccine is only for babies", "Only children need the measles
+# vaccine") is not a claim for the practice: a "false" on it does not steer
+# anyone away from it. The shape is closed and tied to a people slot, so a
+# pro-practice "only" ("Only vaccines can prevent measles", "Vaccination is
+# the only way", "Only one dose is needed") does not fit it (q20 1F).
+_RESTRICT_ONLY = r"(?:only|just|solely|exclusively)"
+_RESTRICT_GROUP = (r"(?:(?:the )?(?:bab(?:y|ies)|infants?|newborns?|toddlers?|children|child|kids?|girls?|boys?|women|"
+                   r"men|teenagers?|teens|adolescents|young people|elderly|seniors|pensioners|adults|"
+                   r"(?:old|older|elderly|young|younger|vulnerable|at risk|high risk) (?:people|adults|men|women)|"
+                   r"pregnant women|health ?care workers|people (?:over|aged|above|older than) \d+(?: years old)?|"
+                   r"over \d+s))")
+_RESTRICT_PEOPLE = rf"{_RESTRICT_GROUP}(?: (?:and|or) {_RESTRICT_GROUP})?"
+_RESTRICT_GIVEN = r"(?:given|needed|recommended|meant|offered|intended|necessary|required|important|suitable)"
+_RESTRICT_SHAPES = [re.compile(x) for x in (
+    rf"(?P<s>.+?) (?:is|are) {_RESTRICT_ONLY} (?:{_RESTRICT_GIVEN} )?(?:for|to|by|in) {_RESTRICT_PEOPLE}",
+    rf"(?P<s>.+?) (?:is|are) {_RESTRICT_GIVEN} {_RESTRICT_ONLY} (?:for|to|by|in) {_RESTRICT_PEOPLE}",
+    rf"(?:is|are) (?P<s>.+?) {_RESTRICT_ONLY} (?:{_RESTRICT_GIVEN} )?(?:for|to|by|in) {_RESTRICT_PEOPLE}",
+    rf"(?P<s>.+?) (?:is|are) (?:{_RESTRICT_GIVEN} )?for {_RESTRICT_PEOPLE} {_RESTRICT_ONLY}",
+    rf"{_RESTRICT_ONLY} {_RESTRICT_PEOPLE} (?:need|needs|get|should get|should have|should be given|require) "
+    rf"(?P<s>.+?)",
+)]
+
+
+def restricts_practice(claim: str, practice: str) -> bool:
+    """Whether the claim restricts the protective practice named (one of
+    evidence._PRACTICES) to a group of people, in one closed shape whose
+    subject names the practice."""
+    pattern = next((p[1] for p in evidence._PRACTICES if p[0] == practice), None)
+    if pattern is None:
+        return False
+    text = re.sub(r"\s+", " ", re.sub(r"[,;:!?.]", " ", str(claim or "").lower())).strip()
+    for shape in _RESTRICT_SHAPES:
+        m = shape.fullmatch(text)
+        if m and pattern.search(m.group("s")):
+            return True
+    return False
+
+
 def _guard_reading(claim: str, verdict: str, parsed: dict, studies: list[dict], off: dict,
                    reasons: dict, cited_pmids: list[str]) -> dict | None:
     """
@@ -3647,6 +3704,10 @@ def _guard_reading(claim: str, verdict: str, parsed: dict, studies: list[dict], 
     risky answer. Nothing happens on a reading with no findings at all.
     """
     practice = evidence.protective_practice(claim)
+    # A claim that restricts the practice to a group: the guard does not act
+    # and the engine's answer stands (restricts_practice).
+    if practice and not practice["against"] and restricts_practice(claim, practice["practice"]):
+        return None
     if practice:
         risky = ("true", "complicated") if practice["against"] else ("false",)
         safe_way = "false" if practice["against"] else "true"

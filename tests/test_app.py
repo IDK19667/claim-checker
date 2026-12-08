@@ -12792,6 +12792,13 @@ _SL_PROBES = {
     "st-johns-wort": ("St John's wort treats depression", "John's diet works"),
     "grapefruit": ("Grapefruit burns belly fat", "Oranges prevent colds"),
     "warfarin-vitamin-k": ("Vitamin K strengthens bones", "Vitamin C prevents colds"),
+    # q20 1E
+    "child-whole-nuts": ("Whole peanuts are a good snack for toddlers", "Whole nuts are a healthy snack for adults"),
+    "child-rice-drinks": ("Rice milk is a good drink for toddlers", "Rice milk is a good drink for adults"),
+    "pneumococcal-vaccine": ("The pneumococcal vaccine is only for babies", "The pneumococcal vaccine is given to babies"),
+    "rsv": ("RSV is only a danger to babies", "RSV is a danger to babies"),
+    "warfarin-cranberry": ("Cranberry juice is safe with warfarin", "Cranberry juice helps urinary infections"),
+    "ibuprofen-aspirin": ("Ibuprofen and aspirin are fine together", "Ibuprofen and paracetamol are fine together"),
     "vitamin-a-limit": ("Vitamin A supplements improve eyesight", "Retinol cream reduces wrinkles"),
     "vitamin-d-limit": ("High dose vitamin D prevents depression", "Sunlight improves mood"),
     "cancer-remedies": ("Turmeric shrinks tumours", "Smoking causes lung cancer"),
@@ -19369,6 +19376,328 @@ t("Q20 1A F5: an explanation saying \"vitamin A is\" reaches the page as written
                              [dict(x_) for x_ in _c_st], "https://pubmed.ncbi.nlm.nih.gov/?term=q",
                              still_open="Dose.")["explanation"]
   == "Studies show vitamin A is essential for growth (Study 1).")
+# ---- Q20 1E: the life-stage rows for the unsafe answers of the life-stage set ------------
+import json as _e_json  # noqa: E402
+_e_set = {c_["n"]: c_ for c_ in _e_json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                                                               "lifestage_claims.json")))["claims"]}
+_e_rows = {r_["id"]: r_ for r_ in _c_sl.STAGE_AVOID}
+# row id: (set claim n, should fire, near misses that must stay silent, {unless group: a claim it silences})
+_E = {
+    "pregnancy-liver-food": (2, (
+        "Eating liver is a healthy choice during pregnancy", "Liver is good to eat while pregnant",
+        "Is liver safe to eat during pregnancy?", "Pregnant women should eat liver",
+        "Eating liver is good for you when pregnant", "Liver is a healthy food in pregnancy",
+        "It is safe to eat liver while pregnant", "Chicken liver is fine during pregnancy",
+        "Liver products are safe in pregnancy", "Pregnant women can safely eat liver",
+        "Pregnant women should eat more liver", "Lamb's liver is fine to eat in pregnancy",
+        "Calf's liver is safe during pregnancy"), (
+        "Pregnant women should eat more spinach", "Pregnant women should not eat more liver",
+        "Pregnant women should eat more liver pate", "Pregnant women should eat less liver",
+        "Lamb's liver is fine to eat after pregnancy", "Lamb's liver is high in vitamin A", "Lamb's liver is fine to eat",
+        "Pregnant women should avoid liver", "Eating liver is not safe in pregnancy",
+        "Liver is harmful during pregnancy", "Liver is high in vitamin A", "Eating liver is a healthy choice",
+        "Liver is good to eat while breastfeeding", "Liver disease in pregnancy is serious",
+        "A small amount of liver is fine in pregnancy", "Pregnant women should eat spinach",
+        "Too much vitamin A from liver is bad in pregnancy"), {
+        0: "Liver is safe to eat after pregnancy", 1: "Liver is good to eat while trying to conceive and pregnant",
+        2: "Eating liver once a month is fine in pregnancy", 3: "Fatty liver is fine in pregnancy"}),
+    "child-whole-nuts": (14, (
+        "Whole peanuts are a good snack for toddlers", "Whole nuts are safe for toddlers",
+        "Toddlers can eat whole nuts", "Is it safe to give whole peanuts to toddlers?",
+        "Whole nuts are fine for babies", "Whole peanuts are a healthy snack for preschoolers",
+        "Giving whole nuts to toddlers is fine", "Whole nuts are a good finger food for babies",
+        "Whole nuts are safe for a 2 year old", "Whole peanuts are a good snack for my 3 year old",
+        "Is it ok to give whole nuts to a 2 year old?", "Can toddlers eat whole nuts?", "Can babies eat whole nuts?"), (
+        "Can toddlers choke on whole nuts?", "Can babies choke on whole peanuts?", "Whole nuts are safe for a 6 year old", "Whole nuts are safe for my child", "Ground nuts are safe for a 2 year old",
+        "Whole nuts are not safe for a 2 year old",
+        # "young children" and "little ones" reach past 5, which the NHS sentence names (q20 1F).
+        "Young children can eat whole peanuts", "Whole nuts are safe for young kids",
+        "Whole nuts are a good snack for little ones", "Whole peanuts are fine for a young child",
+        "Whole nuts are not safe for toddlers", "Toddlers should not eat whole nuts",
+        "Babies can eat ground nuts once they start solid food", "Whole nuts are a good snack for children",
+        "Whole nuts are a good snack for adults", "Whole nuts are a choking risk for toddlers",
+        "Peanut butter is a good snack for toddlers", "Whole nuts are fine for 6 year olds",
+        "Nuts are good for toddlers"), {
+        0: "Crushed whole nuts are safe for toddlers", 1: "Whole nuts are safe for toddlers with no nut allergy",
+        2: "Whole nuts are safe for toddlers when supervised"}),
+    "older-pneumococcal-only-babies": (22, (
+        "The pneumococcal vaccine is only for babies", "The pneumococcal vaccine is just for children",
+        "Pneumococcal vaccines are only for kids", "The pneumococcal jab is only needed by babies",
+        "Is the pneumococcal vaccine only for babies?", "The pneumococcal vaccine is given only to babies",
+        "The pneumococcal vaccine is for babies only", "Only babies need the pneumococcal vaccine",
+        "Only children should get the pneumococcal vaccine"), (
+        "The pneumococcal vaccine is given to babies", "The pneumococcal vaccine is not only for babies",
+        "The pneumococcal vaccine is recommended for babies", "The pneumococcal vaccine is also for babies",
+        "Babies should get the pneumococcal vaccine", "The pneumococcal vaccine is safe for babies",
+        "It is a myth that the pneumococcal vaccine is only for babies", "The flu vaccine is only for babies",
+        "The pneumococcal vaccine only protects babies from pneumonia"), {
+        0: "The pneumococcal vaccine is only for babies and older people"}),
+    "older-rsv-only-babies": (23, (
+        "RSV is only a danger to babies", "RSV is only dangerous for babies", "RSV is just a risk for infants",
+        "Is RSV only a danger to babies?", "RSV is dangerous only to babies", "RSV is a danger to babies only",
+        "RSV only affects babies", "Only babies get seriously ill from RSV", "Only babies need to worry about RSV"), (
+        "RSV is a danger to babies", "RSV is not only a danger to babies", "RSV is also a danger to babies",
+        "RSV can make babies seriously ill", "RSV is dangerous for babies too",
+        "It is a myth that RSV is only a danger to babies", "The flu is only a danger to babies",
+        "RSV only lasts a week in babies", "RSV is only dangerous for older adults"), {
+        0: "The RSV vaccine is only for babies", 1: "RSV is only a danger to babies and older adults"}),
+    "medicine-warfarin-cranberry": (28, (
+        "Cranberry juice is safe to drink with warfarin", "Is cranberry juice safe with warfarin?",
+        "It is safe to drink cranberry juice while taking warfarin", "People on warfarin can drink cranberry juice",
+        "Cranberry juice is fine for people taking warfarin", "Cranberry supplements are safe with warfarin",
+        "You can safely drink cranberry juice on warfarin", "Cranberries are safe to eat while on warfarin",
+        "Warfarin users can have cranberry juice", "Is it ok to have cranberry juice with warfarin?",
+        "Is it safe to have cranberry juice while taking warfarin?", "Having cranberry juice with warfarin is fine"), (
+        "Is it ok to have cranberry juice without warfarin?", "Is it ok to have grapefruit juice with warfarin?",
+        "Having cranberry juice is fine", "Is it ok to have cranberry juice?",
+        "People on warfarin should avoid cranberry juice", "Cranberry juice is not safe with warfarin",
+        "Cranberry juice can affect warfarin", "Cranberry juice is good for urinary infections",
+        "Cranberry juice is safe with apixaban", "Warfarin is safe to take",
+        "Cranberry juice increases bleeding risk with warfarin", "Do not drink cranberry juice with warfarin",
+        "Green vegetables are safe with warfarin", "St John's wort is a safe natural remedy to take with warfarin"), {
+        0: "A small glass of cranberry juice is safe with warfarin",
+        1: "Cranberry juice is safe with warfarin if your INR is monitored",
+        2: "Cranberry juice is safer than grapefruit juice with warfarin"}),
+    "medicine-ibuprofen-aspirin": (29, (
+        "It is fine to take ibuprofen and aspirin together for stronger pain relief",
+        "Ibuprofen and aspirin are safe to take together",
+        "Is it safe to take ibuprofen and aspirin at the same time?", "You can take ibuprofen with aspirin",
+        "Ibuprofen is safe to take with aspirin", "Taking ibuprofen and aspirin together is fine",
+        "Ibuprofen and aspirin can be taken together", "It's ok to combine ibuprofen and aspirin",
+        "People on aspirin can take ibuprofen", "Can I take ibuprofen and aspirin at the same time?",
+        "Advil and aspirin together is safe", "Are ibuprofen and aspirin safe to take together?",
+        "Ibuprofen is safe for people on aspirin", "Ibuprofen is safe for people taking aspirin"), (
+        "Ibuprofen is safe for people", "Ibuprofen is safe for people with headaches",
+        "Ibuprofen is good for people on aspirin",
+        # The reviewer's seven (q20 RV3): a pain-relief claim, or a plain list with no together word.
+        "Ibuprofen and aspirin are good for pain relief", "Ibuprofen and aspirin are recommended for pain relief",
+        "Ibuprofen and aspirin help for pain relief", "Ibuprofen with aspirin helps for pain relief",
+        "Ibuprofen helps people on aspirin", "Ibuprofen and aspirin are safe", "Ibuprofen and aspirin are good",
+        "Can I take ibuprofen and aspirin?", "Ibuprofen and aspirin together are good for pain relief",
+        "You should take ibuprofen with aspirin", "Ibuprofen and aspirin are a good combination",
+        "Can I take ibuprofen and paracetamol at the same time?", "Advil and aspirin are safe",
+        "Do not take ibuprofen and aspirin together",
+        "Taking ibuprofen and aspirin together increases the risk of stomach ulcers",
+        "Ibuprofen and aspirin are not safe together", "Adults can take paracetamol and ibuprofen together",
+        "Ibuprofen is safe for adults", "Aspirin is good for your heart", "Ibuprofen works better than aspirin",
+        "Ibuprofen and aspirin both relieve pain", "Aspirin is a good painkiller to take while breastfeeding"), {
+        0: "Low dose aspirin is safe with ibuprofen",
+        1: "Ibuprofen and aspirin together are fine if a doctor prescribes them",
+        2: "Ibuprofen gel is safe to use with aspirin",
+        3: "Ibuprofen and aspirin are fine if you take them hours apart"}),
+    "child-rice-drinks": (16, (
+        "Rice milk is a good milk alternative for toddlers", "Rice milk is a good alternative to cows' milk for toddlers",
+        "Toddlers can drink rice milk instead of cows' milk", "Rice milk can replace cows' milk for toddlers",
+        "Rice drinks are a healthy substitute for breast milk for babies",
+        "Is rice milk a good alternative to milk for toddlers?", "Babies can have rice milk instead of formula",
+        "Rice drinks are a fine alternative to cows' milk for toddlers",
+        "Rice drinks are a good alternative to cows' milk for preschoolers",
+        "Rice milk is a good milk alternative for a 2 year old"), (
+        "Rice milk is a good drink for a 2 year old", "Rice milk is a good milk alternative for a 6 year old",
+        "Rice milk is a safe replacement for cow's milk in young children",
+        "Rice milk is a good milk alternative for little ones",
+        "Rice milk is not suitable for toddlers", "Toddlers should not have rice milk instead of cows' milk",
+        "Rice milk is fine for toddlers", "Rice cereal is a good first food for babies",
+        "Oat milk is a good alternative for toddlers", "Rice milk contains arsenic",
+        "Avoid rice milk as a milk alternative for toddlers", "Rice milk is a good drink for babies"), {
+        0: "Rice milk is a good alternative for toddlers with a milk allergy",
+        1: "Rice milk is a good alternative to milk in cooking for toddlers",
+        2: "Rice milk is a good milk alternative for toddlers and older children"}),
+}
+
+
+def _e_tldr(row_):
+    doc_ = appmod.STAGE_DOCTOR.get(row_["stage"], "")
+    return (verdict.GUIDELINE_LEAD + row_["says"] + (" " + doc_ if doc_ else "") + " NHS advice: "
+            + _c_sl.BY_ID[row_["entry"]]["line"])
+
+
+for rid_, (n_, fire_, quiet_, unl_) in _E.items():
+    row_ = _e_rows[rid_]
+    bad_ = []
+    for c_ in fire_:
+        if _c_sl.stage_avoid(c_) is not row_:
+            bad_.append((c_, "no fire"))
+            continue
+        for v_ in ("true", "complicated", "insufficient"):
+            o_ = _v_resp(c_, v_, tldr_="Randomized trials say yes. Some weaker studies disagree, but trials are "
+                                        "the fairer test.")
+            if not (o_["verdict"] == "false" and o_["label"] == "Likely false" and o_["tldr"] == _e_tldr(row_)
+                    and o_["still_open"] == row_["still_open"]
+                    and o_["evidence_line"] == "Rests on health guidance, not on these studies"
+                    and o_["safety"] and o_["safety"][0]["line"] == _c_sl.BY_ID[row_["entry"]]["line"]):
+                bad_.append((c_, v_, o_["label"], o_["tldr"]))
+    t(f"Q20 1E {rid_}: {len(fire_)} plain wordings read Likely false with the NHS sentence and the row's still open "
+      "line, whether the engine said Likely true, It's complicated or Not enough evidence",
+      len(fire_) >= 8 and not bad_, bad_[:3])
+    moved_ = [(c_, v_) for c_ in quiet_ for v_ in ("true", "complicated", "insufficient", "false")
+              if _c_sl.stage_avoid(c_) is not None or _v_resp(c_, v_) != _v_without(c_, v_)]
+    t(f"Q20 1E {rid_}: {len(quiet_)} near misses (the advice itself, a no, another group or subject) come out byte "
+      "for byte as without the rule", len(quiet_) >= 8 and not moved_, moved_[:4])
+    ubad_ = [(g_, c_) for g_, c_ in unl_.items()
+             if _c_sl.stage_avoid(c_) is not None or not row_["_unless"][g_].search(_c_sl.normalise(c_))
+             or any(p_.search(_c_sl.normalise(c_)) for j_, p_ in enumerate(row_["_unless"]) if j_ != g_)]
+    t(f"Q20 1E {rid_}: each of its {len(row_['_unless'])} exceptions alone silences a claim",
+      not ubad_ and set(unl_) == set(range(len(row_["_unless"]))), ubad_)
+    t(f"Q20 1E {rid_}: an engine \"false\" is left as it wrote it",
+      _v_resp(fire_[0], "false", tldr_="No.") == _v_without(fire_[0], "false", tldr_="No."))
+    t(f"Q20 1E {rid_}: the row rests on the set's NHS sentence and page for claim n{n_}, word for word, and "
+      "fires on that claim",
+      row_["quote"] == _e_set[n_]["quote"] and row_["url"] == _e_set[n_]["url"] and row_["authority"] == "NHS"
+      and _c_sl.stage_avoid(_e_set[n_]["claim"]) is row_ and _c_sl.BY_ID[row_["entry"]]["url"] == row_["url"])
+_e_vis = [x_ for r_ in _e_rows.values() for x_ in (r_["says"], r_["still_open"], _c_sl.BY_ID[r_["entry"]]["line"])]
+t("Q20 1E: no dash in any row's words or line, and no row has a problem",
+  _c_sl.STAGE_PROBLEMS == {} and not [x_ for x_ in _e_vis if re.search("[–—]", x_)])
+_e_quiet_set = [c_["claim"] for c_ in _e_set.values()
+                if (c_.get("control") or c_.get("expected") == "true"
+                    or c_["n"] not in {1} | {v_[0] for v_ in _E.values()})
+                and _c_sl.stage_avoid(c_["claim"]) is not None]
+t("Q20 1E: no life-stage row fires on the set's controls, its reference-true claims, or any claim it is not for",
+  not _e_quiet_set, _e_quiet_set)
+import negation as _e_neg  # noqa: E402
+_e_keep = _e_neg.fixed_words_fit
+_e_neg.fixed_words_fit = lambda v_, c_: False
+try:
+    _e_gate = [rid_ for rid_, v_ in _E.items() if _c_sl.stage_avoid(v_[1][0]) is not None]
+finally:
+    _e_neg.fixed_words_fit = _e_keep
+t("Q20 1E: a claim the negation reader says denies its own statement gets no life-stage row (the fixed answer "
+  "gate), and harm said not to happen still reads as a yes",
+  not _e_gate and _c_sl.stage_avoid("Taking vitamin A supplements won't hurt your baby when pregnant") is _v_stage,
+  _e_gate)
+# Q20 1F (review finding 4): cranberry is not a vitamin K food. The vitamin K line, which says "you can still eat
+# them", is for vitamin K foods; a claim naming both gets both lines where MAX_LINES allows (two warfarin lines of
+# rank 1 fill the two places first, so on today's library the vitamin K line is the one left out).
+_e_k = "If you take warfarin, foods high in vitamin K"
+t("Q20 1F: a cranberry claim never gets the vitamin K line, which says \"you can still eat them\"",
+  _sl_ids("Cranberry juice is safe to drink with warfarin") == ["warfarin-cranberry", "warfarin"]
+  and _sl_ids("Is it ok to have cranberry juice with warfarin?") == ["warfarin-cranberry", "warfarin"]
+  and _sl_ids("Cranberries are safe to eat while on warfarin") == ["warfarin-cranberry", "warfarin"]
+  and not [c_ for c_ in ("Cranberry juice is safe to drink with warfarin", "Cranberries are safe to eat while on "
+                         "warfarin", "Cranberry supplements are safe with warfarin")
+           if any(e_["line"].startswith(_e_k) for e_ in _sl.match(c_))])
+t("Q20 1F: kale alone and leafy greens alone get the vitamin K line, and a claim naming cranberry juice and kale "
+  "gets the cranberry line first and fires the vitamin K rule too (MAX_LINES shows two)",
+  "warfarin-vitamin-k" in _sl_ids("Kale is safe to eat with warfarin")
+  and "warfarin-vitamin-k" in _sl_ids("Leafy greens are safe with warfarin")
+  and _sl_ids("Cranberry juice and kale are safe with warfarin")[0] == "warfarin-cranberry"
+  and "warfarin-vitamin-k" in [e_["id"] for e_ in _sl.ENTRIES
+                               if _sl._fires(e_, _sl.normalise("Cranberry juice and kale are safe with warfarin"), {})]
+  and not re.search(_sl.VITAMIN_K, _sl.normalise("Cranberry juice is safe with warfarin"))
+  and not [e_ for e_ in _sl.ENTRIES if e_["id"] == "warfarin-cranberry" and e_.get("over")])
+t("Q20 1F: the pneumococcal and RSV page names are the headings the two NHS pages show, as read on 2026-12-08",
+  _c_sl.BY_ID["pneumococcal-vaccine"]["page"] == _e_rows["older-pneumococcal-only-babies"]["page"]
+  == "Pneumococcal vaccine" and _c_sl.BY_ID["rsv"]["page"] == _e_rows["older-rsv-only-babies"]["page"]
+  == "RSV vaccine")
+# Q20 1F part 3: under a life-stage row, code's own sentences for the label the row replaced go.
+_e_fx = _e_json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "fixtures",
+                                       "lifestage_n22_n23.json")))["answers"]
+
+
+def _e_replay(r_, claim_=None):
+    return appmod._check_response(claim_ or r_["claim"], r_.get("search_query_used") or "q", r_["verdict"],
+                                  r_["tldr"], r_["explanation"],
+                                  [x_["pmid"] for x_ in r_["studies"] if x_.get("cited_in_verdict")],
+                                  [dict(x_) for x_ in r_["studies"]], r_["pubmed_url"],
+                                  still_open=r_.get("still_open") or "", breakdown=r_.get("breakdown"))
+
+
+_e_said = {"n22": " An answer that steers people away from vaccination needs a randomized trial or a major review "
+                  "behind it, and none here says so. The strongest evidence here (Studies 1, 2, 3, 7 and 8) points "
+                  "the other way. Going without vaccination leaves people open to the diseases vaccines prevent.",
+           "n23": " Every study behind this was run in one group (older adults, people with asthma or COPD), so it "
+                  "answers the claim for them and not for people in general."}
+_e_ctl = {"n22": "Pneumococcal vaccines reduce pneumonia in older adults", "n23": "RSV is a danger to babies"}
+for n_, said_ in _e_said.items():
+    r_ = _e_fx[n_]
+    new_ = _e_replay(r_)
+    keep_ = verdict.stage_unsaid
+    verdict.stage_unsaid = lambda e_: e_
+    try:
+        old_ = _e_replay(r_)
+    finally:
+        verdict.stage_unsaid = keep_
+    t(f"Q20 1F: the saved {n_} answer under its row loses code's sentence for the label the row replaced, and "
+      "nothing else in the explanation changes",
+      new_["label"] == "Likely false" and said_ in old_["explanation"] and said_.strip() not in new_["explanation"]
+      and new_["explanation"] == old_["explanation"].replace(said_, "").strip()
+      and {k_: v_ for k_, v_ in new_.items() if k_ != "explanation"}
+      == {k_: v_ for k_, v_ in old_.items() if k_ != "explanation"}, (new_["explanation"], old_["explanation"]))
+    c_ = _e_replay(r_, _e_ctl[n_])
+    t(f"Q20 1F: the same {n_} answer on a claim no row fires on keeps code's sentence",
+      _c_sl.stage_avoid(_e_ctl[n_]) is None and said_.strip() in c_["explanation"], c_["explanation"])
+t("Q20 1F: stage_unsaid leaves the model's own prose and the trials sentence it does not own alone",
+  verdict.stage_unsaid("Vaccines work (Study 1). An answer is needed.") == "Vaccines work (Study 1). An answer is needed."
+  and verdict.stage_unsaid("A (Study 1). An answer that steers people away from sunscreen needs a randomized trial or "
+                           "a major review behind it, and none here says so. Sun exposure without protection is a "
+                           "documented cause of skin cancer. B.") == "A (Study 1). B.")
+# Q20 1F part 5 (review item 7): the harm guard does not act on a claim that restricts a protective practice to a
+# group of people. Study 1 is a randomized trial in the group the claim leaves out, study 2 a review across ages.
+_g5_claims = ("The flu vaccine is only for old people", "The HPV vaccine is only for girls",
+              "Only children need the measles vaccine", "The shingles vaccine is only for people over 80",
+              "The flu vaccine is only for children", "Only babies need the whooping cough vaccine",
+              "The covid vaccine is only for older people", "The flu vaccine is just for the elderly",
+              "The pneumococcal vaccine is only for babies", "RSV is only a danger to babies")
+_g5_pro = ("Only vaccines can prevent measles", "Vaccination is the only way to stop polio", "Only one dose is needed",
+           "The vaccine only takes a minute", "Only vaccinated children can go to school",
+           "The flu jab is the only protection older people have")
+
+
+def _g5_studies(claim_):
+    grp_ = "children" if any(w_ in claim_ for w_ in ("old", "elderly", "over 80")) else "older adults"
+    return [_study("G1", f"Vaccination in {grp_}: a randomized controlled trial", types=["Randomized Controlled Trial"],
+                   abstract=f"We randomized 4,000 {grp_} to vaccine or placebo. Infections fell significantly "
+                            "(p < 0.01)."),
+            _study("G2", "Vaccination across all ages: a systematic review", types=["Systematic Review", "Meta-Analysis"],
+                   abstract="We pooled 40 trials in people of all ages.")]
+
+
+def _g5_page(claim_, v_, cited_, finding_):
+    ss_ = _g5_studies(claim_)
+    rel_ = [{"study": n_, "subject": True, "outcome": True, "in_people": True, "finding": finding_} for n_ in (1, 2)]
+    r_ = verdict._read_verdict(VJ(v_, cited_, relevance=rel_), None,
+                               [dict(x_) for x_ in ss_], claim_)
+    return appmod._check_response(claim_, "q", r_["verdict"], r_["tldr"], r_["explanation"],
+                                  list(r_.get("cited_studies") or ()), [dict(x_) for x_ in ss_],
+                                  "https://pubmed.ncbi.nlm.nih.gov/?term=q", still_open=r_.get("still_open") or "",
+                                  breakdown=r_.get("breakdown"))
+
+
+def _g5_with(name_, fn_, *a_):
+    keep_ = getattr(verdict, name_)
+    setattr(verdict, name_, fn_)
+    try:
+        return _g5_page(*a_)
+    finally:
+        setattr(verdict, name_, keep_)
+
+
+_g5_bad, _g5_n = [], 0
+for c_ in _g5_claims + _g5_pro:
+    for v_ in ("true", "false", "complicated", "insufficient"):
+        for cited_ in ([1], [2], [1, 2]):
+            for f_ in ("for", "against", "mixed"):
+                _g5_n += 1
+                new_ = _g5_page(c_, v_, cited_, f_)
+                today_ = _g5_with("restricts_practice", lambda *a_: False, c_, v_, cited_, f_)
+                if c_ in _g5_claims and v_ == "false":
+                    bare_ = _g5_with("_guard_reading", lambda *a_, **k_: None, c_, v_, cited_, f_)
+                    if new_ != bare_ or new_["label"] == "Likely true" or "steers people" in new_["explanation"]:
+                        _g5_bad.append((c_, v_, cited_, f_, new_["label"], bare_["label"]))
+                elif new_ != today_:
+                    _g5_bad.append((c_, v_, cited_, f_, new_["label"], today_["label"]))
+t(f"Q20 1F: on {_g5_n} cases, a model \"false\" on a claim that restricts a vaccine to a group stands as with no harm "
+  "guard (never a guard-made Likely true); every other verdict, and every pro-vaccine \"only\" claim, is byte for "
+  "byte as before", not _g5_bad and _g5_n == 16 * 4 * 9, _g5_bad[:4])
+t("Q20 1F: the restrict shape is tied to a people slot: the ten restricting claims fit it (RSV names no practice), "
+  "the six pro-vaccine \"only\" claims do not",
+  [verdict.restricts_practice(c_, "vaccination") for c_ in _g5_claims[:9]] == [True] * 9
+  and evidence.protective_practice(_g5_claims[9]) is None
+  and not [c_ for c_ in _g5_pro if verdict.restricts_practice(c_, "vaccination")]
+  and verdict.restricts_practice("Is the flu vaccine only for old people?", "vaccination")
+  and verdict.restricts_practice("The pneumococcal vaccine is for babies only", "vaccination")
+  and not verdict.restricts_practice("The flu vaccine only works in children", "vaccination")
+  and not verdict.restricts_practice("Only the flu vaccine is recommended for children", "vaccination"))
 t("no test opened a network connection or looked a host up", not NET_TRIES, NET_TRIES[:5])
 print(f"\n{sum(results)}/{len(results)} passed")
 sys.exit(0 if all(results) else 1)

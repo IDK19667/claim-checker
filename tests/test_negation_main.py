@@ -111,6 +111,40 @@ def stays_out(key, was, now) -> bool:
     return False
 
 
+# q20 1E added library lines for six claims of the life-stage set. On these
+# claims, and on these alone, the safety step may differ from main, and only
+# by those lines: with the six new entries taken out, the step must give
+# main's output again. Every other step on them must be exactly main's.
+LINE_ADDED = {
+    "Whole peanuts are a good snack for toddlers": "child-whole-nuts",
+    "Rice milk is a good milk alternative for toddlers": "child-rice-drinks",
+    "The pneumococcal vaccine is only for babies": "pneumococcal-vaccine",
+    "RSV is only a danger to babies": "rsv",
+    "Cranberry juice is safe to drink with warfarin": "warfarin-cranberry",
+    "It is fine to take ibuprofen and aspirin together for stronger pain relief": "ibuprofen-aspirin",
+}
+t("allowed: six claims whose safety lines q20 1E added, no more", len(LINE_ADDED) <= 6
+  and not (MUST_MATCH & set(LINE_ADDED)) and not (set(ALLOWED) & set(LINE_ADDED)))
+
+
+def safety_without_new(claim):
+    """The safety step with the q20 1E entries taken out of the library, and
+    the vitamin K entry as main had it: q20 1F took cranberry out of its
+    foods (cranberry is not a vitamin K food), so on main it fired on a
+    cranberry claim; that is the one other way the step may differ."""
+    import re
+    import safety_lines
+    keep = safety_lines.ENTRIES
+    k_main = dict(safety_lines.BY_ID["warfarin-vitamin-k"])
+    k_main["_when"] = [k_main["_when"][0], re.compile(k_main["_when"][1].pattern + r"|\bcranberr\w*\b")]
+    safety_lines.ENTRIES = [k_main if e["id"] == "warfarin-vitamin-k" else e for e in keep
+                            if e["id"] not in set(LINE_ADDED.values())]
+    try:
+        return neg_steps.encode("safety", safety_lines.safety(claim))
+    finally:
+        safety_lines.ENTRIES = keep
+
+
 differ = []
 for claim, want in MAIN["rows"].items():
     row = neg_steps.steps(claim)
@@ -118,6 +152,12 @@ for claim, want in MAIN["rows"].items():
     changed = [(k, w, g) for k, w, g in zip(KEYS, want, got) if w != g]
     if not changed:
         t(f"as on main: {claim!r}", True)
+        continue
+    if claim in LINE_ADDED:
+        new_line = LINE_ADDED[claim] in [e["id"] for e in __import__("safety_lines").match(claim)]
+        t(f"only the q20 1E line differs ({LINE_ADDED[claim]}): {claim!r}",
+          new_line and [k for k, _w, _g in changed] == ["safety"]
+          and safety_without_new(claim) == want[KEYS.index("safety")], changed[:4])
         continue
     differ.append(claim)
     if claim not in ALLOWED:

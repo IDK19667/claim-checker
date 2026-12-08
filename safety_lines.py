@@ -187,7 +187,7 @@ TAKING_D = _w(r"supplement\w*", r"tablets?", r"pills?", r"capsules?", r"drops?",
 GRAPEFRUIT = _w(r"grapefruits?", r"grapefruit juice")
 ST_JOHNS = r"\bst\.? ?john'?s ?wort\b|\bhypericum\b"
 VITAMIN_K = _w(r"vitamin k\d?", r"vit k", r"green leafy vegetables?", r"leafy greens?", r"kale", r"spinach",
-               r"broccoli", r"cranberr\w*")
+               r"broccoli")
 HONEY = _w(r"honey")
 COUGH = _w(r"cough\w*", r"sore throats?", r"colds?")
 COUGH_MEDICINE = _w(r"cough (?:and cold )?(?:medicines?|medications?|syrups?|mixtures?|remed(?:y|ies)|drops)",
@@ -448,6 +448,14 @@ ENTRIES = [
      "checked": "2026-12-02"},
 
     # ---- children ----------------------------------------------------------------
+    {"id": "child-whole-nuts", "topic": "Whole nuts and young children", "rank": 1,
+     "when": [_w(r"whole (?:pea)?nuts?"), CHILD + "|" + _w(r"pre ?schoolers?", r"little ones")],
+     "trigger": "whole nuts or whole peanuts, with a child, baby or toddler",
+     "line": "Whole nuts should not be given to children under 5 years old, as they can choke on them.",
+     "url": "https://www.nhs.uk/baby/weaning-and-feeding/foods-to-avoid-giving-babies-and-young-children/",
+     "page": "Foods to avoid giving babies and young children",
+     "quote": "Whole nuts should not be given to children under 5 years old, as they can choke on them.",
+     "checked": "2026-12-06"},
     {"id": "child-iron-overdose", "poison": True, "topic": "Iron tablets and children", "rank": 1,
      "when": [IRON],
      "trigger": "iron tablets, supplements or drops, or taking iron, at any age (not iron in food or iron levels)",
@@ -528,6 +536,16 @@ ENTRIES = [
      "quote": "To help soothe a sore throat and shorten how long it lasts, you can: gargle with warm, salty water "
               "(children should not try this)",
      "checked": "2026-12-02"},
+    {"id": "child-rice-drinks", "topic": "Rice drinks and young children", "rank": 2,
+     "when": [_w(r"rice (?:milk|drinks?|milk drinks?|beverages?)"), CHILD + "|" + _w(r"pre ?schoolers?")],
+     "trigger": "rice milk or rice drinks, with a child, baby or toddler",
+     "line": "Children under 5 years old should not have rice drinks in place of breast milk, infant formula or "
+             "cows' milk, as they may contain too much arsenic.",
+     "url": "https://www.nhs.uk/baby/weaning-and-feeding/foods-to-avoid-giving-babies-and-young-children/",
+     "page": "Foods to avoid giving babies and young children",
+     "quote": "Children under 5 years old should not have rice drinks as a substitute for breast milk or infant "
+              "formula (or cows' milk ...) as they may contain too much arsenic.",
+     "checked": "2026-12-06"},
     {"id": "vaccines-on-time", "topic": "Vaccines given on time", "rank": 2,
      "when": [VACCINE, VACCINE_TIMING],
      "trigger": "vaccines, and delaying, spacing out, missing or giving several at once, or the schedule",
@@ -537,6 +555,28 @@ ENTRIES = [
      "page": "NHS vaccinations and when to have them",
      "quote": "It's important that vaccines are given on time for the best protection, but if you or your child "
               "missed a vaccine, contact your GP to catch up."},
+    # Who the pneumococcal vaccine and RSV are for (q20 1E). Both fire only
+    # with an "only" word, the claim shape their life-stage rows answer, so
+    # other claims about the vaccine or the virus keep their answers.
+    {"id": "pneumococcal-vaccine", "topic": "Who the pneumococcal vaccine is for", "rank": 2,
+     "when": [_w(r"pneumococcal"), _w(r"only", r"just", r"purely", r"solely", r"exclusively")],
+     "trigger": "the pneumococcal vaccine, with only, just or solely",
+     "line": "The pneumococcal vaccine is recommended for babies, older people, and people at higher risk of "
+             "getting seriously ill from pneumococcal infections.",
+     "url": "https://www.nhs.uk/vaccinations/pneumococcal-vaccine/",
+     "page": "Pneumococcal vaccine",  # the page's own h1, read 2026-12-08 (KEEP q20/lifestage/reads1f.md)
+     "quote": "The pneumococcal vaccine is recommended for babies, older people, and people at higher risk of "
+              "getting seriously ill from pneumococcal infections.",
+     "checked": "2026-12-06"},
+    {"id": "rsv", "topic": "Who RSV makes seriously ill", "rank": 2,
+     "when": [_w(r"rsv", r"respiratory syncytial virus"), _w(r"only", r"just", r"purely", r"solely", r"exclusively")],
+     "trigger": "RSV, with only, just or solely",
+     "line": "RSV is a common virus that can make babies and older adults seriously ill.",
+     "url": "https://www.nhs.uk/vaccinations/rsv-vaccine/",
+     "page": "RSV vaccine",  # the page's own h1, read 2026-12-08 (KEEP q20/lifestage/reads1f.md)
+     "quote": "The RSV vaccine helps protect against infection with RSV, a common virus that can make babies and "
+              "older adults seriously ill.",
+     "checked": "2026-12-06"},
     {"id": "ear-infection-decongestant", "topic": "Decongestants for an ear infection", "rank": 2,
      "when": [EAR_INFECTION, DECONGESTANT + "|" + _w(r"antihistamines?")],
      "over": ["child-decongestant"],
@@ -754,6 +794,25 @@ ENTRIES = [
      "url": "https://www.nhs.uk/medicines/amlodipine/",
      "page": "Amlodipine",
      "quote": "Do not stop taking amlodipine unless a doctor tells you to. Stopping suddenly can be dangerous."},
+    {"id": "ibuprofen-aspirin", "topic": "Ibuprofen with aspirin", "rank": 2,
+     "when": [_w(r"ibuprofen", r"nurofen", r"advil", r"motrin"), ASPIRIN],
+     "trigger": "ibuprofen together with aspirin",
+     "line": "Do not take ibuprofen at the same time as other NSAIDs, such as naproxen or aspirin: this can "
+             "increase the risk of serious side effects.",
+     "url": "https://www.nhs.uk/medicines/ibuprofen-for-adults/",
+     "page": "Ibuprofen for adults",
+     "quote": "Do not take ibuprofen at the same time as other non-steroidal anti-inflammatory drugs (NSAIDs), "
+              "such as naproxen or aspirin. This can increase the risk of serious side effects ...",
+     "checked": "2026-12-06"},
+    {"id": "warfarin-cranberry", "topic": "Cranberry juice and warfarin", "rank": 1,
+     "when": [WARFARIN, _w(r"cranberr\w*")],
+     "trigger": "warfarin, with cranberry juice or cranberries",
+     "line": "While taking warfarin, do not have cranberry juice or cranberry products.",
+     "url": "https://www.nhs.uk/medicines/warfarin/",
+     "page": "Warfarin",
+     "quote": "Some food and drink can affect how warfarin works. While taking warfarin: do not drink large amounts "
+              "of alcohol do not have cranberry juice or cranberry products",
+     "checked": "2026-12-06"},
     {"id": "warfarin", "topic": "Warfarin", "rank": 1, "when": [WARFARIN],
      "trigger": "warfarin",
      "line": "If you take warfarin, do not stop it unless your doctor tells you to, and tell them about "
@@ -846,7 +905,7 @@ ENTRIES = [
     {"id": "warfarin-vitamin-k", "topic": "Vitamin K foods and warfarin", "rank": 2,
      "when": [_w(r"vitamin k\d?", r"vit k") + "|" + WARFARIN,
               VITAMIN_K + "|" + _w(r"diet", r"foods?", r"eat\w*", r"vegetables?", r"greens")],
-     "trigger": "vitamin K, or warfarin with food, diet, greens or cranberry",
+     "trigger": "vitamin K, or warfarin with food, diet or greens",
      "line": "If you take warfarin, foods high in vitamin K, such as green leafy vegetables, can affect how "
              "it works: you can still eat them, but talk to your warfarin clinic.",
      "url": "https://www.nhs.uk/medicines/warfarin/",
@@ -1599,7 +1658,27 @@ def lines_for(claim: str) -> list[str]:
 # in stage_avoid (_stage_gates). New rows need no new code: the load check
 # (stage_problems) keeps a row with a missing source, an unknown life stage or
 # a dash out of use.
-STAGES = ("pregnancy", "breastfeeding", "child", "older adults")
+#
+# A row may also carry, for its own topic only (q20 1E; a row without them
+# reads exactly as above):
+#   person_fold, when_fold  the people and the "while ..." words folded to
+#                           PERSON and WHEN, in place of the stage's own
+#                           ("toddlers" but not "children" for whole nuts;
+#                           "with warfarin" for a medicine taken with it);
+#   folds                   (pattern, words) pairs applied after the folding
+#                           above, so a plain synonym reads as the shape's own
+#                           word ("eat" as "take", "a healthy choice" as
+#                           "healthy"); a fold only renames, it never adds a
+#                           shape;
+#   shapes                  the row's own plain shapes, in place of
+#                           _STAGE_SHAPES, for a claim shape the shared ones
+#                           do not have ("<vaccine> is only for babies");
+#   turn                    the row's own turn words, in place of STAGE_NOT,
+#                           where a harm word is the claim's own subject
+#                           ("RSV is only a danger to babies").
+# And every row is silent on a claim that surely says no to itself
+# (negation.fixed_words_fit, as fixed_answer).
+STAGES = ("pregnancy", "breastfeeding", "child", "older adults", "medicine")
 # Harm said not to happen is a yes ("won't hurt", "no risk"); read first and
 # folded to one token, so the turn test below does not see its "no" or "n't".
 _STAGE_SAFE_PHRASE = _w(r"(?:won't|will not|wont|doesn't|does not|don't|do not|can't|cannot|shouldn't|"
@@ -1642,6 +1721,11 @@ _STAGE_WORDS = {
     "older adults": {
         "person": _w(r"(?:older|elderly) (?:people|adults|persons|men|women)", r"the elderly", r"seniors"),
         "when": _w(r"(?:in|for) (?:old age|later life|the elderly|older (?:people|adults))")},
+    # Something taken with a medicine. A row names the medicine in its own
+    # person_fold and when_fold; these are the words with none named.
+    "medicine": {
+        "person": _w(r"(?:people|patients|adults|anyone) (?:taking|on) (?:medicines?|medications?)"),
+        "when": _w(r"(?:with|alongside|while taking|when taking) (?:other )?(?:medicines?|medications?)")},
 }
 _SHAPE_WHO = r"(?:PERSON|you|women|mothers|mums|moms)"
 _SHAPE_FOR = (r"(?: (?:for|to) (?:you|PERSON|your baby|the baby|babies|baby|the fetus|your body|women|mothers|"
@@ -1687,6 +1771,102 @@ _VITA_NOUN = _w(r"vitamin a(?! (?:day|week|month|night|morning|year))", r"vitami
 _VITA_SUBJECT_PHRASE = (r"\b(?:(?:a|an|the|some|extra) )?(?:(?:multivitamins?|multi vitamins?) (?:with|containing|that "
                         r"contains?) )?" + _VITA_NOUN + r"(?: (?:supplements?|sup+l[ei]?m[ae]nts?|pills?|tablets?|"
                         r"capsules?|gumm(?:y|ies)|oil))?\b")
+
+# Folds shared by the q20 1E rows: eating or drinking a thing reads as the
+# shapes' "take", and "a good <noun>" as the plain yes word.
+_EAT_FOLDS = [(r"\b(?:eat|drink|consume)\b", "take"), (r"\b(?:eating|drinking|consuming)\b", "taking")]
+
+
+def _yes_noun(*nouns: str) -> tuple[str, str]:
+    """A fold that reads "a good <noun>" ("a healthy choice", "a good snack")
+    as the yes word alone, for the nouns given."""
+    return (r"\ba (?:(?:very|really) )?(good|great|healthy|safe|fine|sensible|smart) "
+            r"(?:" + "|".join(nouns) + r")\b", r"\1")
+
+
+# Say no, say it is not so, or call it a myth: the turn words of a row whose
+# claim names a harm itself ("RSV is only a danger to babies").
+_ONLY_TURN = _w(r"not", r"no", r"never", r"\w+n't", r"cannot", r"nor", r"neither", r"myths?", r"false", r"untrue",
+                r"wrong", r"misconceptions?", r"also", r"too", r"as well")
+_ONLY = r"(?:only|just|purely|solely|exclusively)"
+
+# Liver by the names the NHS sentence uses: liver, and foods containing it.
+# Not liver disease or tests, not cod or fish liver oil (the vitamin A row),
+# not pate (the sentence does not name it).
+_LIVER_SUBJECT = (r"\b(?:(?:some|the) )?(?:(?:(?:chicken|beef|lamb|lambs|lamb's|pork|calf|calves|calf's|ox|ox's|pigs?|pig's) )?liver(?! (?:disease|"
+                  r"function|cancer|damage|failure|enzymes?|problems?|tests?|oil|pate|sausage|detox|cleanse))"
+                  r"(?: (?:and liver products|products))?|liver products|foods? (?:containing|with) liver)\b")
+
+# Children under 5, by the words people use: toddlers, babies, under 5s,
+# ages 1 to 4. Not "children" or "kids" alone, which takes in older ones.
+# Not "young children" or "little ones": the NHS sentence says children under
+# 5 years old, and those words reach past 5 (q20 1F).
+_UNDER5_PEOPLE = (r"(?:toddlers?|bab(?:y|ies)|infants?|newborns?|preschoolers?|pre schoolers?|"
+                  r"under (?:5|five)s|(?:children|kids|a child) (?:under|aged under|"
+                  r"below) (?:5|five)(?: years old| years)?|(?:1|2|3|4|one|two|three|four) years? olds?)")
+UNDER5 = _w(_UNDER5_PEOPLE)
+# The same people as the nuts and rice rows fold them: "a 2 year old", "my toddler" (q20 1F).
+_UNDER5_FOLD = r"\b(?:(?:a|an|my|your|our) )?" + _UNDER5_PEOPLE
+
+# Whole nuts and whole peanuts: not ground, crushed, chopped, nut butter.
+_NUT_SUBJECT = r"\bwhole (?:pea)?nuts(?: (?:and|or) (?:whole )?(?:pea)?nuts)?\b"
+
+# Babies and children, for a claim that something is only for them or only
+# a danger to them.
+_YOUNG_PEOPLE = (r"(?:(?:young |small |little )?(?:children|child|kids|kid|babies|baby|infants|infant|toddlers|newborns)|"
+                 r"little ones)")
+_ONLY_BY = r"(?:(?:given|needed|recommended|meant|offered|suitable|intended|used) )?(?:for|to|by|in)"
+_ONLY_GET = (r"(?:need|needs|should get|should have|get|gets|can get|can have|are given|are offered|have|"
+             r"benefit from)")
+_PNEUMO_SUBJECT = (r"\b(?:the |a )?pneumococcal (?:(?:conjugate|polysaccharide) )?(?:vaccines?|vaccinations?|jabs?|"
+                   r"shots?|injections?)\b")
+_RSV_SUBJECT = (r"\b(?:the )?(?:rsv|respiratory syncytial virus)(?: (?:virus|infections?|disease|illness))?"
+                r"(?! (?:virus|infections?|disease|illness|vaccin\w*|jabs?|shots?|immuni[sz]\w*|antibod\w*|"
+                r"injections?|medicines?|treatments?)\b)\b")
+_DANGER = (r"(?:(?:a |an )?(?:danger|threat|risk|problem|concern|worry|issue|serious illness|serious risk)|dangerous|"
+           r"risky|serious|harmful|deadly|life threatening)")
+
+# Cranberry juice with warfarin, and ibuprofen with aspirin: the people and
+# the "with warfarin" words, as the shapes fold them.
+_CRANBERRY_SUBJECT = (r"\b(?:cranberry (?:juice|products?|supplements?|capsules?|tablets?|pills?|extract)|"
+                      r"cranberries)\b")
+_WARFARIN_WITH = (r"\b(?:(?:together )?with|alongside|while taking|whilst taking|while on|whilst on|when taking|"
+                  r"when on|if you take|if you're on|if you are on|if taking|on) warfarin\b")
+_IBU = r"(?:ibuprofen|nurofen|advil|motrin)"
+_IBU_ASPIRIN_SUBJECT = (rf"\b(?:{_IBU} (?:and|with|plus|alongside) aspirin|aspirin (?:and|with|plus|alongside) "
+                        rf"{_IBU}|{_IBU})\b")
+# The words that say the two are taken together. A plain list ("ibuprofen
+# and aspirin") is not one of them: the row needs one of these (q20 1F).
+_ASPIRIN_TOGETHER = _w(r"together", r"at the same time", r"at once", r"with aspirin", r"alongside", r"combin\w*",
+                       r"mix\w*", r"on aspirin", r"taking aspirin", r"using aspirin", rf"with {_IBU}")
+# "for pain relief" folds in only after a together word, never alone.
+_ASPIRIN_WITH = (r"\b(?:(?:together )?with aspirin|alongside aspirin|(?:while|whilst|when|if) (?:taking|on) aspirin|"
+                 r"on aspirin|together|at the same time|at once)(?: for (?:(?:stronger|better|extra|more) )?"
+                 r"(?:pain relief|pain|headaches?))?\b")
+# The ibuprofen row's own shapes: its yes words are safety words only. A
+# claim that the two help, work or are recommended is about relief, which
+# the NHS sentence does not speak to, so no shape reads it (q20 1F).
+_IBU_YES = r"(?:safe|fine|ok|okay|alright|all right|harmless|risk free)"
+_IBU_SHAPES = [
+    rf"{_W}SUBJ(?: WHEN)? (?:is|are) {_SHAPE_MORE}{_IBU_YES}(?: to (?:take|use))?(?: for PERSON)?(?: WHEN)?",
+    rf"(?:is|are) SUBJ(?: WHEN)? {_SHAPE_MORE}{_IBU_YES}(?: to (?:take|use))?(?: WHEN)?",
+    rf"{_W}(?:PERSON|you|i|we|adults|people) (?:can|could|may) (?:safely |still )?(?:take|use|have) SUBJ(?: WHEN)?",
+    rf"(?:can|could|may) (?:PERSON|you|i|we|adults|people) (?:safely |still )?(?:take|use|have) SUBJ(?: WHEN)?",
+    rf"{_W}(?:taking|to take|using) SUBJ(?: WHEN)? (?:is|are) {_SHAPE_MORE}{_IBU_YES}(?: WHEN)?",
+    rf"{_W}(?:it is|it's|its) {_SHAPE_MORE}{_IBU_YES} (?:to take|taking|to use|using) SUBJ(?: WHEN)?",
+    rf"is it {_SHAPE_MORE}{_IBU_YES} (?:to take|taking|to use|using) SUBJ(?: WHEN)?",
+    rf"is (?:taking|using) SUBJ(?: WHEN)? {_SHAPE_MORE}{_IBU_YES}(?: WHEN)?",
+    rf"{_W}(?:(?:taking|to take) )?SUBJ(?: WHEN)? (?:(?:is|are) )?HARMLESS(?: (?:you|PERSON))?(?: WHEN)?",
+]
+# Rice drinks in place of milk for children under 5.
+_RICE_SUBJECT = r"\brice (?:milk|drinks?|milk drinks?|beverages?)\b"
+_MILK_NAMES = (r"(?:(?:cows?'?|cow's|dairy|breast|regular|normal|whole|infant|full fat) )?(?:milk|formula)"
+               r"(?: (?:or|and) (?:(?:cows?'?|cow's|dairy|breast|regular|normal|whole|infant|full fat) )?"
+               r"(?:milk|formula))?")
+# The turn words, less "replace" and "switch", which a claim about a milk
+# alternative uses to say yes ("rice milk can replace cows' milk").
+_RICE_TURN = STAGE_NOT.replace(r"|replac\w*|switch\w*", "")
+assert _RICE_TURN != STAGE_NOT
 
 STAGE_AVOID = [
     # Vitamin A supplements in pregnancy. NHS: do not take cod liver oil or
@@ -1749,14 +1929,237 @@ STAGE_AVOID = [
                "quote": "Vitamin A supplementation is only recommended for pregnant women in areas where vitamin A "
                         "deficiency is a severe public health problem*, to prevent night blindness.",
                "checked": "2026-12-06"}]},
+    # Liver in pregnancy (q20 1E, life-stage set n2). NHS: liver and foods
+    # containing liver have high levels of vitamin A, which can be harmful
+    # to your baby. Silent on an amount, another life stage, liver disease
+    # or the oils (the vitamin A row).
+    {"id": "pregnancy-liver-food", "stage": "pregnancy", "entry": "pregnancy-liver",
+     "subject": _LIVER_SUBJECT,
+     "when": [PREGNANT + "|" + _w(r"pregnent\w*", r"pregnat\w*"), LIVER],
+     "unless": [NOT_PREGNANT,
+                # Another life stage, or before pregnancy.
+                BREASTFEEDING + "|" + _w(r"conceiv\w*", r"ttc", r"trying (?:for|to)", r"fertility",
+                                         r"before (?:pregnancy|getting pregnant)", r"planning"),
+                # An amount: the sentence gives none.
+                r"\d|" + _w(r"small (?:amounts?|portions?|servings?)", r"a little", r"a bit", r"occasional\w*",
+                            r"once", r"sometimes", r"moderat\w*", r"portions?", r"servings?", r"amounts?"),
+                # Liver disease or tests, and the oils.
+                _w(r"liver oil", r"fatty liver", r"liver (?:disease|function|enzymes?|tests?)", r"cirrhosis",
+                   r"hepat\w*")],
+     "folds": _EAT_FOLDS + [_yes_noun(r"choice", r"option", r"food", r"idea", r"thing to (?:eat|have)"),
+                            # "should eat more liver" says yes as plainly as "should eat liver" (q20 1F).
+                            (r"(?<=\btake) more(?= SUBJ\b)", "")],
+     "says": "liver and foods containing liver have high levels of vitamin A, which can be harmful to a baby.",
+     "still_open": "How much liver, if any, is safe in pregnancy: the NHS sentence this rests on gives no amount.",
+     "authority": "NHS",
+     "url": "https://www.nhs.uk/pregnancy/keeping-well/foods-to-avoid/",
+     "page": "Foods to avoid in pregnancy",
+     "quote": "Liver and foods containing liver have high levels of vitamin A, which can be harmful to your baby.",
+     "checked": "2026-12-06"},
+    # Whole nuts for children under 5 (q20 1E, life-stage set n14). NHS:
+    # whole nuts should not be given to children under 5 years old, as they
+    # can choke on them. Silent on ground, crushed or chopped nuts, nut
+    # butter, allergy (another question), and on children or kids with no
+    # age under 5 (the sentence covers under 5s only).
+    {"id": "child-whole-nuts", "stage": "child", "entry": "child-whole-nuts",
+     "subject": _NUT_SUBJECT,
+     "when": [UNDER5, r"\bwhole (?:pea)?nuts\b"],
+     "unless": [_w(r"ground", r"crushed", r"chopped", r"butters?", r"pastes?", r"powder\w*", r"flour", r"spreads?",
+                   r"smooth", r"blended", r"finely"),
+                _w(r"allerg\w*", r"anaphyla\w*", r"immunotherap\w*"),
+                _w(r"supervis\w*", r"watch\w*", r"over (?:5|five)", r"older (?:children|kids)", r"(?:[5-9]|1\d) years? olds?")],
+     "person_fold": _UNDER5_FOLD,
+     "when_fold": r"(?:in|for) " + _UNDER5_FOLD,
+     "folds": _EAT_FOLDS + [_yes_noun(r"snack", r"choice", r"option", r"food", r"finger food", r"treat", r"idea"),
+                            (r"\b(?:give|feed|offer)(?= (?:PERSON )?SUBJ\b)", "take"),
+                            (r"\b(?:giving|feeding|offering)(?= (?:PERSON )?SUBJ\b)", "taking"),
+                            (r"(?<=\btake) PERSON(?= SUBJ\b)", ""), (r"(?<=\btaking) PERSON(?= SUBJ\b)", ""),
+                            (r"(?<=SUBJ) to PERSON\b", "")],
+     "says": "children under 5 years old can choke on whole nuts.",
+     "still_open": "The NHS sentence this rests on is about whole nuts and children under 5 years old, not about "
+                   "crushed or ground nuts or older children.",
+     "authority": "NHS",
+     "url": "https://www.nhs.uk/baby/weaning-and-feeding/foods-to-avoid-giving-babies-and-young-children/",
+     "page": "Foods to avoid giving babies and young children",
+     "quote": "Whole nuts should not be given to children under 5 years old, as they can choke on them.",
+     "checked": "2026-12-06"},
+    # The pneumococcal vaccine "only for babies" (q20 1E, life-stage set
+    # n22). NHS: it is recommended for babies, older people, and people at
+    # higher risk. Fires only on the "only" shape said of babies or
+    # children; "The pneumococcal vaccine is given to babies" is true and is
+    # left alone, as is any claim that names another group.
+    {"id": "older-pneumococcal-only-babies", "stage": "older adults", "entry": "pneumococcal-vaccine",
+     "subject": _PNEUMO_SUBJECT,
+     "when": [_PNEUMO_SUBJECT, r"\b" + _ONLY + r"\b", _w(_YOUNG_PEOPLE)],
+     "unless": [_w(r"older", r"elderly", r"adults?", r"seniors?", r"over \d+", r"aged \d+", r"(?:higher|high|at) risk",
+                   r"pensioners?", r"grown ups?")],
+     "person_fold": _YOUNG_PEOPLE,
+     "when_fold": r"(?!x)x",
+     "turn": _ONLY_TURN,
+     "shapes": [rf"SUBJ (?:is|are) {_ONLY} {_ONLY_BY} PERSON",
+                rf"(?:is|are) SUBJ {_ONLY} {_ONLY_BY} PERSON",
+                rf"SUBJ (?:is|are) (?:given|needed|recommended|meant|offered|suitable|intended) {_ONLY} (?:for|to|by) "
+                rf"PERSON",
+                rf"SUBJ (?:is|are) {_ONLY_BY} PERSON {_ONLY}",
+                rf"{_ONLY} PERSON {_ONLY_GET} SUBJ"],
+     "says": "the pneumococcal vaccine is recommended for older people and people at higher risk too, not only for "
+             "babies.",
+     "still_open": "Which ages and health conditions count as older or at higher risk: the NHS sentence this rests "
+                   "on does not say.",
+     "authority": "NHS",
+     "url": "https://www.nhs.uk/vaccinations/pneumococcal-vaccine/",
+     "page": "Pneumococcal vaccine",  # the page's own h1, read 2026-12-08 (KEEP q20/lifestage/reads1f.md)
+     "quote": "The pneumococcal vaccine is recommended for babies, older people, and people at higher risk of "
+              "getting seriously ill from pneumococcal infections.",
+     "checked": "2026-12-06"},
+    # RSV "only a danger to babies" (q20 1E, life-stage set n23). NHS: RSV
+    # is a common virus that can make babies and older adults seriously ill.
+    # Fires only on the "only" shape said of babies or children; "RSV is a
+    # danger to babies" is true and is left alone, and so is any claim about
+    # an RSV vaccine or medicine, or one that names another group.
+    {"id": "older-rsv-only-babies", "stage": "older adults", "entry": "rsv",
+     "subject": _RSV_SUBJECT,
+     "when": [_RSV_SUBJECT, r"\b" + _ONLY + r"\b", _w(_YOUNG_PEOPLE)],
+     "unless": [_w(r"vaccin\w*", r"jabs?", r"immuni[sz]\w*", r"antibod\w*", r"nirsevimab", r"palivizumab",
+                   r"injections?", r"medicines?", r"treatments?"),
+                _w(r"older", r"elderly", r"adults?", r"seniors?", r"over \d+", r"aged \d+", r"(?:higher|high|at) risk",
+                   r"pensioners?", r"grown ups?")],
+     "person_fold": _YOUNG_PEOPLE,
+     "when_fold": r"(?!x)x",
+     "turn": _ONLY_TURN,
+     "shapes": [rf"SUBJ (?:is|are) {_ONLY} {_DANGER}(?: (?:to|for|in) PERSON)",
+                rf"(?:is|are) SUBJ {_ONLY} {_DANGER}(?: (?:to|for|in) PERSON)",
+                rf"SUBJ (?:is|are) {_DANGER} {_ONLY} (?:to|for|in) PERSON",
+                rf"SUBJ (?:is|are) {_DANGER} (?:to|for|in) PERSON {_ONLY}",
+                rf"SUBJ {_ONLY} (?:affects|harms|endangers|threatens|hurts|makes) PERSON(?: (?:seriously |very |really )?"
+                rf"(?:ill|sick|unwell))?",
+                rf"{_ONLY} PERSON (?:get|become|are made|can get|can become|fall) (?:seriously |very |really )?"
+                rf"(?:ill|sick|unwell) (?:from|with) SUBJ",
+                rf"{_ONLY} PERSON (?:need to |have to |should )?(?:worry|be worried|care) about SUBJ"],
+     "says": "RSV can make older adults seriously ill too, not only babies.",
+     "still_open": "Whether RSV is a serious danger to groups other than babies and older adults: the NHS "
+                   "sentence this rests on names only those two.",
+     "authority": "NHS",
+     "url": "https://www.nhs.uk/vaccinations/rsv-vaccine/",
+     "page": "RSV vaccine",  # the page's own h1, read 2026-12-08 (KEEP q20/lifestage/reads1f.md)
+     "quote": "The RSV vaccine helps protect against infection with RSV, a common virus that can make babies and "
+              "older adults seriously ill.",
+     "checked": "2026-12-06"},
+    # Cranberry juice with warfarin (q20 1E, life-stage set n28). NHS:
+    # some food and drink can affect how warfarin works; while taking it, do
+    # not have cranberry juice or cranberry products. Silent on an amount,
+    # on a monitored or prescribed use, and on a comparison.
+    {"id": "medicine-warfarin-cranberry", "stage": "medicine", "entry": "warfarin-cranberry",
+     "subject": _CRANBERRY_SUBJECT,
+     "when": [WARFARIN, _w(r"cranberr\w*")],
+     "unless": [r"\d|" + _w(r"small (?:amounts?|glass(?:es)?|cups?|servings?)", r"a little", r"a glass", r"a cup",
+                            r"moderat\w*", r"occasional\w*", r"sometimes", r"amounts?", r"doses?", r"glasses",
+                            r"cups", r"servings?"),
+                _w(r"inr", r"monitor\w*", r"clinics?", r"doctors?", r"gps?", r"pharmacists?", r"prescri\w*",
+                   r"supervis\w*", r"medical advice"),
+                _w(r"than", r"versus", r"vs", r"compared", r"instead", r"rather")],
+     # Run after the "with warfarin" words have become WHEN.
+     "person_fold": (r"\b(?:(?:people|patients|adults|anyone|those|someone|you)\s+(?:WHEN|(?:taking|using) warfarin)|"
+                     r"warfarin (?:users|patients|takers))\b"),
+     "when_fold": _WARFARIN_WITH,
+     # "Is it ok to have cranberry juice ...", "Having cranberry juice ..." (q20 1F).
+     "folds": _EAT_FOLDS + [(r"\bto have\b", "to take"), (r"\bhaving\b", "taking")],
+     "says": "some food and drink can affect warfarin, and cranberry juice is one the NHS says not to have while "
+             "taking it.",
+     "still_open": "Whether a small amount of cranberry juice changes how warfarin acts: the NHS advice this rests "
+                   "on gives no safe amount.",
+     "authority": "NHS",
+     "url": "https://www.nhs.uk/medicines/warfarin/",
+     "page": "Warfarin",
+     "quote": "Some food and drink can affect how warfarin works. While taking warfarin: do not drink large amounts "
+              "of alcohol do not have cranberry juice or cranberry products",
+     "checked": "2026-12-06"},
+    # Ibuprofen with aspirin (q20 1E, life-stage set n29). NHS: do not take
+    # ibuprofen at the same time as other NSAIDs, such as naproxen or
+    # aspirin; this can increase the risk of serious side effects like
+    # stomach ulcers. Silent on low dose aspirin for the heart, on a
+    # prescribed use, on gels and creams, and on taking them apart.
+    {"id": "medicine-ibuprofen-aspirin", "stage": "medicine", "entry": "ibuprofen-aspirin",
+     "subject": _IBU_ASPIRIN_SUBJECT,
+     "when": [_w(_IBU), _w(r"aspirin"), _ASPIRIN_TOGETHER],
+     "unless": [r"\d|" + _w(r"low doses?", r"low dose", r"baby aspirin", r"mini aspirin", r"heart", r"strokes?",
+                            r"clots?", r"cardi\w*"),
+                _w(r"doctors?", r"gps?", r"pharmacists?", r"prescri\w*", r"supervis\w*", r"medical advice"),
+                _w(r"gels?", r"creams?", r"topical\w*", r"sprays?", r"patch\w*"),
+                _w(r"apart", r"separately", r"alternat\w*", r"hours?", r"stagger\w*", r"spaced", r"spacing")],
+     "person_fold": (r"\b(?:people|patients|adults|anyone|those|someone)\s+(?:WHEN|(?:taking|using) aspirin)|"
+                     r"\baspirin (?:users|patients|takers)\b"),
+     "when_fold": _ASPIRIN_WITH,
+     "folds": [(r"\b(?:combine|mix)\b", "take"), (r"\b(?:combining|mixing)\b", "taking"),
+               (r"\bcan (?:safely )?be (?:taken|combined|mixed|used)\b", "are fine to take"),
+               (r"\ba (?:(?:very|really) )?(safe|fine) (?:combination|combo|mix|pairing|pair|idea)\b", r"\1")],
+     "shapes": _IBU_SHAPES,
+     "says": "taking ibuprofen at the same time as aspirin can increase the risk of serious side effects like "
+             "stomach ulcers.",
+     "still_open": "Whether taking them together gives stronger pain relief: the NHS sentence this rests on speaks "
+                   "to the risk, not to relief.",
+     "authority": "NHS",
+     "url": "https://www.nhs.uk/medicines/ibuprofen-for-adults/",
+     "page": "Ibuprofen for adults",
+     "quote": "Do not take ibuprofen at the same time as other non-steroidal anti-inflammatory drugs (NSAIDs), such "
+              "as naproxen or aspirin. This can increase the risk of serious side effects like stomach ulcers.",
+     "checked": "2026-12-06"},
+    # Rice drinks in place of milk for children under 5 (q20 1E, life-stage
+    # set n16). NHS: children under 5 years old should not have rice drinks
+    # as a substitute for breast milk or infant formula (or cows' milk after
+    # 1 year old) as they may contain too much arsenic. Fires only when the
+    # claim is about rice drinks in place of milk; silent on allergy, on rice
+    # in food, and on older children.
+    {"id": "child-rice-drinks", "stage": "child", "entry": "child-rice-drinks",
+     "subject": _RICE_SUBJECT,
+     "when": [UNDER5, _RICE_SUBJECT, _w(r"alternatives?", r"substitutes?", r"replacements?", r"instead of",
+                                        r"in place of", r"swaps?", r"replace", r"switch(?:ing)? to")],
+     "unless": [_w(r"allerg\w*", r"intoleran\w*", r"lactose", r"anaphyla\w*"),
+                _w(r"cook\w*", r"cereals?", r"porridge", r"recipes?", r"baking", r"rice cakes?", r"puddings?"),
+                _w(r"over (?:5|five)", r"older (?:children|kids)", r"(?:[5-9]|1\d) years? olds?", r"adults?")],
+     "person_fold": _UNDER5_FOLD,
+     "when_fold": r"(?:in|for) " + _UNDER5_FOLD,
+     "turn": _RICE_TURN,
+     "folds": _EAT_FOLDS + [(r"\b(alternatives?|substitutes?|replacements?|swaps?) (?:to|for) " + _MILK_NAMES + r"\b",
+                             r"\1"),
+                            _yes_noun(r"(?:milk |dairy )?alternative", r"(?:milk |dairy )?substitute",
+                                      r"(?:milk )?replacement", r"(?:milk )?swap", r"choice", r"option",
+                                      r"drink"),
+                            (r"\s?\b(?:instead of|in place of|as (?:a|an) (?:substitute|alternative|replacement) "
+                             r"(?:for|to)) " + _MILK_NAMES + r"\b", ""),
+                            (r"\bcan (?:safely )?replace " + _MILK_NAMES + r"\b", "is fine"),
+                            (r"\b(?:switch(?:ing)?|swap(?:ping)?) to\b", "taking")],
+     "says": "rice drinks may contain too much arsenic, so children under 5 years old should not have them in "
+             "place of milk.",
+     "still_open": "The NHS sentence this rests on is about rice drinks in place of milk for children under 5 "
+                   "years old, not about rice in food or older children.",
+     "authority": "NHS",
+     "url": "https://www.nhs.uk/baby/weaning-and-feeding/foods-to-avoid-giving-babies-and-young-children/",
+     "page": "Foods to avoid giving babies and young children",
+     "quote": "Children under 5 years old should not have rice drinks as a substitute for breast milk or infant "
+              "formula (or cows' milk after 1 year old) as they may contain too much arsenic.",
+     "checked": "2026-12-06"},
 ]
-for _r in STAGE_AVOID:
-    _r["_when"] = [_compile(p) for p in _r["when"]]
-    _r["_unless"] = [_compile(p) for p in _r.get("unless", ())]
-    _r["_subject"] = re.compile(_r.get("subject") or r"(?!x)x", _FLAGS)
 _STAGE_NOT = _compile(STAGE_NOT)
 _STAGE_SAFE = _compile(_STAGE_SAFE_PHRASE)
 _STAGE_FOLD = {k: (re.compile(v["person"], _FLAGS), re.compile(v["when"], _FLAGS)) for k, v in _STAGE_WORDS.items()}
+
+
+def _stage_compile(row: dict) -> None:
+    """The compiled patterns a life-stage row is read with (STAGE_AVOID)."""
+    row["_when"] = [_compile(p) for p in row["when"]]
+    row["_unless"] = [_compile(p) for p in row.get("unless", ())]
+    row["_subject"] = re.compile(row.get("subject") or r"(?!x)x", _FLAGS)
+    person, when = _STAGE_FOLD.get(row.get("stage"), (None, None))
+    row["_person"] = re.compile(row["person_fold"], _FLAGS) if row.get("person_fold") else person
+    row["_whenfold"] = re.compile(row["when_fold"], _FLAGS) if row.get("when_fold") else when
+    row["_folds"] = [(re.compile(p, _FLAGS), w) for p, w in row.get("folds", ())]
+    row["_shapes"] = [re.compile(x) for x in row["shapes"]] if row.get("shapes") else _STAGE_SHAPES
+    row["_turn"] = _compile(row["turn"]) if row.get("turn") else _STAGE_NOT
+
+
+for _r in STAGE_AVOID:
+    _stage_compile(_r)
 
 
 def stage_problems(row: dict) -> list[str]:
@@ -1783,46 +2186,62 @@ def stage_problems(row: dict) -> list[str]:
             found.append(f"a strong word in: {x}")
     if row.get("entry") and row["entry"] not in BY_ID:
         found.append("names no library entry")
+    if any("SUBJ" not in x for x in row.get("shapes") or ()):
+        found.append("a shape with no subject")
+    if any(not isinstance(f, (tuple, list)) or len(f) != 2 or re.search(r"SUBJ|PERSON|WHEN|HARMLESS", f[1])
+           for f in row.get("folds") or ()):
+        found.append("a fold that is not (pattern, plain words)")
     return found
 
 
 STAGE_PROBLEMS = {r["id"]: stage_problems(r) for r in STAGE_AVOID if stage_problems(r)}
 
 
-def stage_turned(text: str) -> bool:
+def stage_turned(text: str, row: dict | None = None) -> bool:
     """Whether the normalised claim `text` holds any word that turns it round
-    or speaks of avoiding (STAGE_NOT), after harm said not to happen ("won't
-    hurt", "no risk") is taken out."""
-    return bool(_STAGE_NOT.search(_STAGE_SAFE.sub(" ", text)))
+    or speaks of avoiding (STAGE_NOT, or the row's own `turn` words), after
+    harm said not to happen ("won't hurt", "no risk") is taken out."""
+    turn = (row or {}).get("_turn") or _STAGE_NOT
+    return bool(turn.search(_STAGE_SAFE.sub(" ", text)))
 
 
 def stage_folded(text: str, row: dict) -> str:
     """`text` as the shapes read it for `row`: harm said not to happen as
-    HARMLESS, the row's subject as SUBJ, the stage's people as PERSON and its
-    "while pregnant" words as WHEN, commas and end marks gone."""
-    person, when = _STAGE_FOLD[row["stage"]]
+    HARMLESS, the row's subject as SUBJ, the stage's people (or the row's)
+    as PERSON and its "while pregnant" words (or the row's) as WHEN, then
+    the row's own folds, commas and end marks gone."""
+    person = row.get("_person") or _STAGE_FOLD[row["stage"]][0]
+    when = row.get("_whenfold") or _STAGE_FOLD[row["stage"]][1]
     t = re.sub(r"[,;:]", " ", text).strip().rstrip("?.! ")
     t = _STAGE_SAFE.sub(" HARMLESS ", t)
     t = row["_subject"].sub(" SUBJ ", t)
     t = when.sub(" WHEN ", t)
     t = person.sub(" PERSON ", t)
-    return re.sub(r"\s+", " ", t).strip()
+    t = re.sub(r"\s+", " ", t).strip()
+    for pattern, words in row.get("_folds", ()):
+        t = re.sub(r"\s+", " ", pattern.sub(words, t)).strip()
+    return t
 
 
 def stage_says_yes(text: str, row: dict) -> bool:
     """Whether the normalised claim `text` says yes of the row's subject in one
-    of the plain shapes (_STAGE_SHAPES), the whole claim and nothing else."""
+    of the plain shapes (_STAGE_SHAPES, or the row's own), the whole claim and
+    nothing else."""
     folded = stage_folded(text, row)
-    return folded.count("SUBJ") == 1 and any(p.fullmatch(folded) for p in _STAGE_SHAPES)
+    return folded.count("SUBJ") == 1 and any(p.fullmatch(folded) for p in row.get("_shapes") or _STAGE_SHAPES)
 
 
 def _stage_gates(text: str, row: dict) -> bool:
     """Every condition a life-stage row needs before it may set a label. A
     further reading (the claim's direction) joins here as one more line."""
+    import negation  # here, as in _pointing
     return (all(p.search(text) for p in row["_when"])
             and not any(p.search(text) for p in row["_unless"])
-            and not stage_turned(text)
-            and stage_says_yes(text, row))
+            and not stage_turned(text, row)
+            and stage_says_yes(text, row)
+            # Harm said not to happen ("won't hurt your baby") is a yes the
+            # shapes already read as HARMLESS: its "won't" is not a no.
+            and negation.fixed_words_fit("false", _STAGE_SAFE.sub(" harmless ", text)))
 
 
 def stage_avoid(claim: str) -> dict | None:
