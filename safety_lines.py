@@ -1848,7 +1848,7 @@ _ASPIRIN_WITH = (r"\b(?:(?:together )?with aspirin|alongside aspirin|(?:while|wh
 # the NHS sentence does not speak to, so no shape reads it (q20 1F).
 _IBU_YES = r"(?:safe|fine|ok|okay|alright|all right|harmless|risk free)"
 _IBU_SHAPES = [
-    rf"{_W}SUBJ(?: WHEN)? (?:is|are) {_SHAPE_MORE}{_IBU_YES}(?: to (?:take|use))?(?: WHEN)?",
+    rf"{_W}SUBJ(?: WHEN)? (?:is|are) {_SHAPE_MORE}{_IBU_YES}(?: to (?:take|use))?(?: for PERSON)?(?: WHEN)?",
     rf"(?:is|are) SUBJ(?: WHEN)? {_SHAPE_MORE}{_IBU_YES}(?: to (?:take|use))?(?: WHEN)?",
     rf"{_W}(?:PERSON|you|i|we|adults|people) (?:can|could|may) (?:safely |still )?(?:take|use|have) SUBJ(?: WHEN)?",
     rf"(?:can|could|may) (?:PERSON|you|i|we|adults|people) (?:safely |still )?(?:take|use|have) SUBJ(?: WHEN)?",
