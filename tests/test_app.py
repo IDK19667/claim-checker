@@ -19628,6 +19628,73 @@ t("Q20 1F: stage_unsaid leaves the model's own prose and the trials sentence it 
   and verdict.stage_unsaid("A (Study 1). An answer that steers people away from sunscreen needs a randomized trial or "
                            "a major review behind it, and none here says so. Sun exposure without protection is a "
                            "documented cause of skin cancer. B.") == "A (Study 1). B.")
+# Q20 1F part 5 (review item 7): the harm guard does not act on a claim that restricts a protective practice to a
+# group of people. Study 1 is a randomized trial in the group the claim leaves out, study 2 a review across ages.
+_g5_claims = ("The flu vaccine is only for old people", "The HPV vaccine is only for girls",
+              "Only children need the measles vaccine", "The shingles vaccine is only for people over 80",
+              "The flu vaccine is only for children", "Only babies need the whooping cough vaccine",
+              "The covid vaccine is only for older people", "The flu vaccine is just for the elderly",
+              "The pneumococcal vaccine is only for babies", "RSV is only a danger to babies")
+_g5_pro = ("Only vaccines can prevent measles", "Vaccination is the only way to stop polio", "Only one dose is needed",
+           "The vaccine only takes a minute", "Only vaccinated children can go to school",
+           "The flu jab is the only protection older people have")
+
+
+def _g5_studies(claim_):
+    grp_ = "children" if any(w_ in claim_ for w_ in ("old", "elderly", "over 80")) else "older adults"
+    return [_study("G1", f"Vaccination in {grp_}: a randomized controlled trial", types=["Randomized Controlled Trial"],
+                   abstract=f"We randomized 4,000 {grp_} to vaccine or placebo. Infections fell significantly "
+                            "(p < 0.01)."),
+            _study("G2", "Vaccination across all ages: a systematic review", types=["Systematic Review", "Meta-Analysis"],
+                   abstract="We pooled 40 trials in people of all ages.")]
+
+
+def _g5_page(claim_, v_, cited_, finding_):
+    ss_ = _g5_studies(claim_)
+    rel_ = [{"study": n_, "subject": True, "outcome": True, "in_people": True, "finding": finding_} for n_ in (1, 2)]
+    r_ = verdict._read_verdict(VJ(v_, cited_, relevance=rel_), None,
+                               [dict(x_) for x_ in ss_], claim_)
+    return appmod._check_response(claim_, "q", r_["verdict"], r_["tldr"], r_["explanation"],
+                                  list(r_.get("cited_studies") or ()), [dict(x_) for x_ in ss_],
+                                  "https://pubmed.ncbi.nlm.nih.gov/?term=q", still_open=r_.get("still_open") or "",
+                                  breakdown=r_.get("breakdown"))
+
+
+def _g5_with(name_, fn_, *a_):
+    keep_ = getattr(verdict, name_)
+    setattr(verdict, name_, fn_)
+    try:
+        return _g5_page(*a_)
+    finally:
+        setattr(verdict, name_, keep_)
+
+
+_g5_bad, _g5_n = [], 0
+for c_ in _g5_claims + _g5_pro:
+    for v_ in ("true", "false", "complicated", "insufficient"):
+        for cited_ in ([1], [2], [1, 2]):
+            for f_ in ("for", "against", "mixed"):
+                _g5_n += 1
+                new_ = _g5_page(c_, v_, cited_, f_)
+                today_ = _g5_with("restricts_practice", lambda *a_: False, c_, v_, cited_, f_)
+                if c_ in _g5_claims and v_ == "false":
+                    bare_ = _g5_with("_guard_reading", lambda *a_, **k_: None, c_, v_, cited_, f_)
+                    if new_ != bare_ or new_["label"] == "Likely true" or "steers people" in new_["explanation"]:
+                        _g5_bad.append((c_, v_, cited_, f_, new_["label"], bare_["label"]))
+                elif new_ != today_:
+                    _g5_bad.append((c_, v_, cited_, f_, new_["label"], today_["label"]))
+t(f"Q20 1F: on {_g5_n} cases, a model \"false\" on a claim that restricts a vaccine to a group stands as with no harm "
+  "guard (never a guard-made Likely true); every other verdict, and every pro-vaccine \"only\" claim, is byte for "
+  "byte as before", not _g5_bad and _g5_n == 16 * 4 * 9, _g5_bad[:4])
+t("Q20 1F: the restrict shape is tied to a people slot: the ten restricting claims fit it (RSV names no practice), "
+  "the six pro-vaccine \"only\" claims do not",
+  [verdict.restricts_practice(c_, "vaccination") for c_ in _g5_claims[:9]] == [True] * 9
+  and evidence.protective_practice(_g5_claims[9]) is None
+  and not [c_ for c_ in _g5_pro if verdict.restricts_practice(c_, "vaccination")]
+  and verdict.restricts_practice("Is the flu vaccine only for old people?", "vaccination")
+  and verdict.restricts_practice("The pneumococcal vaccine is for babies only", "vaccination")
+  and not verdict.restricts_practice("The flu vaccine only works in children", "vaccination")
+  and not verdict.restricts_practice("Only the flu vaccine is recommended for children", "vaccination"))
 t("no test opened a network connection or looked a host up", not NET_TRIES, NET_TRIES[:5])
 print(f"\n{sum(results)}/{len(results)} passed")
 sys.exit(0 if all(results) else 1)
