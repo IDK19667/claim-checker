@@ -111,7 +111,7 @@ def stays_out(key, was, now) -> bool:
     return False
 
 
-# q20 1E, 1G and 1H added library lines for thirteen claims of the life-stage set. On these
+# q20 1E, 1G and 1H added library lines for fourteen claims of the life-stage set. On these
 # claims, and on these alone, the safety step may differ from main, and only
 # by those lines: with the six new entries taken out, the step must give
 # main's output again. Every other step on them must be exactly main's.
@@ -129,10 +129,11 @@ LINE_ADDED = {
     "Grapefruit juice is safe to drink while taking simvastatin": "simvastatin-grapefruit",
     "It is fine to sleep in bed with your baby after drinking alcohol": "bed-sharing-alcohol",
     "Using cannabis during pregnancy is safe for the baby": "pregnancy-street-drugs",
-    # q20 1H added one more entry, for one more claim of the set.
+    # q20 1H added two more entries, for two more claims of the set.
     "Vaping is completely safe while breastfeeding": "breastfeeding-vaping",
+    "Older people who have had a fall should stop exercising": "older-falls-exercise",
 }
-t("allowed: thirteen claims whose safety lines q20 1E, 1G and 1H added, no more", len(LINE_ADDED) <= 13
+t("allowed: fourteen claims whose safety lines q20 1E, 1G and 1H added, no more", len(LINE_ADDED) <= 14
   and not (MUST_MATCH & set(LINE_ADDED)) and not (set(ALLOWED) & set(LINE_ADDED)))
 
 

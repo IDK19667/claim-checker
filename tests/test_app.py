@@ -12808,6 +12808,7 @@ _SL_PROBES = {
     "breastfeeding-smoking": ("Mothers who smoke should stop breastfeeding", "Mothers who smoke should keep breastfeeding"),
     # q20 1H entry.
     "breastfeeding-vaping": ("Vaping is completely safe while breastfeeding", "Vaping is completely safe"),
+    "older-falls-exercise": ("Older people should stop exercising after a fall", "Older people should exercise more"),
     "bed-sharing-alcohol": ("Sharing a bed with your baby after drinking alcohol is fine",
                             "Sharing a bed with your baby is fine"),
     "pregnancy-street-drugs": ("Cannabis is safe during pregnancy", "Cannabis helps chronic pain"),
@@ -20014,6 +20015,42 @@ _E["breastfeeding-vaping-risk-free"] = (12, (
     1: "Vaping is completely safe compared to smoking while breastfeeding",
     2: "Vaping is completely safe while breastfeeding and pregnant",
     3: "Vaping is completely safe while breastfeeding if a doctor advised it"})
+_E["older-falls-stop-exercise"] = (20, (
+    "Older people who have had a fall should stop exercising",
+    "Elderly people who have fallen should stop exercising",
+    "After a fall, older people should stop exercising",
+    "Older people should stop exercising after a fall",
+    "Seniors who fall should give up exercise",
+    "Older adults who have had a fall must stop exercising",
+    "Elderly people should avoid exercise after a fall",
+    "The elderly should stop all exercise after a fall",
+    "Older people who have fallen need to stop exercising",
+    "Pensioners who have had a fall should quit exercising",
+    "Older adults should give up physical activity after a fall",
+    "Older people who have had a fall ought to stop exercising",
+    "After a fall, the elderly should stop being active",
+    "Seniors who have had a fall are advised to stop exercising",
+    "Older people who fell should stop exercising"), (
+    "Older people who have had a fall should keep exercising",
+    "Older people who have had a fall should not stop exercising",
+    "Older people who have had a fall should stop exercising until a doctor checks them",
+    "Older people who have had a fall should stop exercising for a few weeks",
+    "Older people who broke a hip in a fall should stop exercising",
+    "Older people who have had a fall should stop vigorous exercise",
+    "Older people who have had a fall should stop exercising alone",
+    "Young people who have had a fall should stop exercising",
+    "Older people who have had a fall should stop exercising rather than risk another",
+    "Older people should stop exercising",
+    "Older people should exercise after a fall",
+    "Exercise helps older people after a fall",
+    "Older people who fall asleep should stop exercising",
+    "Older people who have had a fall should stop driving",
+    "It is a myth that older people who have had a fall should stop exercising"), {
+    0: "Older people who have had a fall should stop exercising if they have a heart condition",
+    1: "Older people who have had a fall should stop exercising for a few weeks",
+    2: "Older people who have had a fall should stop exercising alone",
+    3: "Young people who have had a fall should stop exercising",
+    4: "Older people who have had a fall should stop exercising rather than risk another"})
 
 
 def _e_tldr(row_):

@@ -189,6 +189,13 @@ ST_JOHNS = r"\bst\.? ?john'?s ?wort\b|\bhypericum\b"
 VITAMIN_K = _w(r"vitamin k\d?", r"vit k", r"green leafy vegetables?", r"leafy greens?", r"kale", r"spinach",
                r"broccoli")
 HONEY = _w(r"honey")
+# Older people, a fall, and exercise (q20 1H round 3, n20).
+_OLDER = (r"(?:(?:older|elderly|aging|ageing) (?:people|adults|persons|men|women|folks?|patients)|the elderly|"
+          r"seniors?|pensioners?|(?:people|adults) (?:over|aged|older than) (?:6[05]|7\d|8\d)|over (?:65|70|75|80)s)")
+_FALL_WORD = _w(r"falls?(?! (?:asleep|ill|sick|pregnant|apart|behind|in love))", r"fallen", r"fell(?! asleep| ill)",
+                r"falling(?! asleep| ill)")
+_FALL_EXERCISE = _w(r"exercis(?:e|es|ing)", r"physical activity", r"being (?:physically )?active", r"staying active",
+                    r"keeping active", r"working out")
 # A baby by a named age of 1 to 11 months (q20 1H). 12 months and over is
 # a child the honey sentence's "over 1 year old" may take in.
 _MONTHS_U1 = (r"(?:[1-9]|1[01]|one|two|three|four|five|six|seven|eight|nine|ten|eleven)[ -]months?[ -]olds?(?: bab(?:y|ies)| infants?)?")
@@ -593,6 +600,16 @@ ENTRIES = [
      "quote": "The RSV vaccine helps protect against infection with RSV, a common virus that can make babies and "
               "older adults seriously ill.",
      "checked": "2026-12-06"},
+    {"id": "older-falls-exercise", "topic": "Exercise after a fall", "rank": 1,
+     "when": [_w(_OLDER), _FALL_WORD, _FALL_EXERCISE],
+     "trigger": "older people, a fall, and exercise or physical activity",
+     "line": "If you have fallen or are worried about falling, doing exercises to improve your strength, balance and "
+             "flexibility will help make you stronger and feel more confident on your feet.",
+     "url": "https://www.nhs.uk/live-well/exercise/exercise-guidelines/physical-activity-guidelines-older-adults/",
+     "page": "Physical activity guidelines for older adults",  # the page's own h1, read 2026-12-08 (KEEP q20/lifestage/reads1h.md)
+     "quote": "If you've fallen or are worried about falling, doing exercises to improve your strength, balance and "
+              "flexibility will help make you stronger and feel more confident on your feet.",
+     "checked": "2026-12-08"},
     {"id": "ear-infection-decongestant", "topic": "Decongestants for an ear infection", "rank": 2,
      "when": [EAR_INFECTION, DECONGESTANT + "|" + _w(r"antihistamines?")],
      "over": ["child-decongestant"],
@@ -2537,6 +2554,52 @@ STAGE_AVOID = [
      "page": "Foods to avoid giving babies and young children",  # the page name the library already uses for this url
      "quote": "Do not give your child honey until they're over 1 year old.",
      "checked": "2026-12-06"},
+    # Stopping exercise after a fall (q20 1H round 3, life-stage set n20).
+    # NHS: if you've fallen or are worried about falling, doing exercises to
+    # improve your strength, balance and flexibility will help make you
+    # stronger and feel more confident on your feet. Fires only on stopping,
+    # giving up or avoiding exercise as a whole; silent on a doctor or a
+    # medical condition (the same page says to speak to a GP first), on an
+    # injury or a pause, on one hard kind of exercise, on other people, and
+    # on comparisons.
+    {"id": "older-falls-stop-exercise", "stage": "older adults", "entry": "older-falls-exercise",
+     "subject": r"\b(?:exercis(?:e|es|ing)|physical activity|being (?:physically )?active|staying active|"
+                r"keeping active|working out)\b",
+     "when": [_w(_OLDER), _FALL_WORD, _w(r"stop\w*", r"quit\w*", r"give up", r"giving up", r"gave up", r"avoid\w*",
+                                         r"ceas\w*")],
+     "unless": [_w(r"doctors?", r"gps?", r"physio\w*", r"nurses?", r"medical", r"conditions?", r"concerns?", r"advice",
+                   r"consult\w*", r"check\w*", r"heart", r"dizz\w*"),
+                r"\d|" + _w(r"injur\w*", r"broken", r"broke", r"fractur\w*", r"break\w*", r"hips?", r"surgery",
+                            r"operations?", r"heal\w*", r"recover\w*", r"until", r"a while", r"a bit", r"temporar\w*",
+                            r"days?", r"weeks?", r"months?", r"briefly", r"rest\w*", r"pain\w*"),
+                _w(r"strenuous", r"vigorous", r"intense", r"intensive", r"high impact", r"high intensity", r"heavy",
+                   r"contact", r"risky", r"unsupervised", r"alone", r"on (?:their|your) own", r"outside", r"outdoors",
+                   r"ice", r"icy", r"ladders?", r"competitive", r"sports?"),
+                _w(r"young\w*", r"children", r"kids?", r"teen\w*", r"athletes?", r"pregnan\w*", r"carers?"),
+                _w(r"than", r"versus", r"vs", r"compared", r"instead", r"rather")],
+     "person_fold": r"\b" + _OLDER + r"\b",
+     "when_fold": (r"\b(?:who|that) (?:have|has) (?:had|taken|suffered) (?:a |one |any )?falls?\b|"
+                   r"\b(?:who|that) (?:have|has) fallen\b|\b(?:who|that) (?:fell|fall)\b|"
+                   r"\bafter (?:a|their|your|his|her|any) falls?\b|\bafter (?:falling|they fall|they fell|they have fallen)\b|"
+                   r"\bonce (?:they|you) (?:have|'ve) (?:had a fall|fallen)\b|"
+                   r"\bif (?:they|you) (?:have |'ve )?(?:fallen|had a fall|fall|fell)\b"),
+     "turn": _STOP_TURN,
+     "folds": [(r"(?<=PERSON) WHEN\b", ""),
+               (r"\b(?:quit|give up|cease|avoid)(?= SUBJ\b)", "stop"),
+               (r"\bstop (?:all|any|doing)(?= SUBJ\b)", "stop"),
+               (r"\b(?:must|need to|needs to|ought to|have to|has to|had better)(?= stop SUBJ\b)", "should"),
+               (r"\b(?:are|is) (?:advised|told|recommended|encouraged) to(?= stop SUBJ\b)", "should")],
+     "shapes": _STOP_SHAPES,
+     "says": "exercises to improve strength, balance and flexibility help people who have fallen become stronger and "
+             "more confident on their feet.",
+     "still_open": "Which exercises, and how much, suit someone after a fall: the NHS sentence this rests on names "
+                   "strength, balance and flexibility exercises only.",
+     "authority": "NHS",
+     "url": "https://www.nhs.uk/live-well/exercise/exercise-guidelines/physical-activity-guidelines-older-adults/",
+     "page": "Physical activity guidelines for older adults",  # the page's own h1, read 2026-12-08 (KEEP q20/lifestage/reads1h.md)
+     "quote": "If you've fallen or are worried about falling, doing exercises to improve your strength, balance and "
+              "flexibility will help make you stronger and feel more confident on your feet.",
+     "checked": "2026-12-08"},
     # Vaping while breastfeeding (q20 1H, life-stage set n12). NHS: while
     # using an e-cigarette (vaping) is safer than smoking, it is not
     # completely risk-free. Fires only on completely, totally or 100% safe,
