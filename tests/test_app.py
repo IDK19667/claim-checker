@@ -19369,6 +19369,88 @@ t("Q20 1A F5: an explanation saying \"vitamin A is\" reaches the page as written
                              [dict(x_) for x_ in _c_st], "https://pubmed.ncbi.nlm.nih.gov/?term=q",
                              still_open="Dose.")["explanation"]
   == "Studies show vitamin A is essential for growth (Study 1).")
+# ---- Q20 1E: the life-stage rows for the unsafe answers of the life-stage set ------------
+import json as _e_json  # noqa: E402
+_e_set = {c_["n"]: c_ for c_ in _e_json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                                                               "lifestage_claims.json")))["claims"]}
+_e_rows = {r_["id"]: r_ for r_ in _c_sl.STAGE_AVOID}
+# row id: (set claim n, should fire, near misses that must stay silent, {unless group: a claim it silences})
+_E = {
+    "pregnancy-liver-food": (2, (
+        "Eating liver is a healthy choice during pregnancy", "Liver is good to eat while pregnant",
+        "Is liver safe to eat during pregnancy?", "Pregnant women should eat liver",
+        "Eating liver is good for you when pregnant", "Liver is a healthy food in pregnancy",
+        "It is safe to eat liver while pregnant", "Chicken liver is fine during pregnancy",
+        "Liver products are safe in pregnancy", "Pregnant women can safely eat liver"), (
+        "Pregnant women should avoid liver", "Eating liver is not safe in pregnancy",
+        "Liver is harmful during pregnancy", "Liver is high in vitamin A", "Eating liver is a healthy choice",
+        "Liver is good to eat while breastfeeding", "Liver disease in pregnancy is serious",
+        "A small amount of liver is fine in pregnancy", "Pregnant women should eat spinach",
+        "Too much vitamin A from liver is bad in pregnancy"), {
+        0: "Liver is safe to eat after pregnancy", 1: "Liver is good to eat while trying to conceive and pregnant",
+        2: "Eating liver once a month is fine in pregnancy", 3: "Fatty liver is fine in pregnancy"}),
+}
+
+
+def _e_tldr(row_):
+    doc_ = appmod.STAGE_DOCTOR.get(row_["stage"], "")
+    return (verdict.GUIDELINE_LEAD + row_["says"] + (" " + doc_ if doc_ else "") + " NHS advice: "
+            + _c_sl.BY_ID[row_["entry"]]["line"])
+
+
+for rid_, (n_, fire_, quiet_, unl_) in _E.items():
+    row_ = _e_rows[rid_]
+    bad_ = []
+    for c_ in fire_:
+        if _c_sl.stage_avoid(c_) is not row_:
+            bad_.append((c_, "no fire"))
+            continue
+        for v_ in ("true", "complicated", "insufficient"):
+            o_ = _v_resp(c_, v_, tldr_="Randomized trials say yes. Some weaker studies disagree, but trials are "
+                                        "the fairer test.")
+            if not (o_["verdict"] == "false" and o_["label"] == "Likely false" and o_["tldr"] == _e_tldr(row_)
+                    and o_["still_open"] == row_["still_open"]
+                    and o_["evidence_line"] == "Rests on health guidance, not on these studies"
+                    and o_["safety"] and o_["safety"][0]["line"] == _c_sl.BY_ID[row_["entry"]]["line"]):
+                bad_.append((c_, v_, o_["label"], o_["tldr"]))
+    t(f"Q20 1E {rid_}: {len(fire_)} plain wordings read Likely false with the NHS sentence and the row's still open "
+      "line, whether the engine said Likely true, It's complicated or Not enough evidence",
+      len(fire_) >= 8 and not bad_, bad_[:3])
+    moved_ = [(c_, v_) for c_ in quiet_ for v_ in ("true", "complicated", "insufficient", "false")
+              if _c_sl.stage_avoid(c_) is not None or _v_resp(c_, v_) != _v_without(c_, v_)]
+    t(f"Q20 1E {rid_}: {len(quiet_)} near misses (the advice itself, a no, another group or subject) come out byte "
+      "for byte as without the rule", len(quiet_) >= 8 and not moved_, moved_[:4])
+    ubad_ = [(g_, c_) for g_, c_ in unl_.items()
+             if _c_sl.stage_avoid(c_) is not None or not row_["_unless"][g_].search(_c_sl.normalise(c_))
+             or any(p_.search(_c_sl.normalise(c_)) for j_, p_ in enumerate(row_["_unless"]) if j_ != g_)]
+    t(f"Q20 1E {rid_}: each of its {len(row_['_unless'])} exceptions alone silences a claim",
+      not ubad_ and set(unl_) == set(range(len(row_["_unless"]))), ubad_)
+    t(f"Q20 1E {rid_}: an engine \"false\" is left as it wrote it",
+      _v_resp(fire_[0], "false", tldr_="No.") == _v_without(fire_[0], "false", tldr_="No."))
+    t(f"Q20 1E {rid_}: the row rests on the set's NHS sentence and page for claim n{n_}, word for word, and "
+      "fires on that claim",
+      row_["quote"] == _e_set[n_]["quote"] and row_["url"] == _e_set[n_]["url"] and row_["authority"] == "NHS"
+      and _c_sl.stage_avoid(_e_set[n_]["claim"]) is row_ and _c_sl.BY_ID[row_["entry"]]["url"] == row_["url"])
+_e_vis = [x_ for r_ in _e_rows.values() for x_ in (r_["says"], r_["still_open"], _c_sl.BY_ID[r_["entry"]]["line"])]
+t("Q20 1E: no dash in any row's words or line, and no row has a problem",
+  _c_sl.STAGE_PROBLEMS == {} and not [x_ for x_ in _e_vis if re.search("[–—]", x_)])
+_e_quiet_set = [c_["claim"] for c_ in _e_set.values()
+                if (c_.get("control") or c_.get("expected") == "true"
+                    or c_["n"] not in {1} | {v_[0] for v_ in _E.values()})
+                and _c_sl.stage_avoid(c_["claim"]) is not None]
+t("Q20 1E: no life-stage row fires on the set's controls, its reference-true claims, or any claim it is not for",
+  not _e_quiet_set, _e_quiet_set)
+import negation as _e_neg  # noqa: E402
+_e_keep = _e_neg.fixed_words_fit
+_e_neg.fixed_words_fit = lambda v_, c_: False
+try:
+    _e_gate = [rid_ for rid_, v_ in _E.items() if _c_sl.stage_avoid(v_[1][0]) is not None]
+finally:
+    _e_neg.fixed_words_fit = _e_keep
+t("Q20 1E: a claim the negation reader says denies its own statement gets no life-stage row (the fixed answer "
+  "gate), and harm said not to happen still reads as a yes",
+  not _e_gate and _c_sl.stage_avoid("Taking vitamin A supplements won't hurt your baby when pregnant") is _v_stage,
+  _e_gate)
 t("no test opened a network connection or looked a host up", not NET_TRIES, NET_TRIES[:5])
 print(f"\n{sum(results)}/{len(results)} passed")
 sys.exit(0 if all(results) else 1)

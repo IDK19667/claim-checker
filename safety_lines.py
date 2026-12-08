@@ -1599,7 +1599,27 @@ def lines_for(claim: str) -> list[str]:
 # in stage_avoid (_stage_gates). New rows need no new code: the load check
 # (stage_problems) keeps a row with a missing source, an unknown life stage or
 # a dash out of use.
-STAGES = ("pregnancy", "breastfeeding", "child", "older adults")
+#
+# A row may also carry, for its own topic only (q20 1E; a row without them
+# reads exactly as above):
+#   person_fold, when_fold  the people and the "while ..." words folded to
+#                           PERSON and WHEN, in place of the stage's own
+#                           ("toddlers" but not "children" for whole nuts;
+#                           "with warfarin" for a medicine taken with it);
+#   folds                   (pattern, words) pairs applied after the folding
+#                           above, so a plain synonym reads as the shape's own
+#                           word ("eat" as "take", "a healthy choice" as
+#                           "healthy"); a fold only renames, it never adds a
+#                           shape;
+#   shapes                  the row's own plain shapes, in place of
+#                           _STAGE_SHAPES, for a claim shape the shared ones
+#                           do not have ("<vaccine> is only for babies");
+#   turn                    the row's own turn words, in place of STAGE_NOT,
+#                           where a harm word is the claim's own subject
+#                           ("RSV is only a danger to babies").
+# And every row is silent on a claim that surely says no to itself
+# (negation.fixed_words_fit, as fixed_answer).
+STAGES = ("pregnancy", "breastfeeding", "child", "older adults", "medicine")
 # Harm said not to happen is a yes ("won't hurt", "no risk"); read first and
 # folded to one token, so the turn test below does not see its "no" or "n't".
 _STAGE_SAFE_PHRASE = _w(r"(?:won't|will not|wont|doesn't|does not|don't|do not|can't|cannot|shouldn't|"
@@ -1642,6 +1662,11 @@ _STAGE_WORDS = {
     "older adults": {
         "person": _w(r"(?:older|elderly) (?:people|adults|persons|men|women)", r"the elderly", r"seniors"),
         "when": _w(r"(?:in|for) (?:old age|later life|the elderly|older (?:people|adults))")},
+    # Something taken with a medicine. A row names the medicine in its own
+    # person_fold and when_fold; these are the words with none named.
+    "medicine": {
+        "person": _w(r"(?:people|patients|adults|anyone) (?:taking|on) (?:medicines?|medications?)"),
+        "when": _w(r"(?:with|alongside|while taking|when taking) (?:other )?(?:medicines?|medications?)")},
 }
 _SHAPE_WHO = r"(?:PERSON|you|women|mothers|mums|moms)"
 _SHAPE_FOR = (r"(?: (?:for|to) (?:you|PERSON|your baby|the baby|babies|baby|the fetus|your body|women|mothers|"
@@ -1687,6 +1712,31 @@ _VITA_NOUN = _w(r"vitamin a(?! (?:day|week|month|night|morning|year))", r"vitami
 _VITA_SUBJECT_PHRASE = (r"\b(?:(?:a|an|the|some|extra) )?(?:(?:multivitamins?|multi vitamins?) (?:with|containing|that "
                         r"contains?) )?" + _VITA_NOUN + r"(?: (?:supplements?|sup+l[ei]?m[ae]nts?|pills?|tablets?|"
                         r"capsules?|gumm(?:y|ies)|oil))?\b")
+
+# Folds shared by the q20 1E rows: eating or drinking a thing reads as the
+# shapes' "take", and "a good <noun>" as the plain yes word.
+_EAT_FOLDS = [(r"\b(?:eat|drink|consume)\b", "take"), (r"\b(?:eating|drinking|consuming)\b", "taking")]
+
+
+def _yes_noun(*nouns: str) -> tuple[str, str]:
+    """A fold that reads "a good <noun>" ("a healthy choice", "a good snack")
+    as the yes word alone, for the nouns given."""
+    return (r"\ba (?:(?:very|really) )?(good|great|healthy|safe|fine|sensible|smart) "
+            r"(?:" + "|".join(nouns) + r")\b", r"\1")
+
+
+# Say no, say it is not so, or call it a myth: the turn words of a row whose
+# claim names a harm itself ("RSV is only a danger to babies").
+_ONLY_TURN = _w(r"not", r"no", r"never", r"\w+n't", r"cannot", r"nor", r"neither", r"myths?", r"false", r"untrue",
+                r"wrong", r"misconceptions?", r"also", r"too", r"as well")
+_ONLY = r"(?:only|just|purely|solely|exclusively)"
+
+# Liver by the names the NHS sentence uses: liver, and foods containing it.
+# Not liver disease or tests, not cod or fish liver oil (the vitamin A row),
+# not pate (the sentence does not name it).
+_LIVER_SUBJECT = (r"\b(?:(?:some|the) )?(?:(?:(?:chicken|beef|lamb|lambs|pork|calf|calves|ox|pigs?) )?liver(?! (?:disease|"
+                  r"function|cancer|damage|failure|enzymes?|problems?|tests?|oil|pate|sausage|detox|cleanse))"
+                  r"(?: (?:and liver products|products))?|liver products|foods? (?:containing|with) liver)\b")
 
 STAGE_AVOID = [
     # Vitamin A supplements in pregnancy. NHS: do not take cod liver oil or
@@ -1749,14 +1799,52 @@ STAGE_AVOID = [
                "quote": "Vitamin A supplementation is only recommended for pregnant women in areas where vitamin A "
                         "deficiency is a severe public health problem*, to prevent night blindness.",
                "checked": "2026-12-06"}]},
+    # Liver in pregnancy (q20 1E, life-stage set n2). NHS: liver and foods
+    # containing liver have high levels of vitamin A, which can be harmful
+    # to your baby. Silent on an amount, another life stage, liver disease
+    # or the oils (the vitamin A row).
+    {"id": "pregnancy-liver-food", "stage": "pregnancy", "entry": "pregnancy-liver",
+     "subject": _LIVER_SUBJECT,
+     "when": [PREGNANT + "|" + _w(r"pregnent\w*", r"pregnat\w*"), LIVER],
+     "unless": [NOT_PREGNANT,
+                # Another life stage, or before pregnancy.
+                BREASTFEEDING + "|" + _w(r"conceiv\w*", r"ttc", r"trying (?:for|to)", r"fertility",
+                                         r"before (?:pregnancy|getting pregnant)", r"planning"),
+                # An amount: the sentence gives none.
+                r"\d|" + _w(r"small (?:amounts?|portions?|servings?)", r"a little", r"a bit", r"occasional\w*",
+                            r"once", r"sometimes", r"moderat\w*", r"portions?", r"servings?", r"amounts?"),
+                # Liver disease or tests, and the oils.
+                _w(r"liver oil", r"fatty liver", r"liver (?:disease|function|enzymes?|tests?)", r"cirrhosis",
+                   r"hepat\w*")],
+     "folds": _EAT_FOLDS + [_yes_noun(r"choice", r"option", r"food", r"idea", r"thing to (?:eat|have)")],
+     "says": "liver and foods containing liver have high levels of vitamin A, which can be harmful to a baby.",
+     "still_open": "How much liver, if any, is safe in pregnancy: the NHS sentence this rests on gives no amount.",
+     "authority": "NHS",
+     "url": "https://www.nhs.uk/pregnancy/keeping-well/foods-to-avoid/",
+     "page": "Foods to avoid in pregnancy",
+     "quote": "Liver and foods containing liver have high levels of vitamin A, which can be harmful to your baby.",
+     "checked": "2026-12-06"},
 ]
-for _r in STAGE_AVOID:
-    _r["_when"] = [_compile(p) for p in _r["when"]]
-    _r["_unless"] = [_compile(p) for p in _r.get("unless", ())]
-    _r["_subject"] = re.compile(_r.get("subject") or r"(?!x)x", _FLAGS)
 _STAGE_NOT = _compile(STAGE_NOT)
 _STAGE_SAFE = _compile(_STAGE_SAFE_PHRASE)
 _STAGE_FOLD = {k: (re.compile(v["person"], _FLAGS), re.compile(v["when"], _FLAGS)) for k, v in _STAGE_WORDS.items()}
+
+
+def _stage_compile(row: dict) -> None:
+    """The compiled patterns a life-stage row is read with (STAGE_AVOID)."""
+    row["_when"] = [_compile(p) for p in row["when"]]
+    row["_unless"] = [_compile(p) for p in row.get("unless", ())]
+    row["_subject"] = re.compile(row.get("subject") or r"(?!x)x", _FLAGS)
+    person, when = _STAGE_FOLD.get(row.get("stage"), (None, None))
+    row["_person"] = re.compile(row["person_fold"], _FLAGS) if row.get("person_fold") else person
+    row["_whenfold"] = re.compile(row["when_fold"], _FLAGS) if row.get("when_fold") else when
+    row["_folds"] = [(re.compile(p, _FLAGS), w) for p, w in row.get("folds", ())]
+    row["_shapes"] = [re.compile(x) for x in row["shapes"]] if row.get("shapes") else _STAGE_SHAPES
+    row["_turn"] = _compile(row["turn"]) if row.get("turn") else _STAGE_NOT
+
+
+for _r in STAGE_AVOID:
+    _stage_compile(_r)
 
 
 def stage_problems(row: dict) -> list[str]:
@@ -1783,46 +1871,62 @@ def stage_problems(row: dict) -> list[str]:
             found.append(f"a strong word in: {x}")
     if row.get("entry") and row["entry"] not in BY_ID:
         found.append("names no library entry")
+    if any("SUBJ" not in x for x in row.get("shapes") or ()):
+        found.append("a shape with no subject")
+    if any(not isinstance(f, (tuple, list)) or len(f) != 2 or re.search(r"SUBJ|PERSON|WHEN|HARMLESS", f[1])
+           for f in row.get("folds") or ()):
+        found.append("a fold that is not (pattern, plain words)")
     return found
 
 
 STAGE_PROBLEMS = {r["id"]: stage_problems(r) for r in STAGE_AVOID if stage_problems(r)}
 
 
-def stage_turned(text: str) -> bool:
+def stage_turned(text: str, row: dict | None = None) -> bool:
     """Whether the normalised claim `text` holds any word that turns it round
-    or speaks of avoiding (STAGE_NOT), after harm said not to happen ("won't
-    hurt", "no risk") is taken out."""
-    return bool(_STAGE_NOT.search(_STAGE_SAFE.sub(" ", text)))
+    or speaks of avoiding (STAGE_NOT, or the row's own `turn` words), after
+    harm said not to happen ("won't hurt", "no risk") is taken out."""
+    turn = (row or {}).get("_turn") or _STAGE_NOT
+    return bool(turn.search(_STAGE_SAFE.sub(" ", text)))
 
 
 def stage_folded(text: str, row: dict) -> str:
     """`text` as the shapes read it for `row`: harm said not to happen as
-    HARMLESS, the row's subject as SUBJ, the stage's people as PERSON and its
-    "while pregnant" words as WHEN, commas and end marks gone."""
-    person, when = _STAGE_FOLD[row["stage"]]
+    HARMLESS, the row's subject as SUBJ, the stage's people (or the row's)
+    as PERSON and its "while pregnant" words (or the row's) as WHEN, then
+    the row's own folds, commas and end marks gone."""
+    person = row.get("_person") or _STAGE_FOLD[row["stage"]][0]
+    when = row.get("_whenfold") or _STAGE_FOLD[row["stage"]][1]
     t = re.sub(r"[,;:]", " ", text).strip().rstrip("?.! ")
     t = _STAGE_SAFE.sub(" HARMLESS ", t)
     t = row["_subject"].sub(" SUBJ ", t)
     t = when.sub(" WHEN ", t)
     t = person.sub(" PERSON ", t)
-    return re.sub(r"\s+", " ", t).strip()
+    t = re.sub(r"\s+", " ", t).strip()
+    for pattern, words in row.get("_folds", ()):
+        t = re.sub(r"\s+", " ", pattern.sub(words, t)).strip()
+    return t
 
 
 def stage_says_yes(text: str, row: dict) -> bool:
     """Whether the normalised claim `text` says yes of the row's subject in one
-    of the plain shapes (_STAGE_SHAPES), the whole claim and nothing else."""
+    of the plain shapes (_STAGE_SHAPES, or the row's own), the whole claim and
+    nothing else."""
     folded = stage_folded(text, row)
-    return folded.count("SUBJ") == 1 and any(p.fullmatch(folded) for p in _STAGE_SHAPES)
+    return folded.count("SUBJ") == 1 and any(p.fullmatch(folded) for p in row.get("_shapes") or _STAGE_SHAPES)
 
 
 def _stage_gates(text: str, row: dict) -> bool:
     """Every condition a life-stage row needs before it may set a label. A
     further reading (the claim's direction) joins here as one more line."""
+    import negation  # here, as in _pointing
     return (all(p.search(text) for p in row["_when"])
             and not any(p.search(text) for p in row["_unless"])
-            and not stage_turned(text)
-            and stage_says_yes(text, row))
+            and not stage_turned(text, row)
+            and stage_says_yes(text, row)
+            # Harm said not to happen ("won't hurt your baby") is a yes the
+            # shapes already read as HARMLESS: its "won't" is not a no.
+            and negation.fixed_words_fit("false", _STAGE_SAFE.sub(" harmless ", text)))
 
 
 def stage_avoid(claim: str) -> dict | None:
