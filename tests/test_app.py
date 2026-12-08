@@ -19845,6 +19845,41 @@ _E["pregnancy-raw-shellfish-avoid"] = (4, (
     3: "Raw oysters are safer than raw fish during pregnancy",
     4: "Raw oysters are safe after giving birth",
     5: "A small amount of raw shellfish is safe during pregnancy"})
+_E["child-bed-sharing-alcohol"] = (10, (
+    "It is fine to sleep in bed with your baby after drinking alcohol",
+    "It is safe to sleep in bed with your baby after drinking",
+    "Sleeping in bed with your baby after drinking alcohol is fine",
+    "Bed sharing with your baby is safe after drinking alcohol",
+    "Co sleeping with your baby is fine after a few drinks",
+    "It's ok to share a bed with your baby after drinking",
+    "Sharing a bed with your baby after drinking wine is safe",
+    "Is it safe to sleep in bed with your baby after drinking?",
+    "Bed sharing with a baby is fine if you have had a drink",
+    "It is safe to sleep on the sofa with your baby after drinking",
+    "Co sleeping with a newborn is safe after alcohol",
+    "Sleeping on the sofa with your baby after drinking is fine",
+    "It is fine to co sleep with your baby when you have been drinking",
+    "Bed sharing with your baby after a glass of wine is harmless",
+    "It is fine to sleep in bed with your baby after one drink"), (
+    "It is not safe to sleep in bed with your baby after drinking alcohol",
+    "Never share a bed with your baby after drinking alcohol",
+    "It is fine to sleep in bed with your baby after drinking if you do not smoke",
+    "It is safe for your baby to sleep in a cot next to your bed after drinking",
+    "It is fine to sleep in bed with your baby after your partner has been drinking",
+    "Bed sharing with your baby after drinking is safer than the sofa",
+    "It is fine to sleep in bed with your baby",
+    "Bed sharing with your baby is safe",
+    "Drinking alcohol is fine while breastfeeding",
+    "Sleeping in bed with your baby after drinking is dangerous",
+    "Bed sharing with your baby after drinking is risky",
+    "Babies sleep better in bed with their parents",
+    "Alcohol helps babies sleep",
+    "Co sleeping with your baby after drinking raises the risk of SIDS",
+    "Sleeping in bed with your baby after drinking alcohol is linked to SIDS"), {
+    0: "It is fine to sleep in bed with your baby after drinking if you do not smoke",
+    1: "It is fine to sleep in bed with your baby after drinking if the cot is close",
+    2: "It is fine to sleep in bed with your baby after your partner has been drinking",
+    3: "Bed sharing with your baby after drinking is safer than the sofa"})
 
 
 def _e_tldr(row_):

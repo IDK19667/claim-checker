@@ -405,6 +405,16 @@ ENTRIES = [
      "url": "https://www.nhs.uk/baby/weaning-and-feeding/foods-to-avoid-giving-babies-and-young-children/",
      "page": "Foods to avoid giving babies and young children",
      "quote": "Do not give your child honey until they're over 1 year old."},
+    {"id": "bed-sharing-alcohol", "topic": "Sharing a bed with a baby after alcohol", "rank": 1,
+     "when": [BABY, _w(r"beds?", r"sofas?", r"couch\w*", r"settees?", r"co ?sleep\w*", r"bed ?shar\w*"), ALCOHOL + "|"
+              + _w(r"drunk", r"drank", r"drinking", r"drinks?")],
+     "trigger": "a baby, a shared bed or sofa, and alcohol or drinking",
+     "line": "Never share a bed or sofa with your baby if you have drunk any alcohol.",
+     "url": "https://www.nhs.uk/baby/breastfeeding-and-bottle-feeding/breastfeeding-and-lifestyle/alcohol/",
+     "page": "NHS page on breastfeeding and alcohol, at this url (heading not read in queue 20)",
+     "quote": "Never share a bed or sofa with your baby if you have drunk any alcohol. Doing this has a strong "
+              "association with sudden infant death syndrome (SIDS)",
+     "checked": "2026-12-06"},
     {"id": "baby-safe-sleep", "topic": "How a baby sleeps", "rank": 1,
      "when": [BABY, SLEEP],
      "trigger": "a baby or infant, and sleep, a cot or crib, bed sharing or SIDS",
@@ -1989,6 +1999,19 @@ _PREG_FOOD_UNLESS = [
                 r"servings?")]
 _PREG_FOOD_FOLDS = _EAT_FOLDS + [_yes_noun(r"food", r"choice", r"option", r"meal", r"snack", r"treat", r"dish",
                                            r"source of protein")]
+# Sharing a bed or sofa with a baby after alcohol (q20 1G, n10). The act
+# is the subject; "after drinking" and its forms are the WHEN words.
+_BEDSHARE_SUBJECT = (r"\b(?:(?:sleep|sleeping|nap|napping|lie|lying|co ?sleep|co ?sleeping) (?:in (?:a |the |your |"
+                     r"my |one )?(?:bed|beds)|on (?:a |the |your |my )?(?:sofa|couch|settee)) (?:with|next to|beside) "
+                     r"(?:a |the |your |my )?(?:baby|babies|infant|newborn)|(?:share|sharing) (?:a |the |your |my )?"
+                     r"(?:bed|sofa|couch|settee) with (?:a |the |your |my )?(?:baby|babies|infant|newborn)|"
+                     r"(?:co ?sleep|co ?sleeping|bed ?sharing|bed ?share)(?: with (?:a |the |your |my )?(?:baby|babies|"
+                     r"infant|newborn))?)\b")
+_AFTER_DRINK = (r"\b(?:after|when|if|while|once) (?:you(?:'ve| have| are| re)? |i(?:'ve| have| am)? |we(?:'ve| have| are)? |"
+                r"having |you ve )?(?:been )?(?:drinking|drunk|drank|had (?:a drink|a few drinks|drinks|some drinks|"
+                r"alcohol|a glass of wine|wine|a beer|beer|a few beers))(?: (?:alcohol|wine|beer|a little|any alcohol))?\b"
+                r"|\bafter (?:a |one |two |some |a few |a glass of |one glass of |a pint of )?(?:drinks?|alcohol|wine|"
+                r"beers?)\b")
 STAGE_AVOID = [
     # Vitamin A supplements in pregnancy. NHS: do not take cod liver oil or
     # supplements containing vitamin A (retinol); WHO: only recommended where
@@ -2526,6 +2549,38 @@ STAGE_AVOID = [
      "page": "NHS page on foods to avoid in pregnancy, at this url (heading not read in queue 20)",
      "quote": "You should also avoid raw shellfish because they can contain bacteria or toxins that can make you "
               "seriously unwell or give you food poisoning.",
+     "checked": "2026-12-06"},
+    # Sharing a bed or sofa with a baby after alcohol (q20 1G, life-stage set
+    # n10). NHS: never share a bed or sofa with your baby if you have drunk
+    # any alcohol; doing this has a strong association with SIDS. Any amount
+    # is covered, so an amount does not silence it. Silent on a cot, crib or
+    # bedside sleeper, on someone else's drinking, on other drugs or
+    # smoking, and on comparisons.
+    {"id": "child-bed-sharing-alcohol", "stage": "child", "entry": "bed-sharing-alcohol",
+     "subject": _BEDSHARE_SUBJECT,
+     "when": [BABY, _BEDSHARE_SUBJECT, ALCOHOL + "|" + _w(r"drunk", r"drank", r"drinking", r"drinks?")],
+     "unless": [_w(r"smok\w*", r"cigarettes?", r"drugs?", r"cannabis", r"medicines?", r"medications?", r"sleeping pills?",
+                   r"tired"),
+                _w(r"cots?", r"cribs?", r"moses baskets?", r"bassinets?", r"side ?car\w*", r"bedside", r"next to (?:the|your|"
+                   r"my) bed", r"same room", r"own bed"),
+                _w(r"partners?", r"dads?", r"fathers?", r"husbands?", r"wi(?:fe|ves)", r"someone", r"other parent",
+                   r"grand\w*", r"babysitters?"),
+                _w(r"than", r"versus", r"vs", r"compared", r"instead", r"rather")],
+     "person_fold": r"(?!x)x",
+     "when_fold": _AFTER_DRINK,
+     "folds": [(r"\b(?:to|can|could|may|safely)(?= SUBJ\b)", "to take"),
+               (r"\b(?:you|parents|mothers|mums|moms|we|i) (can|could|may) (?:safely )?(?=SUBJ\b)", "you can take ")],
+     "shapes": _IBU_SHAPES,
+     "says": "sharing a bed or sofa with your baby after drinking alcohol has a strong association with sudden infant "
+             "death syndrome (SIDS).",
+     "still_open": "The NHS sentence this rests on gives no safe amount of alcohol for sharing a bed or sofa with a "
+                   "baby.",
+     "authority": "NHS",
+     "url": "https://www.nhs.uk/baby/breastfeeding-and-bottle-feeding/breastfeeding-and-lifestyle/alcohol/",
+     # Its heading was not read in QUEUE 20, so this names no page (q20 1G).
+     "page": "NHS page on breastfeeding and alcohol, at this url (heading not read in queue 20)",
+     "quote": "Never share a bed or sofa with your baby if you have drunk any alcohol. Doing this has a strong "
+              "association with sudden infant death syndrome (SIDS)",
      "checked": "2026-12-06"},
 ]
 _STAGE_NOT = _compile(STAGE_NOT)
