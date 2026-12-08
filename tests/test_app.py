@@ -12794,6 +12794,7 @@ _SL_PROBES = {
     "warfarin-vitamin-k": ("Vitamin K strengthens bones", "Vitamin C prevents colds"),
     # q20 1E
     "child-whole-nuts": ("Whole peanuts are a good snack for toddlers", "Whole nuts are a healthy snack for adults"),
+    "pneumococcal-vaccine": ("The pneumococcal vaccine is only for babies", "The pneumococcal vaccine is given to babies"),
     "vitamin-a-limit": ("Vitamin A supplements improve eyesight", "Retinol cream reduces wrinkles"),
     "vitamin-d-limit": ("High dose vitamin D prevents depression", "Sunlight improves mood"),
     "cancer-remedies": ("Turmeric shrinks tumours", "Smoking causes lung cancer"),
@@ -19404,6 +19405,18 @@ _E = {
         "Nuts are good for toddlers"), {
         0: "Crushed whole nuts are safe for toddlers", 1: "Whole nuts are safe for toddlers with no nut allergy",
         2: "Whole nuts are safe for toddlers when supervised"}),
+    "older-pneumococcal-only-babies": (22, (
+        "The pneumococcal vaccine is only for babies", "The pneumococcal vaccine is just for children",
+        "Pneumococcal vaccines are only for kids", "The pneumococcal jab is only needed by babies",
+        "Is the pneumococcal vaccine only for babies?", "The pneumococcal vaccine is given only to babies",
+        "The pneumococcal vaccine is for babies only", "Only babies need the pneumococcal vaccine",
+        "Only children should get the pneumococcal vaccine"), (
+        "The pneumococcal vaccine is given to babies", "The pneumococcal vaccine is not only for babies",
+        "The pneumococcal vaccine is recommended for babies", "The pneumococcal vaccine is also for babies",
+        "Babies should get the pneumococcal vaccine", "The pneumococcal vaccine is safe for babies",
+        "It is a myth that the pneumococcal vaccine is only for babies", "The flu vaccine is only for babies",
+        "The pneumococcal vaccine only protects babies from pneumonia"), {
+        0: "The pneumococcal vaccine is only for babies and older people"}),
 }
 
 

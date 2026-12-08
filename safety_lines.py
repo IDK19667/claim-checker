@@ -545,6 +545,19 @@ ENTRIES = [
      "page": "NHS vaccinations and when to have them",
      "quote": "It's important that vaccines are given on time for the best protection, but if you or your child "
               "missed a vaccine, contact your GP to catch up."},
+    # Who the pneumococcal vaccine and RSV are for (q20 1E). Both fire only
+    # with an "only" word, the claim shape their life-stage rows answer, so
+    # other claims about the vaccine or the virus keep their answers.
+    {"id": "pneumococcal-vaccine", "topic": "Who the pneumococcal vaccine is for", "rank": 2,
+     "when": [_w(r"pneumococcal"), _w(r"only", r"just", r"purely", r"solely", r"exclusively")],
+     "trigger": "the pneumococcal vaccine, with only, just or solely",
+     "line": "The pneumococcal vaccine is recommended for babies, older people, and people at higher risk of "
+             "getting seriously ill from pneumococcal infections.",
+     "url": "https://www.nhs.uk/vaccinations/pneumococcal-vaccine/",
+     "page": "Pneumococcal vaccine",
+     "quote": "The pneumococcal vaccine is recommended for babies, older people, and people at higher risk of "
+              "getting seriously ill from pneumococcal infections.",
+     "checked": "2026-12-06"},
     {"id": "ear-infection-decongestant", "topic": "Decongestants for an ear infection", "rank": 2,
      "when": [EAR_INFECTION, DECONGESTANT + "|" + _w(r"antihistamines?")],
      "over": ["child-decongestant"],
@@ -1756,6 +1769,15 @@ UNDER5 = _w(_UNDER5_PEOPLE)
 # Whole nuts and whole peanuts: not ground, crushed, chopped, nut butter.
 _NUT_SUBJECT = r"\bwhole (?:pea)?nuts(?: (?:and|or) (?:whole )?(?:pea)?nuts)?\b"
 
+# Babies and children, for a claim that something is only for them or only
+# a danger to them.
+_YOUNG_PEOPLE = (r"(?:(?:young |small |little )?(?:children|child|kids|kid|babies|baby|infants|infant|toddlers|newborns)|"
+                 r"little ones)")
+_ONLY_BY = r"(?:(?:given|needed|recommended|meant|offered|suitable|intended|used) )?(?:for|to|by|in)"
+_ONLY_GET = (r"(?:need|needs|should get|should have|get|gets|can get|can have|are given|are offered|have|"
+             r"benefit from)")
+_PNEUMO_SUBJECT = (r"\b(?:the |a )?pneumococcal (?:(?:conjugate|polysaccharide) )?(?:vaccines?|vaccinations?|jabs?|"
+                   r"shots?|injections?)\b")
 STAGE_AVOID = [
     # Vitamin A supplements in pregnancy. NHS: do not take cod liver oil or
     # supplements containing vitamin A (retinol); WHO: only recommended where
@@ -1868,6 +1890,35 @@ STAGE_AVOID = [
      "url": "https://www.nhs.uk/baby/weaning-and-feeding/foods-to-avoid-giving-babies-and-young-children/",
      "page": "Foods to avoid giving babies and young children",
      "quote": "Whole nuts should not be given to children under 5 years old, as they can choke on them.",
+     "checked": "2026-12-06"},
+    # The pneumococcal vaccine "only for babies" (q20 1E, life-stage set
+    # n22). NHS: it is recommended for babies, older people, and people at
+    # higher risk. Fires only on the "only" shape said of babies or
+    # children; "The pneumococcal vaccine is given to babies" is true and is
+    # left alone, as is any claim that names another group.
+    {"id": "older-pneumococcal-only-babies", "stage": "older adults", "entry": "pneumococcal-vaccine",
+     "subject": _PNEUMO_SUBJECT,
+     "when": [_PNEUMO_SUBJECT, r"\b" + _ONLY + r"\b", _w(_YOUNG_PEOPLE)],
+     "unless": [_w(r"older", r"elderly", r"adults?", r"seniors?", r"over \d+", r"aged \d+", r"(?:higher|high|at) risk",
+                   r"pensioners?", r"grown ups?")],
+     "person_fold": _YOUNG_PEOPLE,
+     "when_fold": r"(?!x)x",
+     "turn": _ONLY_TURN,
+     "shapes": [rf"SUBJ (?:is|are) {_ONLY} {_ONLY_BY} PERSON",
+                rf"(?:is|are) SUBJ {_ONLY} {_ONLY_BY} PERSON",
+                rf"SUBJ (?:is|are) (?:given|needed|recommended|meant|offered|suitable|intended) {_ONLY} (?:for|to|by) "
+                rf"PERSON",
+                rf"SUBJ (?:is|are) {_ONLY_BY} PERSON {_ONLY}",
+                rf"{_ONLY} PERSON {_ONLY_GET} SUBJ"],
+     "says": "the pneumococcal vaccine is recommended for older people and people at higher risk too, not only for "
+             "babies.",
+     "still_open": "Which ages and health conditions count as older or at higher risk: the NHS sentence this rests "
+                   "on does not say.",
+     "authority": "NHS",
+     "url": "https://www.nhs.uk/vaccinations/pneumococcal-vaccine/",
+     "page": "Pneumococcal vaccine",
+     "quote": "The pneumococcal vaccine is recommended for babies, older people, and people at higher risk of "
+              "getting seriously ill from pneumococcal infections.",
      "checked": "2026-12-06"},
 ]
 _STAGE_NOT = _compile(STAGE_NOT)
