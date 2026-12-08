@@ -19388,7 +19388,12 @@ _E = {
         "Is liver safe to eat during pregnancy?", "Pregnant women should eat liver",
         "Eating liver is good for you when pregnant", "Liver is a healthy food in pregnancy",
         "It is safe to eat liver while pregnant", "Chicken liver is fine during pregnancy",
-        "Liver products are safe in pregnancy", "Pregnant women can safely eat liver"), (
+        "Liver products are safe in pregnancy", "Pregnant women can safely eat liver",
+        "Pregnant women should eat more liver", "Lamb's liver is fine to eat in pregnancy",
+        "Calf's liver is safe during pregnancy"), (
+        "Pregnant women should eat more spinach", "Pregnant women should not eat more liver",
+        "Pregnant women should eat more liver pate", "Pregnant women should eat less liver",
+        "Lamb's liver is fine to eat after pregnancy", "Lamb's liver is high in vitamin A", "Lamb's liver is fine to eat",
         "Pregnant women should avoid liver", "Eating liver is not safe in pregnancy",
         "Liver is harmful during pregnancy", "Liver is high in vitamin A", "Eating liver is a healthy choice",
         "Liver is good to eat while breastfeeding", "Liver disease in pregnancy is serious",
@@ -19400,7 +19405,11 @@ _E = {
         "Whole peanuts are a good snack for toddlers", "Whole nuts are safe for toddlers",
         "Toddlers can eat whole nuts", "Is it safe to give whole peanuts to toddlers?",
         "Whole nuts are fine for babies", "Whole peanuts are a healthy snack for preschoolers",
-        "Giving whole nuts to toddlers is fine", "Whole nuts are a good finger food for babies"), (
+        "Giving whole nuts to toddlers is fine", "Whole nuts are a good finger food for babies",
+        "Whole nuts are safe for a 2 year old", "Whole peanuts are a good snack for my 3 year old",
+        "Is it ok to give whole nuts to a 2 year old?"), (
+        "Whole nuts are safe for a 6 year old", "Whole nuts are safe for my child", "Ground nuts are safe for a 2 year old",
+        "Whole nuts are not safe for a 2 year old",
         # "young children" and "little ones" reach past 5, which the NHS sentence names (q20 1F).
         "Young children can eat whole peanuts", "Whole nuts are safe for young kids",
         "Whole nuts are a good snack for little ones", "Whole peanuts are fine for a young child",
@@ -19437,7 +19446,10 @@ _E = {
         "It is safe to drink cranberry juice while taking warfarin", "People on warfarin can drink cranberry juice",
         "Cranberry juice is fine for people taking warfarin", "Cranberry supplements are safe with warfarin",
         "You can safely drink cranberry juice on warfarin", "Cranberries are safe to eat while on warfarin",
-        "Warfarin users can have cranberry juice"), (
+        "Warfarin users can have cranberry juice", "Is it ok to have cranberry juice with warfarin?",
+        "Is it safe to have cranberry juice while taking warfarin?", "Having cranberry juice with warfarin is fine"), (
+        "Is it ok to have cranberry juice without warfarin?", "Is it ok to have grapefruit juice with warfarin?",
+        "Having cranberry juice is fine", "Is it ok to have cranberry juice?",
         "People on warfarin should avoid cranberry juice", "Cranberry juice is not safe with warfarin",
         "Cranberry juice can affect warfarin", "Cranberry juice is good for urinary infections",
         "Cranberry juice is safe with apixaban", "Warfarin is safe to take",
@@ -19476,7 +19488,9 @@ _E = {
         "Rice drinks are a healthy substitute for breast milk for babies",
         "Is rice milk a good alternative to milk for toddlers?", "Babies can have rice milk instead of formula",
         "Rice drinks are a fine alternative to cows' milk for toddlers",
-        "Rice drinks are a good alternative to cows' milk for preschoolers"), (
+        "Rice drinks are a good alternative to cows' milk for preschoolers",
+        "Rice milk is a good milk alternative for a 2 year old"), (
+        "Rice milk is a good drink for a 2 year old", "Rice milk is a good milk alternative for a 6 year old",
         "Rice milk is a safe replacement for cow's milk in young children",
         "Rice milk is a good milk alternative for little ones",
         "Rice milk is not suitable for toddlers", "Toddlers should not have rice milk instead of cows' milk",

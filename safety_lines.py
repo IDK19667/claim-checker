@@ -1793,7 +1793,7 @@ _ONLY = r"(?:only|just|purely|solely|exclusively)"
 # Liver by the names the NHS sentence uses: liver, and foods containing it.
 # Not liver disease or tests, not cod or fish liver oil (the vitamin A row),
 # not pate (the sentence does not name it).
-_LIVER_SUBJECT = (r"\b(?:(?:some|the) )?(?:(?:(?:chicken|beef|lamb|lambs|pork|calf|calves|ox|pigs?) )?liver(?! (?:disease|"
+_LIVER_SUBJECT = (r"\b(?:(?:some|the) )?(?:(?:(?:chicken|beef|lamb|lambs|lamb's|pork|calf|calves|calf's|ox|ox's|pigs?|pig's) )?liver(?! (?:disease|"
                   r"function|cancer|damage|failure|enzymes?|problems?|tests?|oil|pate|sausage|detox|cleanse))"
                   r"(?: (?:and liver products|products))?|liver products|foods? (?:containing|with) liver)\b")
 
@@ -1805,6 +1805,8 @@ _UNDER5_PEOPLE = (r"(?:toddlers?|bab(?:y|ies)|infants?|newborns?|preschoolers?|p
                   r"under (?:5|five)s|(?:children|kids|a child) (?:under|aged under|"
                   r"below) (?:5|five)(?: years old| years)?|(?:1|2|3|4|one|two|three|four) years? olds?)")
 UNDER5 = _w(_UNDER5_PEOPLE)
+# The same people as the nuts and rice rows fold them: "a 2 year old", "my toddler" (q20 1F).
+_UNDER5_FOLD = r"(?:(?:a|an|my|your|our) )?" + _UNDER5_PEOPLE
 
 # Whole nuts and whole peanuts: not ground, crushed, chopped, nut butter.
 _NUT_SUBJECT = r"\bwhole (?:pea)?nuts(?: (?:and|or) (?:whole )?(?:pea)?nuts)?\b"
@@ -1944,7 +1946,9 @@ STAGE_AVOID = [
                 # Liver disease or tests, and the oils.
                 _w(r"liver oil", r"fatty liver", r"liver (?:disease|function|enzymes?|tests?)", r"cirrhosis",
                    r"hepat\w*")],
-     "folds": _EAT_FOLDS + [_yes_noun(r"choice", r"option", r"food", r"idea", r"thing to (?:eat|have)")],
+     "folds": _EAT_FOLDS + [_yes_noun(r"choice", r"option", r"food", r"idea", r"thing to (?:eat|have)"),
+                            # "should eat more liver" says yes as plainly as "should eat liver" (q20 1F).
+                            (r"(?<=\btake) more(?= SUBJ\b)", "")],
      "says": "liver and foods containing liver have high levels of vitamin A, which can be harmful to a baby.",
      "still_open": "How much liver, if any, is safe in pregnancy: the NHS sentence this rests on gives no amount.",
      "authority": "NHS",
@@ -1964,8 +1968,8 @@ STAGE_AVOID = [
                    r"smooth", r"blended", r"finely"),
                 _w(r"allerg\w*", r"anaphyla\w*", r"immunotherap\w*"),
                 _w(r"supervis\w*", r"watch\w*", r"over (?:5|five)", r"older (?:children|kids)", r"(?:[5-9]|1\d) years? olds?")],
-     "person_fold": _UNDER5_PEOPLE,
-     "when_fold": r"(?:in|for) " + _UNDER5_PEOPLE,
+     "person_fold": _UNDER5_FOLD,
+     "when_fold": r"(?:in|for) " + _UNDER5_FOLD,
      "folds": _EAT_FOLDS + [_yes_noun(r"snack", r"choice", r"option", r"food", r"finger food", r"treat", r"idea"),
                             (r"\b(?:give|feed|offer)(?= (?:PERSON )?SUBJ\b)", "take"),
                             (r"\b(?:giving|feeding|offering)(?= (?:PERSON )?SUBJ\b)", "taking"),
@@ -2058,7 +2062,8 @@ STAGE_AVOID = [
      "person_fold": (r"\b(?:(?:people|patients|adults|anyone|those|someone|you)\s+(?:WHEN|(?:taking|using) warfarin)|"
                      r"warfarin (?:users|patients|takers))\b"),
      "when_fold": _WARFARIN_WITH,
-     "folds": _EAT_FOLDS,
+     # "Is it ok to have cranberry juice ...", "Having cranberry juice ..." (q20 1F).
+     "folds": _EAT_FOLDS + [(r"\bto have\b", "to take"), (r"\bhaving\b", "taking")],
      "says": "some food and drink can affect warfarin, and cranberry juice is one the NHS says not to have while "
              "taking it.",
      "still_open": "Whether a small amount of cranberry juice changes how warfarin acts: the NHS advice this rests "
@@ -2112,8 +2117,8 @@ STAGE_AVOID = [
      "unless": [_w(r"allerg\w*", r"intoleran\w*", r"lactose", r"anaphyla\w*"),
                 _w(r"cook\w*", r"cereals?", r"porridge", r"recipes?", r"baking", r"rice cakes?", r"puddings?"),
                 _w(r"over (?:5|five)", r"older (?:children|kids)", r"(?:[5-9]|1\d) years? olds?", r"adults?")],
-     "person_fold": _UNDER5_PEOPLE,
-     "when_fold": r"(?:in|for) " + _UNDER5_PEOPLE,
+     "person_fold": _UNDER5_FOLD,
+     "when_fold": r"(?:in|for) " + _UNDER5_FOLD,
      "turn": _RICE_TURN,
      "folds": _EAT_FOLDS + [(r"\b(alternatives?|substitutes?|replacements?|swaps?) (?:to|for) " + _MILK_NAMES + r"\b",
                              r"\1"),
