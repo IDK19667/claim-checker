@@ -13071,7 +13071,26 @@ t("F2: the field holds the line, the line as joined (Q18 A1b), the organisation,
   _sl.safety(_sl_fc)[0] == _sl_item
   and all(set(i_) == {"line", "shown", "org", "page", "url"} for i_ in _sl.safety(_sl_many))
   and 1 <= len(_sl.safety(_sl_many)) <= 2 and _sl.safety("Exercise lowers the risk of depression") == [])
+# Tests that build the same page twice and compare byte for byte freeze the minute a just-run check is
+# stamped with (app._review_instant), so two builds either side of a minute, or of midnight, cannot differ in
+# review_when and review_line alone. A saved date (cached_at) is read as before. Each region thaws it after.
+import datetime as _clk_dt  # noqa: E402
+_CLOCK_AT = _clk_dt.datetime(2026, 12, 7, 12, 0, tzinfo=_clk_dt.timezone.utc)
+
+
+def _freeze_review_clock():
+    real_ = appmod._review_instant
+    appmod._review_instant = lambda cached_at_, _real_=real_: _real_(cached_at_) if cached_at_ else _CLOCK_AT
+    return real_
+
+
+def _thaw_review_clock(real_):
+    appmod._review_instant = real_
+    return appmod._review_instant is real_
+
+
 # The four stamps, and every field, are the same with and without the library, but for `safety` alone.
+_f2_clock = _freeze_review_clock()
 _sl_real_safety = _sl.safety
 _sl_st = [_study("SL1", "Paracetamol and fever in infants", abstract="Paracetamol lowered fever.",
                  types=["Randomized Controlled Trial"])]
@@ -13093,6 +13112,7 @@ for _sl_v in ("true", "false", "complicated", "insufficient"):
         _sl_diff.append(_sl_v)
 t("F2: on all four stamps the library adds the safety field and its first line after the short answer; "
   "explanation, stamp, citations stay", not _sl_diff, _sl_diff)
+t("F2: the frozen clock is put back", _thaw_review_clock(_f2_clock))
 t("F2: an answer no rule fires on carries no safety key at all",
   "safety" not in appmod._check_response("Exercise lowers the risk of depression", "exercise AND depression",
                                          "true", "S.", "E.", ["SL1"], [dict(s_) for s_ in _sl_st], "http://x"))
@@ -18365,6 +18385,7 @@ t("Q18 B9: a joining word inside the subject, and every plain wording, keep the 
   [(c_, _s4(c_, "false")["label"]) for c_ in _b9_same if _s4(c_, "false")["label"] != _b9_same[c_]])
 
 # ---- Q18 C: a condition the claim did not ask about, and the fixed answer -------------
+_q18c_clock = _freeze_review_clock()  # thawed after Q19 2C3 to 2C6
 import safety_lines as _c_sl  # noqa: E402
 _c_row = _c_sl.FIXED_ANSWERS[0]
 _c_live = ("Mouth taping might help some people with sleep apnea or snoring, but it can also block breathing "
@@ -18764,6 +18785,7 @@ t("Q19 2C6 garlic and honey: a claim about colds still gets the NHS honey line a
   appmod._check_response("Raw garlic and honey prevent colds", "q", "complicated", "Garlic may help.", "x [1].",
                          ["91"], [dict(x_) for x_ in _q19_st], "u", still_open="y")["tldr"]
   == _q19_garlic["tldr"]["complicated"] + " " + _c_sl.safety("Raw garlic and honey prevent colds")[0]["shown"])
+t("Q18 C to Q19 2C6: the frozen clock is put back", _thaw_review_clock(_q18c_clock))
 # ---- Q19 2C fix round 1: the closed vocabulary (after the independent review RV2) ---------
 # The reviewer's lists, word for word: 15 claims each row should answer and 30
 # it must not.
@@ -19137,6 +19159,11 @@ t("Q20 1A: \"vitamine A\" gets the vitamin A lines, in pregnancy and for adults,
   and _c_sl.BY_ID["vitamin-a-limit"]["line"] in _c_sl.lines_for("Vitamine A tablets every day"),
   _c_sl.lines_for("Vitamine A supplements are good in pregnancy"))
 # ---- Q20 1A: a supplement an authority says to avoid in pregnancy is never a yes ------
+# Q20 1A, 1E and 1F build the same page twice and compare byte for byte. A check that just ran is
+# stamped with the minute it ran (app._review_instant), so two builds either side of a minute (or of
+# midnight) would differ in review_when and review_line alone. The clock is frozen for these blocks; a
+# saved date (cached_at) is read as before. Restored after the Q20 1F tests.
+_q20_instant_real = _freeze_review_clock()
 _v_row = _c_sl.BY_ID["pregnancy-vitamin-a"]
 _v_stage = _c_sl.STAGE_AVOID[0]
 _v_tldr = (verdict.GUIDELINE_LEAD + _v_stage["says"] + " " + verdict.PREGNANCY_DOCTOR + " NHS advice: "
@@ -19698,6 +19725,7 @@ t("Q20 1F: the restrict shape is tied to a people slot: the ten restricting clai
   and verdict.restricts_practice("The pneumococcal vaccine is for babies only", "vaccination")
   and not verdict.restricts_practice("The flu vaccine only works in children", "vaccination")
   and not verdict.restricts_practice("Only the flu vaccine is recommended for children", "vaccination"))
+t("Q20: the frozen clock of the Q20 blocks is put back", _thaw_review_clock(_q20_instant_real))
 t("no test opened a network connection or looked a host up", not NET_TRIES, NET_TRIES[:5])
 print(f"\n{sum(results)}/{len(results)} passed")
 sys.exit(0 if all(results) else 1)
