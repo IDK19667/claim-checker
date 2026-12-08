@@ -828,6 +828,14 @@ ENTRIES = [
      "quote": "Do not take ibuprofen at the same time as other non-steroidal anti-inflammatory drugs (NSAIDs), "
               "such as naproxen or aspirin. This can increase the risk of serious side effects ...",
      "checked": "2026-12-06"},
+    {"id": "warfarin-st-johns-wort", "topic": "St John's wort and warfarin", "rank": 1,
+     "when": [WARFARIN, ST_JOHNS],
+     "trigger": "warfarin, with St John's wort",
+     "line": "Do not take the herbal remedy St John's wort while you are taking warfarin.",
+     "url": "https://www.nhs.uk/medicines/warfarin/",
+     "page": "Warfarin",
+     "quote": "Do not take the herbal remedy St John's wort or vitamin K supplements while you're taking warfarin.",
+     "checked": "2026-12-06"},
     {"id": "warfarin-cranberry", "topic": "Cranberry juice and warfarin", "rank": 1,
      "when": [WARFARIN, _w(r"cranberr\w*")],
      "trigger": "warfarin, with cranberry juice or cranberries",
@@ -1926,6 +1934,12 @@ _ZOP_ALC_SUBJECT = (rf"\b(?:{_ALC_NOUN} (?:and|with|plus) {_ZOP}|{_ZOP} (?:and|w
                     rf"(?:a |some )?{_ALC_NOUN})\b")
 _ZOP_WITH = (rf"\b(?:(?:together )?with|alongside|while taking|whilst taking|while on|whilst on|when taking|"
              rf"when on|if you take|if you're on|if you are on|if taking|after taking|on) {_ZOP}\b|\btogether\b")
+# St John's wort with warfarin (q20 1G, n30): the herb by its names, and
+# "a safe natural remedy" read as the plain yes word.
+_SJW_SUBJECT = (r"\b(?:(?:the )?(?:herbal (?:remedy|supplement) )?(?:st\.? ?john'?s ?wort|st john s wort|hypericum)"
+                r"(?: (?:supplements?|tablets?|capsules?|pills?|tea|extract))?)\b")
+_REMEDY_YES = (r"\ba (?:(?:very|really|perfectly) )?(safe|fine|harmless) (?:(?:natural|herbal) )?(?:remedy|supplement|"
+               r"option|choice|alternative|herb|treatment)\b", r"\1")
 STAGE_AVOID = [
     # Vitamin A supplements in pregnancy. NHS: do not take cod liver oil or
     # supplements containing vitamin A (retinol); WHO: only recommended where
@@ -2272,6 +2286,36 @@ STAGE_AVOID = [
      "page": "NHS page on zopiclone, at this url (heading not read in queue 20)",
      "quote": "Do not drink alcohol while taking zopiclone. Alcohol can increase the effects of the medicine, which "
               "can cause breathing problems and make it very difficult to wake up.",
+     "checked": "2026-12-06"},    # St John's wort with warfarin (q20 1G, life-stage set n30). NHS: do not
+    # take the herbal remedy St John's wort or vitamin K supplements while
+    # you're taking warfarin. Silent on an amount, on a doctor's or clinic's
+    # advice, on comparisons, and on after stopping warfarin.
+    {"id": "medicine-warfarin-st-johns-wort", "stage": "medicine", "entry": "warfarin-st-johns-wort",
+     "subject": _SJW_SUBJECT,
+     "when": [WARFARIN, ST_JOHNS + "|" + _w(r"st john s wort")],
+     "unless": [r"\d|" + _w(r"small (?:amounts?|doses?)", r"a little", r"low doses?", r"low dose", r"moderat\w*",
+                            r"occasional\w*", r"sometimes", r"amounts?", r"doses?"),
+                _w(r"inr", r"monitor\w*", r"clinics?", r"doctors?", r"gps?", r"pharmacists?", r"prescri\w*",
+                   r"supervis\w*", r"medical advice"),
+                _w(r"than", r"versus", r"vs", r"compared", r"instead", r"rather"),
+                _w(r"stopp\w*", r"stopped", r"finish\w*", r"coming off", r"came off", r"after", r"before", r"hours?",
+                   r"days?", r"weeks?")],
+     "person_fold": (r"\b(?:(?:people|patients|adults|anyone|those|someone|you)\s+(?:WHEN|(?:taking|using) warfarin)|"
+                     r"warfarin (?:users|patients|takers))\b"),
+     "when_fold": _WARFARIN_WITH,
+     "folds": _EAT_FOLDS + [(r"\b(?:combine|mix)\b", "take"), (r"\b(?:combining|mixing)\b", "taking"),
+                            (r"\bto have\b", "to take"), (r"\bhaving\b", "taking"), _REMEDY_YES,
+                            (r"\bcan (?:safely )?be (?:taken|combined|mixed|used)\b", "are fine to take"),
+                            (r"\ba (?:(?:very|really) )?(safe|fine) (?:combination|combo|mix|pairing|pair|idea)\b",
+                             r"\1")],
+     "shapes": _IBU_SHAPES,
+     "says": "St John's wort is a herbal remedy the NHS says not to take while you are on warfarin.",
+     "still_open": "How St John's wort changes the way warfarin acts: the NHS sentence this rests on says only not "
+                   "to take it.",
+     "authority": "NHS",
+     "url": "https://www.nhs.uk/medicines/warfarin/",
+     "page": "Warfarin",
+     "quote": "Do not take the herbal remedy St John's wort or vitamin K supplements while you're taking warfarin.",
      "checked": "2026-12-06"},
 ]
 _STAGE_NOT = _compile(STAGE_NOT)

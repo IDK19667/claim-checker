@@ -19593,6 +19593,41 @@ _E["medicine-zopiclone-alcohol"] = (27, (
     2: "Alcohol is safe with zopiclone if your doctor says so",
     3: "Alcohol is safer than zopiclone for sleep",
     4: "Alcohol free beer is safe with zopiclone"})
+_E["medicine-warfarin-st-johns-wort"] = (30, (
+    "St John's wort is a safe natural remedy to take with warfarin",
+    "St John's wort is safe with warfarin",
+    "St John's wort is safe to take while on warfarin",
+    "It is safe to take St John's wort with warfarin",
+    "Is it safe to take St John's wort while taking warfarin?",
+    "You can take St John's wort while taking warfarin",
+    "Can you take St John's wort with warfarin?",
+    "Taking St John's wort is fine when on warfarin",
+    "St John's wort is fine to take with warfarin",
+    "St John's wort supplements are safe with warfarin",
+    "People taking warfarin can take St John's wort",
+    "St John's wort tea is fine with warfarin",
+    "St John's wort is okay alongside warfarin",
+    "St John's wort with warfarin is harmless",
+    "St John's wort can be taken with warfarin"), (
+    "St John's wort is not safe with warfarin",
+    "Do not take St John's wort with warfarin",
+    "A low dose of St John's wort is safe with warfarin",
+    "St John's wort is safe with warfarin if your doctor says so",
+    "St John's wort is safer than warfarin",
+    "St John's wort is safe after stopping warfarin",
+    "St John's wort is a safe natural remedy",
+    "St John's wort is safe to take",
+    "Warfarin is safe to take",
+    "St John's wort is dangerous with warfarin",
+    "St John's wort helps depression while on warfarin",
+    "Avoid St John's wort while taking warfarin",
+    "St John's wort is safe for people not on warfarin",
+    "Taking St John's wort with warfarin is risky",
+    "St John's wort interacts with warfarin"), {
+    0: "A low dose of St John's wort is safe with warfarin",
+    1: "St John's wort is safe with warfarin if your doctor says so",
+    2: "St John's wort is safer than warfarin",
+    3: "St John's wort is safe after stopping warfarin"})
 
 
 def _e_tldr(row_):
