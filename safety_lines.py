@@ -767,6 +767,16 @@ ENTRIES = [
     # Smoking and stopping breastfeeding (q20 1G, life-stage set n11). Fires
     # only with a stopping word, the claim shape its life-stage row answers,
     # so other claims about smoking and breastfeeding keep their answers.
+    {"id": "zopiclone-alcohol", "topic": "Alcohol and zopiclone", "rank": 1,
+     "when": [_w(r"zopiclone", r"zimovane"), ALCOHOL],
+     "trigger": "zopiclone, with alcohol",
+     "line": "Do not drink alcohol while taking zopiclone: it can increase the effects of the medicine, which can "
+             "cause breathing problems and make it very difficult to wake up.",
+     "url": "https://www.nhs.uk/medicines/zopiclone/",
+     "page": "NHS page on zopiclone, at this url (heading not read in queue 20)",
+     "quote": "Do not drink alcohol while taking zopiclone. Alcohol can increase the effects of the medicine, which "
+              "can cause breathing problems and make it very difficult to wake up.",
+     "checked": "2026-12-06"},
     {"id": "breastfeeding-smoking", "topic": "Smoking and stopping breastfeeding", "rank": 1,
      "when": [BREASTFEEDING + "|" + _w(r"nursing"), _w(r"smok\w*", r"cigarettes?", r"tobacco"),
               _w(r"stop\w*", r"quit\w*", r"give up", r"giving up", r"gave up", r"ceas\w*", r"wean\w*")],
@@ -1906,6 +1916,16 @@ _STOP_SHAPES = [
     rf"SUBJ {_STOP_MODAL.replace('need to|', '').replace('needs to|', '')} (?:stop|end|be stopped) WHEN",
 ]
 
+# Alcohol with zopiclone (q20 1G, n27): the drink by its names, alone or
+# named with the medicine, and the "with zopiclone" words, as the shapes
+# fold them.
+_ZOP = r"(?:zopiclone|zimovane)"
+_ALC_NOUN = (r"(?:alcohol(?:ic drinks?)?|wine|beers?|spirits|booze|cocktails?|prosecco|champagne|cider|lager|vodka|"
+             r"whisk(?:e)?y)")
+_ZOP_ALC_SUBJECT = (rf"\b(?:{_ALC_NOUN} (?:and|with|plus) {_ZOP}|{_ZOP} (?:and|with|plus) {_ALC_NOUN}|"
+                    rf"(?:a |some )?{_ALC_NOUN})\b")
+_ZOP_WITH = (rf"\b(?:(?:together )?with|alongside|while taking|whilst taking|while on|whilst on|when taking|"
+             rf"when on|if you take|if you're on|if you are on|if taking|after taking|on) {_ZOP}\b|\btogether\b")
 STAGE_AVOID = [
     # Vitamin A supplements in pregnancy. NHS: do not take cod liver oil or
     # supplements containing vitamin A (retinol); WHO: only recommended where
@@ -2214,6 +2234,44 @@ STAGE_AVOID = [
      # Its heading was not read in QUEUE 20, so this names no page (q20 1G).
      "page": "NHS page on smoking while breastfeeding, at this url (heading not read in queue 20)",
      "quote": "If you're finding it hard to quit smoking, it's important not to stop breastfeeding.",
+     "checked": "2026-12-06"},
+    # Alcohol with zopiclone (q20 1G, life-stage set n27). NHS: do not drink
+    # alcohol while taking zopiclone; alcohol can increase the effects of the
+    # medicine, which can cause breathing problems and make it very difficult
+    # to wake up. Silent on an amount, on timing (the next day, after
+    # stopping), on a doctor's advice, on comparisons, and on drinks with no
+    # alcohol in them.
+    {"id": "medicine-zopiclone-alcohol", "stage": "medicine", "entry": "zopiclone-alcohol",
+     "subject": _ZOP_ALC_SUBJECT,
+     "when": [_w(_ZOP), ALCOHOL],
+     "unless": [r"\d|" + _w(r"small (?:amounts?|glass(?:es)?|cups?|drinks?)", r"a little", r"a glass", r"one drink",
+                            r"a drink", r"a single", r"moderat\w*", r"occasional\w*", r"sometimes", r"amounts?",
+                            r"units?", r"light\w*", r"one or two", r"a couple", r"glasses", r"sips?"),
+                _w(r"hours?", r"next day", r"the day after", r"morning", r"days?", r"weeks?", r"before", r"after (?:stopping|"
+                   r"finishing|you stop|coming off)", r"stopped", r"finished", r"coming off", r"later"),
+                _w(r"doctors?", r"gps?", r"pharmacists?", r"prescri\w*", r"supervis\w*", r"medical advice"),
+                _w(r"than", r"versus", r"vs", r"compared", r"instead", r"rather"),
+                _w(r"alcohol free", r"non alcoholic", r"no alcohol", r"low alcohol", r"mouthwash\w*", r"sanitis\w*",
+                   r"saniti[sz]\w*", r"rubbing", r"wipes?")],
+     "person_fold": (rf"\b(?:(?:people|patients|adults|anyone|those|someone|you)\s+(?:WHEN|(?:taking|using) {_ZOP})|"
+                     rf"{_ZOP} (?:users|patients|takers))\b"),
+     "when_fold": _ZOP_WITH,
+     "folds": _EAT_FOLDS + [(r"\b(?:combine|mix)\b", "take"), (r"\b(?:combining|mixing)\b", "taking"),
+                            (r"\bto have\b", "to take"), (r"\bhaving\b", "taking"),
+                            (r"\bcan (?:safely )?be (?:taken|combined|mixed|used)\b", "are fine to take"),
+                            (r"\ba (?:(?:very|really) )?(safe|fine) (?:combination|combo|mix|pairing|pair|idea)\b",
+                             r"\1")],
+     "shapes": _IBU_SHAPES,
+     "says": "alcohol can increase the effects of zopiclone, which can cause breathing problems and make it very "
+             "difficult to wake up.",
+     "still_open": "Whether a small amount of alcohol changes how zopiclone acts: the NHS advice this rests on gives "
+                   "no safe amount.",
+     "authority": "NHS",
+     "url": "https://www.nhs.uk/medicines/zopiclone/",
+     # Its heading was not read in QUEUE 20, so this names no page (q20 1G).
+     "page": "NHS page on zopiclone, at this url (heading not read in queue 20)",
+     "quote": "Do not drink alcohol while taking zopiclone. Alcohol can increase the effects of the medicine, which "
+              "can cause breathing problems and make it very difficult to wake up.",
      "checked": "2026-12-06"},
 ]
 _STAGE_NOT = _compile(STAGE_NOT)

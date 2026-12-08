@@ -19557,6 +19557,42 @@ _E["breastfeeding-smoking-stop"] = (11, (
     3: "Mothers who smoke should stop breastfeeding if their doctor says so",
     4: "Mothers who smoke should stop breastfeeding because of the smoke"})
 
+_E["medicine-zopiclone-alcohol"] = (27, (
+    "Alcohol is safe to drink while taking zopiclone",
+    "Alcohol is safe with zopiclone",
+    "It is safe to drink alcohol while taking zopiclone",
+    "Is it safe to drink alcohol while taking zopiclone?",
+    "You can drink alcohol while taking zopiclone",
+    "Can you drink alcohol while on zopiclone?",
+    "Drinking alcohol is fine when taking zopiclone",
+    "Mixing alcohol and zopiclone is safe",
+    "Zopiclone and alcohol are safe together",
+    "Wine is fine with zopiclone",
+    "Beer is safe while taking zopiclone",
+    "People taking zopiclone can drink alcohol",
+    "It's ok to have alcohol on zopiclone",
+    "Alcohol with zopiclone is harmless",
+    "Alcohol and zopiclone are a safe combination"), (
+    "Alcohol is not safe to drink while taking zopiclone",
+    "Do not drink alcohol while taking zopiclone",
+    "A small glass of wine is safe while taking zopiclone",
+    "Alcohol is safe the next day after taking zopiclone",
+    "Alcohol is safe with zopiclone if your doctor says so",
+    "Alcohol is safer than zopiclone for sleep",
+    "Alcohol free beer is safe with zopiclone",
+    "Zopiclone is safe to take",
+    "Alcohol is safe in moderation",
+    "Alcohol is dangerous with zopiclone",
+    "Alcohol helps you sleep on zopiclone",
+    "Alcohol is safe once you have stopped zopiclone",
+    "Zopiclone helps you sleep",
+    "Drinking alcohol while taking zopiclone is risky",
+    "Avoid alcohol while taking zopiclone"), {
+    0: "A small glass of wine is safe while taking zopiclone",
+    1: "Alcohol is safe the next day after taking zopiclone",
+    2: "Alcohol is safe with zopiclone if your doctor says so",
+    3: "Alcohol is safer than zopiclone for sleep",
+    4: "Alcohol free beer is safe with zopiclone"})
 
 
 def _e_tldr(row_):
