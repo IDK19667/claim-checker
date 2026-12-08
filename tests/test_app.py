@@ -19450,7 +19450,15 @@ _E = {
         "Is it safe to take ibuprofen and aspirin at the same time?", "You can take ibuprofen with aspirin",
         "Ibuprofen is safe to take with aspirin", "Taking ibuprofen and aspirin together is fine",
         "Ibuprofen and aspirin can be taken together", "It's ok to combine ibuprofen and aspirin",
-        "People on aspirin can take ibuprofen"), (
+        "People on aspirin can take ibuprofen", "Can I take ibuprofen and aspirin at the same time?",
+        "Advil and aspirin together is safe", "Are ibuprofen and aspirin safe to take together?"), (
+        # The reviewer's seven (q20 RV3): a pain-relief claim, or a plain list with no together word.
+        "Ibuprofen and aspirin are good for pain relief", "Ibuprofen and aspirin are recommended for pain relief",
+        "Ibuprofen and aspirin help for pain relief", "Ibuprofen with aspirin helps for pain relief",
+        "Ibuprofen helps people on aspirin", "Ibuprofen and aspirin are safe", "Ibuprofen and aspirin are good",
+        "Can I take ibuprofen and aspirin?", "Ibuprofen and aspirin together are good for pain relief",
+        "You should take ibuprofen with aspirin", "Ibuprofen and aspirin are a good combination",
+        "Can I take ibuprofen and paracetamol at the same time?", "Advil and aspirin are safe",
         "Do not take ibuprofen and aspirin together",
         "Taking ibuprofen and aspirin together increases the risk of stomach ulcers",
         "Ibuprofen and aspirin are not safe together", "Adults can take paracetamol and ibuprofen together",

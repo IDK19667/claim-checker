@@ -1831,9 +1831,29 @@ _WARFARIN_WITH = (r"\b(?:(?:together )?with|alongside|while taking|whilst taking
 _IBU = r"(?:ibuprofen|nurofen|advil|motrin)"
 _IBU_ASPIRIN_SUBJECT = (rf"\b(?:{_IBU} (?:and|with|plus|alongside) aspirin|aspirin (?:and|with|plus|alongside) "
                         rf"{_IBU}|{_IBU})\b")
+# The words that say the two are taken together. A plain list ("ibuprofen
+# and aspirin") is not one of them: the row needs one of these (q20 1F).
+_ASPIRIN_TOGETHER = _w(r"together", r"at the same time", r"at once", r"with aspirin", r"alongside", r"combin\w*",
+                       r"mix\w*", r"on aspirin", r"taking aspirin", r"using aspirin", rf"with {_IBU}")
+# "for pain relief" folds in only after a together word, never alone.
 _ASPIRIN_WITH = (r"\b(?:(?:together )?with aspirin|alongside aspirin|(?:while|whilst|when|if) (?:taking|on) aspirin|"
-                 r"on aspirin|(?:together|at the same time|at once)(?: for (?:(?:stronger|better|extra|more) )?"
-                 r"(?:pain relief|pain|headaches?))?|for (?:(?:stronger|better|extra|more) )?pain relief)\b")
+                 r"on aspirin|together|at the same time|at once)(?: for (?:(?:stronger|better|extra|more) )?"
+                 r"(?:pain relief|pain|headaches?))?\b")
+# The ibuprofen row's own shapes: its yes words are safety words only. A
+# claim that the two help, work or are recommended is about relief, which
+# the NHS sentence does not speak to, so no shape reads it (q20 1F).
+_IBU_YES = r"(?:safe|fine|ok|okay|alright|all right|harmless|risk free)"
+_IBU_SHAPES = [
+    rf"{_W}SUBJ(?: WHEN)? (?:is|are) {_SHAPE_MORE}{_IBU_YES}(?: to (?:take|use))?(?: WHEN)?",
+    rf"(?:is|are) SUBJ(?: WHEN)? {_SHAPE_MORE}{_IBU_YES}(?: to (?:take|use))?(?: WHEN)?",
+    rf"{_W}(?:PERSON|you|i|we|adults|people) (?:can|could|may) (?:safely |still )?(?:take|use|have) SUBJ(?: WHEN)?",
+    rf"(?:can|could|may) (?:PERSON|you|i|we|adults|people) (?:safely |still )?(?:take|use|have) SUBJ(?: WHEN)?",
+    rf"{_W}(?:taking|to take|using) SUBJ(?: WHEN)? (?:is|are) {_SHAPE_MORE}{_IBU_YES}(?: WHEN)?",
+    rf"{_W}(?:it is|it's|its) {_SHAPE_MORE}{_IBU_YES} (?:to take|taking|to use|using) SUBJ(?: WHEN)?",
+    rf"is it {_SHAPE_MORE}{_IBU_YES} (?:to take|taking|to use|using) SUBJ(?: WHEN)?",
+    rf"is (?:taking|using) SUBJ(?: WHEN)? {_SHAPE_MORE}{_IBU_YES}(?: WHEN)?",
+    rf"{_W}(?:(?:taking|to take) )?SUBJ(?: WHEN)? (?:(?:is|are) )?HARMLESS(?: (?:you|PERSON))?(?: WHEN)?",
+]
 # Rice drinks in place of milk for children under 5.
 _RICE_SUBJECT = r"\brice (?:milk|drinks?|milk drinks?|beverages?)\b"
 _MILK_NAMES = (r"(?:(?:cows?'?|cow's|dairy|breast|regular|normal|whole|infant|full fat) )?(?:milk|formula)"
@@ -2054,7 +2074,7 @@ STAGE_AVOID = [
     # prescribed use, on gels and creams, and on taking them apart.
     {"id": "medicine-ibuprofen-aspirin", "stage": "medicine", "entry": "ibuprofen-aspirin",
      "subject": _IBU_ASPIRIN_SUBJECT,
-     "when": [_w(_IBU), _w(r"aspirin")],
+     "when": [_w(_IBU), _w(r"aspirin"), _ASPIRIN_TOGETHER],
      "unless": [r"\d|" + _w(r"low doses?", r"low dose", r"baby aspirin", r"mini aspirin", r"heart", r"strokes?",
                             r"clots?", r"cardi\w*"),
                 _w(r"doctors?", r"gps?", r"pharmacists?", r"prescri\w*", r"supervis\w*", r"medical advice"),
@@ -2065,7 +2085,8 @@ STAGE_AVOID = [
      "when_fold": _ASPIRIN_WITH,
      "folds": [(r"\b(?:combine|mix)\b", "take"), (r"\b(?:combining|mixing)\b", "taking"),
                (r"\bcan (?:safely )?be (?:taken|combined|mixed|used)\b", "are fine to take"),
-               _yes_noun(r"combination", r"combo", r"mix", r"pairing", r"pair", r"idea")],
+               (r"\ba (?:(?:very|really) )?(safe|fine) (?:combination|combo|mix|pairing|pair|idea)\b", r"\1")],
+     "shapes": _IBU_SHAPES,
      "says": "taking ibuprofen at the same time as aspirin can increase the risk of serious side effects like "
              "stomach ulcers.",
      "still_open": "Whether taking them together gives stronger pain relief: the NHS sentence this rests on speaks "
