@@ -19400,8 +19400,10 @@ _E = {
         "Whole peanuts are a good snack for toddlers", "Whole nuts are safe for toddlers",
         "Toddlers can eat whole nuts", "Is it safe to give whole peanuts to toddlers?",
         "Whole nuts are fine for babies", "Whole peanuts are a healthy snack for preschoolers",
-        "Giving whole nuts to toddlers is fine", "Whole nuts are a good finger food for babies",
-        "Young children can eat whole peanuts"), (
+        "Giving whole nuts to toddlers is fine", "Whole nuts are a good finger food for babies"), (
+        # "young children" and "little ones" reach past 5, which the NHS sentence names (q20 1F).
+        "Young children can eat whole peanuts", "Whole nuts are safe for young kids",
+        "Whole nuts are a good snack for little ones", "Whole peanuts are fine for a young child",
         "Whole nuts are not safe for toddlers", "Toddlers should not eat whole nuts",
         "Babies can eat ground nuts once they start solid food", "Whole nuts are a good snack for children",
         "Whole nuts are a good snack for adults", "Whole nuts are a choking risk for toddlers",
@@ -19473,7 +19475,10 @@ _E = {
         "Toddlers can drink rice milk instead of cows' milk", "Rice milk can replace cows' milk for toddlers",
         "Rice drinks are a healthy substitute for breast milk for babies",
         "Is rice milk a good alternative to milk for toddlers?", "Babies can have rice milk instead of formula",
-        "Rice milk is a safe replacement for cow's milk in young children"), (
+        "Rice drinks are a fine alternative to cows' milk for toddlers",
+        "Rice drinks are a good alternative to cows' milk for preschoolers"), (
+        "Rice milk is a safe replacement for cow's milk in young children",
+        "Rice milk is a good milk alternative for little ones",
         "Rice milk is not suitable for toddlers", "Toddlers should not have rice milk instead of cows' milk",
         "Rice milk is fine for toddlers", "Rice cereal is a good first food for babies",
         "Oat milk is a good alternative for toddlers", "Rice milk contains arsenic",

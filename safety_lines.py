@@ -537,7 +537,7 @@ ENTRIES = [
               "(children should not try this)",
      "checked": "2026-12-02"},
     {"id": "child-rice-drinks", "topic": "Rice drinks and young children", "rank": 2,
-     "when": [_w(r"rice (?:milk|drinks?|milk drinks?|beverages?)"), CHILD],
+     "when": [_w(r"rice (?:milk|drinks?|milk drinks?|beverages?)"), CHILD + "|" + _w(r"pre ?schoolers?")],
      "trigger": "rice milk or rice drinks, with a child, baby or toddler",
      "line": "Children under 5 years old should not have rice drinks in place of breast milk, infant formula or "
              "cows' milk, as they may contain too much arsenic.",
@@ -1799,8 +1799,10 @@ _LIVER_SUBJECT = (r"\b(?:(?:some|the) )?(?:(?:(?:chicken|beef|lamb|lambs|pork|ca
 
 # Children under 5, by the words people use: toddlers, babies, under 5s,
 # ages 1 to 4. Not "children" or "kids" alone, which takes in older ones.
-_UNDER5_PEOPLE = (r"(?:toddlers?|bab(?:y|ies)|infants?|newborns?|preschoolers?|pre schoolers?|little ones|"
-                  r"young (?:children|kids|child)|under (?:5|five)s|(?:children|kids|a child) (?:under|aged under|"
+# Not "young children" or "little ones": the NHS sentence says children under
+# 5 years old, and those words reach past 5 (q20 1F).
+_UNDER5_PEOPLE = (r"(?:toddlers?|bab(?:y|ies)|infants?|newborns?|preschoolers?|pre schoolers?|"
+                  r"under (?:5|five)s|(?:children|kids|a child) (?:under|aged under|"
                   r"below) (?:5|five)(?: years old| years)?|(?:1|2|3|4|one|two|three|four) years? olds?)")
 UNDER5 = _w(_UNDER5_PEOPLE)
 
