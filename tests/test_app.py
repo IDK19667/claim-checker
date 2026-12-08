@@ -19663,6 +19663,42 @@ _E["medicine-simvastatin-grapefruit"] = (26, (
     1: "Grapefruit juice is safe with simvastatin if your doctor says so",
     2: "Grapefruit juice is safer than orange juice with simvastatin",
     3: "Grapefruit juice is safe after stopping simvastatin"})
+_E["medicine-paracetamol-cold-flu"] = (25, (
+    "Paracetamol is safe to take together with cold and flu remedies",
+    "Paracetamol is safe with cold and flu remedies",
+    "It is safe to take paracetamol with cold and flu tablets",
+    "Is it safe to take paracetamol with cold and flu medicine?",
+    "You can take paracetamol with cold and flu remedies",
+    "Can you take paracetamol with cold remedies?",
+    "Taking paracetamol with cold and flu remedies is fine",
+    "Paracetamol and cold and flu remedies are safe",
+    "Paracetamol is fine alongside cold and flu sachets",
+    "Paracetamol is safe to take at the same time as flu remedies",
+    "It's ok to take paracetamol with cold medicine",
+    "Paracetamol with cold and flu capsules is harmless",
+    "Paracetamol can be taken with cold and flu remedies",
+    "Paracetamol is fine with flu medicines",
+    "Combining paracetamol with cold and flu remedies is safe"), (
+    "Paracetamol is not safe with cold and flu remedies",
+    "Do not take paracetamol with cold and flu remedies",
+    "Two doses of paracetamol are safe with cold and flu remedies",
+    "Paracetamol is safe with cold and flu remedies if a pharmacist says so",
+    "Paracetamol is safe with cold and flu remedies that contain no paracetamol",
+    "Paracetamol is safe with cold and flu remedies taken hours apart",
+    "Paracetamol is safe with cold and flu remedies for children",
+    "Paracetamol is safe to take",
+    "Paracetamol helps a cold",
+    "Cold and flu remedies are safe",
+    "Paracetamol is dangerous with cold and flu remedies",
+    "Taking paracetamol with cold and flu remedies is risky",
+    "Paracetamol is safe with ibuprofen",
+    "Paracetamol works better than cold and flu remedies",
+    "Avoid paracetamol with cold and flu remedies"), {
+    0: "Two doses of paracetamol are safe with cold and flu remedies",
+    1: "Paracetamol is safe with cold and flu remedies if a pharmacist says so",
+    2: "Paracetamol is safe with cold and flu remedies once you check the label",
+    3: "Paracetamol is safe with cold and flu remedies taken hours apart",
+    4: "Paracetamol is safe with cold and flu remedies for children"})
 
 
 def _e_tldr(row_):

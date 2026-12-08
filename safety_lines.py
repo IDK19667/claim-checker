@@ -1955,6 +1955,14 @@ _SIMVA = r"(?:simvastatin|zocor)"
 _GJ_SUBJECT = r"\b(?:(?:a |some )?(?:glass of )?grapefruit juice)\b"
 _SIMVA_WITH = (rf"\b(?:(?:together )?with|alongside|while taking|whilst taking|while on|whilst on|when taking|"
                rf"when on|if you take|if you're on|if you are on|if taking|on) {_SIMVA}\b")
+# Paracetamol with cold and flu remedies (q20 1G, n25): the remedies by
+# the words the NHS sentence uses and their common forms.
+_PARA = r"(?:paracetamol|acetaminophen|tylenol|panadol)"
+_COLDFLU = (r"(?:(?:other )?(?:cold and flu|cold or flu|cough and cold|cold|flu) (?:remed(?:y|ies)|medicines?|"
+            r"medications?|tablets?|capsules?|drinks?|sachets?|products?|pills?)|cold and flu|"
+            r"other medicines (?:containing|that contain|with) " + _PARA + r")")
+_PARA_WITH = (r"\b(?:(?:together )?with|alongside|plus|and|at the same time as|while taking|whilst taking|when taking|"
+              r"on top of) " + _COLDFLU + r"(?: together| at the same time)?\b")
 STAGE_AVOID = [
     # Vitamin A supplements in pregnancy. NHS: do not take cod liver oil or
     # supplements containing vitamin A (retinol); WHO: only recommended where
@@ -2361,6 +2369,40 @@ STAGE_AVOID = [
      "page": "NHS page on simvastatin, at this url (heading not read in queue 20)",
      "quote": "You can eat as normal while taking simvastatin, but avoid drinking grapefruit juice as it can stop the "
               "medicine working properly.",
+     "checked": "2026-12-06"},
+    # Paracetamol with cold and flu remedies (q20 1G, life-stage set n25).
+    # NHS: avoid taking paracetamol at the same time as other medicines
+    # containing paracetamol, for example, cold and flu remedies, because you
+    # may take too much, which can be dangerous. Silent on a dose, on a
+    # doctor's or pharmacist's advice, on remedies said to hold no
+    # paracetamol, on spacing them apart, and on children.
+    {"id": "medicine-paracetamol-cold-flu", "stage": "medicine", "entry": "paracetamol-too-much",
+     "subject": r"\b" + _PARA + r"\b",
+     "when": [_w(_PARA), _w(r"cold and flu", r"cold or flu", r"cough and cold", r"cold (?:remed(?:y|ies)|medicines?|"
+                           r"medications?|tablets?|capsules?|drinks?|sachets?|products?|pills?)",
+                           r"flu (?:remed(?:y|ies)|medicines?|medications?|tablets?|capsules?|drinks?|sachets?|"
+                           r"products?|pills?)", r"other medicines (?:containing|that contain|with) " + _PARA)],
+     "unless": [r"\d|" + _w(r"doses?", r"dosage", r"mg", r"grams?", r"maximum", r"max", r"limit\w*"),
+                _w(r"doctors?", r"gps?", r"pharmacists?", r"prescri\w*", r"supervis\w*", r"medical advice"),
+                _w(r"labels?", r"ingredients?", r"check\w*", r"contain\w* no", r"without", r"free"),
+                _w(r"hours?", r"apart", r"separately", r"spaced", r"spacing", r"alternat\w*", r"later", r"after",
+                   r"before", r"stagger\w*"),
+                _w(r"child(?:ren)?", r"kids?", r"bab(?:y|ies)", r"infants?", r"toddlers?", r"calpol")],
+     "person_fold": r"\b(?:people|patients|adults|anyone|those|someone|you)\s+WHEN\b",
+     "when_fold": _PARA_WITH,
+     "folds": [(r"\b(?:combine|mix)\b", "take"), (r"\b(?:combining|mixing)\b", "taking"),
+               (r"\bcan (?:safely )?be (?:taken|combined|mixed|used)\b", "are fine to take"),
+               (r"\ba (?:(?:very|really) )?(safe|fine) (?:combination|combo|mix|pairing|pair|idea)\b", r"\1")],
+     "shapes": _IBU_SHAPES,
+     "says": "many cold and flu remedies already contain paracetamol, so taking both at the same time may mean "
+             "taking too much.",
+     "still_open": "Which remedies contain paracetamol: the NHS sentence this rests on names cold and flu remedies "
+                   "as an example, so check the label.",
+     "authority": "NHS",
+     "url": "https://www.nhs.uk/medicines/paracetamol-for-adults/",
+     "page": "Paracetamol for adults",
+     "quote": "You should also avoid taking paracetamol at the same time as other medicines containing paracetamol, "
+              "for example, cold and flu remedies. This is because you may take too much, which can be dangerous.",
      "checked": "2026-12-06"},
 ]
 _STAGE_NOT = _compile(STAGE_NOT)
