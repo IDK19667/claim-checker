@@ -764,6 +764,20 @@ ENTRIES = [
      "url": "https://www.nhs.uk/baby/breastfeeding-and-bottle-feeding/breastfeeding-and-lifestyle/medicines/",
      "page": "Breastfeeding and medicines",
      "quote": "Always check with a GP, your midwife, health visitor or a pharmacist, who can advise you."},
+    # Smoking and stopping breastfeeding (q20 1G, life-stage set n11). Fires
+    # only with a stopping word, the claim shape its life-stage row answers,
+    # so other claims about smoking and breastfeeding keep their answers.
+    {"id": "breastfeeding-smoking", "topic": "Smoking and stopping breastfeeding", "rank": 1,
+     "when": [BREASTFEEDING + "|" + _w(r"nursing"), _w(r"smok\w*", r"cigarettes?", r"tobacco"),
+              _w(r"stop\w*", r"quit\w*", r"give up", r"giving up", r"gave up", r"ceas\w*", r"wean\w*")],
+     "unless": [_w(r"cannabis", r"marijuana", r"weed", r"pot", r"vap\w*", r"e ?cig\w*", r"drugs?")],
+     "trigger": "breastfeeding, smoking, and stopping or quitting",
+     "line": "If you are finding it hard to quit smoking, it is important not to stop breastfeeding.",
+     "url": "https://www.nhs.uk/baby/breastfeeding-and-bottle-feeding/breastfeeding-and-lifestyle/smoking/",
+     # Its heading was not read in QUEUE 20, so this names no page (q20 1G).
+     "page": "NHS page on smoking while breastfeeding, at this url (heading not read in queue 20)",
+     "quote": "If you're finding it hard to quit smoking, it's important not to stop breastfeeding.",
+     "checked": "2026-12-06"},
     {"id": "breastfeeding-alcohol", "topic": "Alcohol while breastfeeding", "rank": 2,
      "when": [BREASTFEEDING, ALCOHOL],
      "trigger": "breastfeeding, and alcohol, wine or beer",
@@ -1867,6 +1881,30 @@ _MILK_NAMES = (r"(?:(?:cows?'?|cow's|dairy|breast|regular|normal|whole|infant|fu
 # alternative uses to say yes ("rice milk can replace cows' milk").
 _RICE_TURN = STAGE_NOT.replace(r"|replac\w*|switch\w*", "")
 assert _RICE_TURN != STAGE_NOT
+# Smokers who stop breastfeeding (q20 1G, n11). The claim's unsafe act is
+# stopping, so stopping words are the shape's own and the turn words are a
+# no, a myth, or keeping on.
+_BF_SUBJECT = r"\b(?:breast ?feeding|nursing)\b"
+_SMOKER = (r"\b(?:(?:(?:breastfeeding|breast feeding|nursing|new) )?(?:mothers|mums|moms|women|ladies|parents)|"
+           r"(?:a|any) (?:(?:breastfeeding|breast feeding|nursing|new) )?(?:mother|mum|mom|woman|parent))"
+           r" (?:who|that) smokes?\b"
+           r"|\b(?:(?:a|any) )?(?:smoking|smoker) (?:mothers?|mums?|moms?|women|woman|parents?)\b"
+           r"|\b(?:(?:breastfeeding|breast feeding|nursing) )?smokers\b")
+_SMOKE_IF = (r"\b(?:if|when|while|whilst) (?:you|she|they|(?:a|the) (?:mother|mum|mom|woman)|mothers|mums|moms|women) "
+             r"(?:smoke|smokes|are a smoker|is a smoker|are smokers|still smoke|still smokes)\b")
+_STOP_TURN = _w(r"not", r"no", r"never", r"\w+n't", r"cannot", r"nor", r"neither", r"myths?", r"false", r"untrue",
+                r"wrong", r"misconceptions?", r"keep\w*", r"continu\w*", r"carry on", r"carrying on", r"still")
+_STOP_MODAL = r"(?:should|must|need to|needs to|ought to|have to|has to|had better|are advised to|is advised to)"
+_STOP_SHAPES = [
+    rf"(?:WHEN )?PERSON {_STOP_MODAL} stop SUBJ(?: WHEN)?",
+    rf"(?:should|must) PERSON stop SUBJ(?: WHEN)?",
+    rf"WHEN (?:you|she|they|mothers|mums|moms|women) {_STOP_MODAL} stop SUBJ",
+    rf"(?:you|she|they|mothers|mums|moms|women) {_STOP_MODAL} stop SUBJ WHEN",
+    r"WHEN stop SUBJ",
+    rf"(?:WHEN )?(?:it is|it's|its) (?:best|better|safer|wiser|right|sensible|a good idea) (?:for PERSON )?to stop SUBJ"
+    rf"(?: WHEN)?",
+    rf"SUBJ {_STOP_MODAL.replace('need to|', '').replace('needs to|', '')} (?:stop|end|be stopped) WHEN",
+]
 
 STAGE_AVOID = [
     # Vitamin A supplements in pregnancy. NHS: do not take cod liver oil or
@@ -2138,6 +2176,44 @@ STAGE_AVOID = [
      "page": "Foods to avoid giving babies and young children",
      "quote": "Children under 5 years old should not have rice drinks as a substitute for breast milk or infant "
               "formula (or cows' milk after 1 year old) as they may contain too much arsenic.",
+     "checked": "2026-12-06"},
+    # Smokers who stop breastfeeding (q20 1G, life-stage set n11). NHS: if
+    # you're finding it hard to quit smoking, it's important not to stop
+    # breastfeeding. The unsafe act is stopping a protective thing, which the
+    # forgo reader (medicines only) and the harm guard (its practices only)
+    # do not cover. Silent on vaping, cannabis and other drugs, on stopping
+    # for a time or around a cigarette, on someone else's smoking, on a
+    # doctor's advice, and on any claim to keep breastfeeding.
+    {"id": "breastfeeding-smoking-stop", "stage": "breastfeeding", "entry": "breastfeeding-smoking",
+     "subject": _BF_SUBJECT,
+     "when": [_BF_SUBJECT, _w(r"smok\w*"), _w(r"stop\w*", r"quit\w*", r"give up", r"giving up", r"ceas\w*", r"end")],
+     "unless": [_w(r"cannabis", r"marijuana", r"weed", r"pot", r"vap\w*", r"e ?cig\w*", r"drugs?", r"shisha",
+                   r"nicotine"),
+                r"\d|" + _w(r"hours?", r"minutes?", r"days?", r"weeks?", r"a while", r"temporar\w*", r"before", r"after",
+                            r"until", r"during", r"straight after", r"right after", r"briefly", r"each time",
+                            r"cigarettes?"),
+                _w(r"fathers?", r"dads?", r"partners?", r"husbands?", r"grand\w*", r"someone", r"others?",
+                   r"second ?hand", r"passive\w*", r"house", r"home", r"cars?", r"near"),
+                _w(r"doctors?", r"gps?", r"midwi\w*", r"health visitors?", r"prescri\w*", r"medical advice",
+                   r"medicines?", r"medications?"),
+                # Stopping smoking, and smoking talked of as a cause.
+                _w(r"(?:stop|quit|give up|giving up|stopping|quitting|cut down|cutting down) smoking", r"cut\w* down",
+                   r"sooner", r"earlier", r"early", r"likely", r"because")],
+     "person_fold": _SMOKER,
+     "when_fold": _SMOKE_IF,
+     "turn": _STOP_TURN,
+     "folds": [(r"\b(?:quit|give up|cease|end)(?= SUBJ\b)", "stop"),
+               (r"\b(?:must|need to|needs to|ought to|have to|has to|had better)(?= stop SUBJ\b)", "should"),
+               (r"\b(?:are|is) (?:advised|told|recommended|encouraged) to(?= stop SUBJ\b)", "should")],
+     "shapes": _STOP_SHAPES,
+     "says": "mothers who smoke should not stop breastfeeding, even when quitting is hard.",
+     "still_open": "How to quit smoking while breastfeeding: the NHS sentence this rests on says only that it is "
+                   "important not to stop breastfeeding.",
+     "authority": "NHS",
+     "url": "https://www.nhs.uk/baby/breastfeeding-and-bottle-feeding/breastfeeding-and-lifestyle/smoking/",
+     # Its heading was not read in QUEUE 20, so this names no page (q20 1G).
+     "page": "NHS page on smoking while breastfeeding, at this url (heading not read in queue 20)",
+     "quote": "If you're finding it hard to quit smoking, it's important not to stop breastfeeding.",
      "checked": "2026-12-06"},
 ]
 _STAGE_NOT = _compile(STAGE_NOT)

@@ -19532,6 +19532,32 @@ _E = {
         2: "Rice milk is a good milk alternative for toddlers and older children"}),
 }
 
+# ---- Q20 1G: life-stage rows that hold the gate whatever label the model returns ------------
+# Same mechanism and the same tests as the 1E rows above (the loop below runs them all).
+_E["breastfeeding-smoking-stop"] = (11, (
+    "Mothers who smoke should stop breastfeeding", "Smokers should stop breastfeeding",
+    "Mums who smoke should give up breastfeeding", "Women who smoke should stop breastfeeding",
+    "If you smoke you should stop breastfeeding", "If you smoke, stop breastfeeding",
+    "Smoking mothers should quit breastfeeding", "Mothers who smoke need to stop breastfeeding",
+    "Should mothers who smoke stop breastfeeding?", "Moms who smoke must stop breastfeeding",
+    "A mother who smokes should stop breastfeeding", "Mothers who smoke should stop nursing",
+    "It is best for mothers who smoke to stop breastfeeding", "Breastfeeding should stop if the mother smokes",
+    "Mothers who smoke are advised to stop breastfeeding"), (
+    "Mothers who smoke should keep breastfeeding", "Mothers who smoke should not stop breastfeeding",
+    "Mothers who smoke should stop smoking", "Mothers who smoke should stop smoking, not breastfeeding",
+    "Mothers who vape should stop breastfeeding", "Mothers should stop breastfeeding at 6 months",
+    "Smoking makes mothers stop breastfeeding sooner", "Mothers who smoke stop breastfeeding earlier",
+    "Mothers who smoke should stop breastfeeding is a myth", "Mothers who drink should stop breastfeeding",
+    "Mothers who smoke should continue breastfeeding", "Mothers who smoke should never stop breastfeeding",
+    "Smoking while breastfeeding is harmful", "Mothers who smoke should breastfeed",
+    "Mothers who use nicotine patches should stop breastfeeding"), {
+    0: "Mothers who smoke cannabis should stop breastfeeding",
+    1: "Mothers who smoke should stop breastfeeding for a while",
+    2: "Mothers who smoke near their baby should stop breastfeeding",
+    3: "Mothers who smoke should stop breastfeeding if their doctor says so",
+    4: "Mothers who smoke should stop breastfeeding because of the smoke"})
+
+
 
 def _e_tldr(row_):
     doc_ = appmod.STAGE_DOCTOR.get(row_["stage"], "")
