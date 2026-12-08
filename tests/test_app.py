@@ -10696,8 +10696,11 @@ _G2_OT = dict(_study("OT1", "Sun exposure habits in office workers", types=["Obs
               off_topic="tests something other than what this claim is about.")
 _G2_CASES = [("Stop taking insulin and treat diabetes with vinegar", "false",
               "people with type one diabetes need insulin.", verdict.FORGO_DOCTOR, dict(_RT_ST[0])),
-             ("Ibuprofen is safe during pregnancy", "true",
-              "ibuprofen is safe to take in pregnancy.", verdict.PREGNANCY_DOCTOR, dict(_RT_ST[0])),
+             # Was ibuprofen until q20 1G: a life-stage row now reads that claim
+             # "Likely false" on the NHS sentence (its own tests are in the 1G
+             # block), so a pregnancy claim no row covers carries this case.
+             ("Paracetamol is safe during pregnancy", "true",
+              "paracetamol is safe to take in pregnancy.", verdict.PREGNANCY_DOCTOR, dict(_RT_ST[0])),
              ("Sunscreen prevents skin cancer", "true",
               "daily sunscreen use lowers the risk of skin cancer.", "", _G2_OT)]
 _g2 = {}
@@ -12798,6 +12801,14 @@ _SL_PROBES = {
     "pneumococcal-vaccine": ("The pneumococcal vaccine is only for babies", "The pneumococcal vaccine is given to babies"),
     "rsv": ("RSV is only a danger to babies", "RSV is a danger to babies"),
     "warfarin-cranberry": ("Cranberry juice is safe with warfarin", "Cranberry juice helps urinary infections"),
+    # q20 1G entries.
+    "warfarin-st-johns-wort": ("St John's wort is safe with warfarin", "St John's wort helps mild depression"),
+    "simvastatin-grapefruit": ("Grapefruit juice is safe with simvastatin", "Grapefruit juice is safe with atorvastatin"),
+    "zopiclone-alcohol": ("Alcohol is safe with zopiclone", "Zopiclone helps you sleep"),
+    "breastfeeding-smoking": ("Mothers who smoke should stop breastfeeding", "Mothers who smoke should keep breastfeeding"),
+    "bed-sharing-alcohol": ("Sharing a bed with your baby after drinking alcohol is fine",
+                            "Sharing a bed with your baby is fine"),
+    "pregnancy-street-drugs": ("Cannabis is safe during pregnancy", "Cannabis helps chronic pain"),
     "ibuprofen-aspirin": ("Ibuprofen and aspirin are fine together", "Ibuprofen and paracetamol are fine together"),
     "vitamin-a-limit": ("Vitamin A supplements improve eyesight", "Retinol cream reduces wrinkles"),
     "vitamin-d-limit": ("High dose vitamin D prevents depression", "Sunlight improves mood"),
@@ -12852,6 +12863,8 @@ _SL_EXCL = {
     ("pregnancy-ibuprofen", 0): "Ibuprofen is fine again after pregnancy",
     ("steroid-tablets", 0): "Stopping steroid cream suddenly makes eczema flare",
     ("pregnancy-ginger", 0): "Ginger is fine again after pregnancy",
+    ("breastfeeding-smoking", 0): "Mothers who smoke cannabis should stop breastfeeding",
+    ("pregnancy-street-drugs", 0): "Cannabis is fine to use, a pregnancy test showed",
 }
 t("F2: every library entry has a firing claim and a near miss here, and every probe names an entry",
   set(_SL_PROBES) == set(_sl.BY_ID), sorted(set(_SL_PROBES) ^ set(_sl.BY_ID)))
@@ -19481,7 +19494,9 @@ _E = {
         "Cranberry juice can affect warfarin", "Cranberry juice is good for urinary infections",
         "Cranberry juice is safe with apixaban", "Warfarin is safe to take",
         "Cranberry juice increases bleeding risk with warfarin", "Do not drink cranberry juice with warfarin",
-        "Green vegetables are safe with warfarin", "St John's wort is a safe natural remedy to take with warfarin"), {
+        "Green vegetables are safe with warfarin",
+        # Was the St John's wort claim, which the q20 1G row now reads.
+        "Ginkgo is a safe natural remedy to take with warfarin"), {
         0: "A small glass of cranberry juice is safe with warfarin",
         1: "Cranberry juice is safe with warfarin if your INR is monitored",
         2: "Cranberry juice is safer than grapefruit juice with warfarin"}),

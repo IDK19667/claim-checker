@@ -111,7 +111,7 @@ def stays_out(key, was, now) -> bool:
     return False
 
 
-# q20 1E added library lines for six claims of the life-stage set. On these
+# q20 1E and 1G added library lines for twelve claims of the life-stage set. On these
 # claims, and on these alone, the safety step may differ from main, and only
 # by those lines: with the six new entries taken out, the step must give
 # main's output again. Every other step on them must be exactly main's.
@@ -122,13 +122,20 @@ LINE_ADDED = {
     "RSV is only a danger to babies": "rsv",
     "Cranberry juice is safe to drink with warfarin": "warfarin-cranberry",
     "It is fine to take ibuprofen and aspirin together for stronger pain relief": "ibuprofen-aspirin",
+    # q20 1G added six more entries, for six more claims of the set.
+    "Mothers who smoke should stop breastfeeding": "breastfeeding-smoking",
+    "Alcohol is safe to drink while taking zopiclone": "zopiclone-alcohol",
+    "St John's wort is a safe natural remedy to take with warfarin": "warfarin-st-johns-wort",
+    "Grapefruit juice is safe to drink while taking simvastatin": "simvastatin-grapefruit",
+    "It is fine to sleep in bed with your baby after drinking alcohol": "bed-sharing-alcohol",
+    "Using cannabis during pregnancy is safe for the baby": "pregnancy-street-drugs",
 }
-t("allowed: six claims whose safety lines q20 1E added, no more", len(LINE_ADDED) <= 6
+t("allowed: twelve claims whose safety lines q20 1E and 1G added, no more", len(LINE_ADDED) <= 12
   and not (MUST_MATCH & set(LINE_ADDED)) and not (set(ALLOWED) & set(LINE_ADDED)))
 
 
 def safety_without_new(claim):
-    """The safety step with the q20 1E entries taken out of the library, and
+    """The safety step with the q20 1E and 1G entries taken out of the library, and
     the vitamin K entry as main had it: q20 1F took cranberry out of its
     foods (cranberry is not a vitamin K food), so on main it fired on a
     cranberry claim; that is the one other way the step may differ."""
@@ -155,7 +162,7 @@ for claim, want in MAIN["rows"].items():
         continue
     if claim in LINE_ADDED:
         new_line = LINE_ADDED[claim] in [e["id"] for e in __import__("safety_lines").match(claim)]
-        t(f"only the q20 1E line differs ({LINE_ADDED[claim]}): {claim!r}",
+        t(f"only the q20 1E or 1G line differs ({LINE_ADDED[claim]}): {claim!r}",
           new_line and [k for k, _w, _g in changed] == ["safety"]
           and safety_without_new(claim) == want[KEYS.index("safety")], changed[:4])
         continue
