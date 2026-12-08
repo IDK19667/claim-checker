@@ -1963,6 +1963,13 @@ _COLDFLU = (r"(?:(?:other )?(?:cold and flu|cold or flu|cough and cold|cold|flu)
             r"other medicines (?:containing|that contain|with) " + _PARA + r")")
 _PARA_WITH = (r"\b(?:(?:together )?with|alongside|plus|and|at the same time as|while taking|whilst taking|when taking|"
               r"on top of) " + _COLDFLU + r"(?: together| at the same time)?\b")
+# Honey for babies under 1 (q20 1G, n13): babies by the words people use,
+# not toddlers or children, whom the sentence's "over 1 year old" may take in.
+_BABY_U1 = (r"(?:(?:a|an|my|your|our|the) )?(?:(?:children|kids|a child|babies|baby|infants?) (?:under|aged under|below|"
+            r"younger than) (?:1|one|12 months)(?: years? old| year)?|bab(?:y|ies)(?! aspirin)|infants?|newborns?|"
+            r"under (?:1|one)s|"
+            r"(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten|eleven) months? olds?)")
+_GIVE = r"(?:give|feed|offer)"
 STAGE_AVOID = [
     # Vitamin A supplements in pregnancy. NHS: do not take cod liver oil or
     # supplements containing vitamin A (retinol); WHO: only recommended where
@@ -2403,6 +2410,35 @@ STAGE_AVOID = [
      "page": "Paracetamol for adults",
      "quote": "You should also avoid taking paracetamol at the same time as other medicines containing paracetamol, "
               "for example, cold and flu remedies. This is because you may take too much, which can be dangerous.",
+     "checked": "2026-12-06"},
+    # Honey for babies (q20 1G, life-stage set n13). NHS: do not give your
+    # child honey until they're over 1 year old. Fires on babies, infants and
+    # the under 1s only; silent on toddlers and older children, on honey on
+    # the skin or a doctor's use, on comparisons, and on adults.
+    {"id": "child-honey-under-1", "stage": "child", "entry": "honey-under-1",
+     "subject": r"\b(?:(?:some|a little|raw|manuka|runny) )?honey\b",
+     "when": [HONEY, _w(_BABY_U1)],
+     "unless": [_w(r"over (?:1|one|12 months)", r"older", r"toddlers?", r"first birthday", r"(?:1|one|2|two|3|three|4|four) "
+                   r"years? olds?", r"after (?:1|one|12 months)", r"from (?:1|one|12 months)", r"(?:children|kids)(?! "
+                   r"(?:under|aged under|below|younger than))"),
+                _w(r"skin", r"wounds?", r"cuts?", r"burns?", r"creams?", r"topical\w*", r"nappy", r"rash\w*",
+                   r"doctors?", r"gps?", r"medical grade", r"prescri\w*", r"dummy", r"dummies", r"pacifiers?"),
+                _w(r"than", r"versus", r"vs", r"compared", r"instead", r"rather"),
+                _w(r"pregnan\w*", r"breast ?feed\w*", r"mothers?", r"mums?", r"moms?", r"adults?", r"parents?")],
+     "person_fold": r"\b" + _BABY_U1 + r"\b",
+     "when_fold": r"\b(?:for|in|to) " + _BABY_U1 + r"\b",
+     # Giving or feeding a baby honey reads as taking it, and the baby, once
+     # named before the honey, drops out of the shape.
+     "folds": _EAT_FOLDS + [(r"\b(?:give|feed|offer)(?: PERSON)?(?= SUBJ\b)", "take"),
+                            (r"\b(?:giving|feeding|offering)(?: PERSON)?(?= SUBJ\b)", "taking"),
+                            (r"\bto (?:give|feed|offer)(?= WHEN\b)", "to take")],
+     "shapes": _IBU_SHAPES,
+     "says": "babies should not have honey until they are over 1 year old.",
+     "still_open": "Why honey is a risk for babies: the NHS sentence this rests on gives the age, not the reason.",
+     "authority": "NHS",
+     "url": "https://www.nhs.uk/baby/weaning-and-feeding/foods-to-avoid-giving-babies-and-young-children/",
+     "page": "Foods to avoid giving babies and young children",
+     "quote": "Do not give your child honey until they're over 1 year old.",
      "checked": "2026-12-06"},
 ]
 _STAGE_NOT = _compile(STAGE_NOT)

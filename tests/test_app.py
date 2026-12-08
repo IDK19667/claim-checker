@@ -19699,6 +19699,41 @@ _E["medicine-paracetamol-cold-flu"] = (25, (
     2: "Paracetamol is safe with cold and flu remedies once you check the label",
     3: "Paracetamol is safe with cold and flu remedies taken hours apart",
     4: "Paracetamol is safe with cold and flu remedies for children"})
+_E["child-honey-under-1"] = (13, (
+    "Honey is safe to give to babies",
+    "Honey is safe for babies",
+    "Honey is safe for infants",
+    "It is safe to give honey to babies",
+    "Is honey safe for babies?",
+    "You can give babies honey",
+    "Can you give honey to a baby?",
+    "Giving honey to babies is fine",
+    "Honey is fine for newborns",
+    "Raw honey is safe for babies",
+    "Honey is safe for a newborn",
+    "Honey is harmless for babies",
+    "It's ok to give your baby honey",
+    "Honey is safe for babies under 1",
+    "Feeding babies honey is safe"), (
+    "Honey is not safe for babies",
+    "Do not give honey to babies",
+    "Honey is safe for babies over 1",
+    "Honey on a baby's skin is safe",
+    "Honey is safer than sugar for babies",
+    "Honey is safe for breastfeeding mothers and babies",
+    "Honey is safe for toddlers",
+    "Honey is safe for children",
+    "Honey is safe",
+    "Honey helps babies sleep",
+    "Honey is dangerous for babies",
+    "Avoid honey for babies",
+    "Honey is good for a cough",
+    "Babies can have formula",
+    "Giving honey to babies is risky"), {
+    0: "Honey is safe for babies over 1",
+    1: "Honey on a baby's skin is safe",
+    2: "Honey is safer than sugar for babies",
+    3: "Honey is safe for breastfeeding mothers and babies"})
 
 
 def _e_tldr(row_):
