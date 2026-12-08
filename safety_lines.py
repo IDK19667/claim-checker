@@ -2364,8 +2364,7 @@ STAGE_AVOID = [
                             (r"\ba (?:(?:very|really) )?(safe|fine) (?:combination|combo|mix|pairing|pair|idea)\b",
                              r"\1")],
      "shapes": _IBU_SHAPES,
-     "says": "alcohol can increase the effects of zopiclone, which can cause breathing problems and make it very "
-             "difficult to wake up.",
+     "says": "alcohol should not be drunk while taking zopiclone.",
      "still_open": "Whether a small amount of alcohol changes how zopiclone acts: the NHS advice this rests on gives "
                    "no safe amount.",
      "authority": "NHS",
@@ -2538,8 +2537,8 @@ STAGE_AVOID = [
      "folds": _PREG_FOOD_FOLDS,
      "shapes": _IBU_SHAPES,
      "says": "raw, cold-smoked and cured fish could contain listeria bacteria, which can cause listeriosis.",
-     "still_open": "Whether raw fish that has been frozen first is safe: the NHS sentence this rests on does not "
-                   "say.",
+     "still_open": "How likely listeria is in any one serving of raw fish: the NHS sentence this rests on says only "
+                   "that it could be there.",
      "authority": "NHS",
      "url": "https://www.nhs.uk/pregnancy/keeping-well/foods-to-avoid/",
      "page": "NHS page on foods to avoid in pregnancy, at this url (heading not read in queue 20)",
@@ -2558,8 +2557,8 @@ STAGE_AVOID = [
      "shapes": _IBU_SHAPES,
      "says": "raw shellfish can contain bacteria or toxins that can make you seriously unwell or give you food "
              "poisoning.",
-     "still_open": "Whether shellfish cooked until hot all the way through is safe: the NHS sentence this rests on "
-                   "speaks only of raw shellfish.",
+     "still_open": "Which raw shellfish carry the most risk: the NHS sentence this rests on speaks of raw shellfish "
+                   "as a whole.",
      "authority": "NHS",
      "url": "https://www.nhs.uk/pregnancy/keeping-well/foods-to-avoid/",
      "page": "NHS page on foods to avoid in pregnancy, at this url (heading not read in queue 20)",
