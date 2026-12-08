@@ -1997,6 +1997,15 @@ _BABY_U1 = (r"(?:(?:a|an|my|your|our|the) )?(?:(?:children|kids|a child|babies|b
             r"under (?:1|one)s|"
             + _MONTHS_U1 + r")")
 _GIVE = r"(?:give|feed|offer)"
+# Aspirin for a child (q20 1H, n18): children 15 or under by the words in
+# CHILD, never teenagers or 16 and 17 year olds, whom "15 years or under"
+# leaves out or splits.
+_KID15 = (r"(?:(?:a|an|my|your|our|the|young|small|little) )?(?:child(?:ren)?|kids?|toddlers?|"
+          r"bab(?:y|ies)(?! aspirin)|infants?|newborns?|youngsters?|school ?children|under (?:5|6|12|16)s?|"
+          r"(?:[1-9]|1[0-5])[ -]years?[ -]olds?)")
+_KID_ILL = (r"\b(?:with|who (?:has|have)|that has|for|to treat|to bring down|to lower|to reduce|against) "
+            r"(?:(?:a|an|their|his|her|the) )?(?:(?:high|raised|mild) )?(?:fevers?|temperatures?|pains?|"
+            r"headaches?|aches(?: and pains)?|toothaches?|earaches?|sore throats?|colds?|flu|coughs?)\b")
 # Raw fish and raw shellfish in pregnancy (q20 1G, n3 and n4). Sushi
 # alone is not the subject: it can be cooked or have no fish in it. Each row
 # also needs a RAW_FISH word, so the library line always joins.
@@ -2500,6 +2509,38 @@ STAGE_AVOID = [
      "page": "Foods to avoid giving babies and young children",  # the page name the library already uses for this url
      "quote": "Do not give your child honey until they're over 1 year old.",
      "checked": "2026-12-06"},
+    # Aspirin for a child (q20 1H, life-stage set n18). NHS: do not give
+    # aspirin to children aged 15 years or under because it can cause a
+    # serious condition called Reye's syndrome in rare cases. The row rests on
+    # the set's sentence and page; the library's older child aspirin line,
+    # which cites the NHS aspirin page with the same sentence, joins as it is.
+    # Silent on teenagers and 16 and 17 year olds, on a doctor's advice, on
+    # comparisons, and on parents or pregnancy.
+    {"id": "child-aspirin-reye", "stage": "child", "entry": "child-aspirin",
+     "subject": r"\b(?<!baby )aspirin\b",
+     "when": [ASPIRIN, _w(_KID15)],
+     "unless": [_w(r"teen\w*", r"adolescents?", r"(?:1[6-9]|[2-9]\d)[ -]years?[ -]olds?", r"aged (?:1[6-9]|[2-9]\d)",
+                   r"over (?:15|16)", r"adults?", r"grown ?ups?", r"elderly", r"young people"),
+                _w(r"doctors?", r"gps?", r"pharmacists?", r"prescri\w*", r"specialists?", r"hospital\w*",
+                   r"kawasaki", r"low ?dose", r"heart"),
+                _w(r"than", r"versus", r"vs", r"compared", r"instead", r"rather"),
+                _w(r"pregnan\w*", r"breast ?feed\w*", r"mothers?", r"mums?", r"moms?", r"parents?", r"dads?")],
+     "person_fold": r"\b" + _KID15 + r"\b",
+     "when_fold": _KID_ILL,
+     "folds": [(r"\b(?:give|offer)(?: PERSON)?(?= SUBJ\b)", "take"),
+               (r"\b(?:giving|offering)(?: PERSON)?(?= SUBJ\b)", "taking"),
+               (r"\b(?:for|to|in) PERSON\b", ""), (r"(?<=PERSON) WHEN\b", ""), (r"\bto give\b", "to take")],
+     "shapes": _IBU_SHAPES,
+     "says": "children aged 15 or under should not be given aspirin, because in rare cases it can cause Reye's "
+             "syndrome.",
+     "still_open": "How rare Reye's syndrome is: the NHS sentence this rests on says only that it happens in rare "
+                   "cases.",
+     "authority": "NHS",
+     "url": "https://www.nhs.uk/medicines/aspirin-for-pain-relief/",
+     "page": "NHS page on aspirin for pain relief",  # not served: the line shown is the child-aspirin entry's
+     "quote": "Do not give aspirin to children aged 15 years or under because it can cause a serious condition "
+              "called Reye's syndrome in rare cases.",
+     "checked": "2026-12-08"},
     # Ibuprofen in pregnancy (q20 1G, life-stage set n6). NHS: you should
     # avoid using ibuprofen during pregnancy unless you're advised to by a
     # doctor or pharmacist. Silent on that advice, on gels and creams, on a

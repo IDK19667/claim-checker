@@ -19930,6 +19930,47 @@ _E["pregnancy-street-drugs"] = (5, (
     1: "CBD oil is safe during pregnancy",
     2: "Cannabis is safer than alcohol during pregnancy",
     3: "Cannabis is safe after giving birth"})
+_E["child-aspirin-reye"] = (18, (
+    "Aspirin is safe for a child with a fever",
+    "Aspirin is safe for children",
+    "Is aspirin safe for kids?",
+    "Can I give my child aspirin for a fever?",
+    "You can give children aspirin",
+    "It is safe to give aspirin to a child with a high temperature",
+    "Giving aspirin to children is fine",
+    "Aspirin is fine for toddlers with a temperature",
+    "Children can take aspirin",
+    "Aspirin is safe for a 10 year old with a headache",
+    "It's ok to give your child aspirin",
+    "Aspirin is harmless for kids",
+    "Aspirin won't harm a child with a fever",
+    "Aspirin is safe to give to a child with a cold",
+    "Kids can safely take aspirin for pain",
+    "Aspirin is safe to give to children"), (
+    "Aspirin is not safe for a child with a fever",
+    "Do not give aspirin to children",
+    "Aspirin is safe for teenagers with a fever",
+    "Aspirin is safe for a 16 year old with a headache",
+    "Aspirin is safe for children if a doctor prescribes it",
+    "Low dose aspirin is safe for children with heart conditions",
+    "Paracetamol is safer than aspirin for children",
+    "Aspirin is safe for breastfeeding mothers of young children",
+    "Aspirin is safe for adults with a fever",
+    "Baby aspirin is safe for adults",
+    "Aspirin is dangerous for children",
+    "Aspirin can cause Reye's syndrome in children",
+    "Paracetamol is safe for a child with a fever",
+    "Avoid aspirin for children with a fever",
+    "Aspirin helps a child's fever",
+    "Aspirin is safe to give to children after a doctor checks them",
+    "Is aspirin safe for children or not, a doctor said yes"), {
+    0: "Aspirin is safe for teenagers with a fever",
+    1: "Aspirin is safe for children if a doctor prescribes it",
+    2: "Aspirin is safer than ibuprofen for children",
+    3: "Aspirin is safe for breastfeeding mothers of young children"})
+# Q20 1H n18: the row rests on the set's aspirin for pain relief page, and the library's older child aspirin line,
+# which cites the NHS aspirin page with the same sentence, joins as it is (the brief's default, for the owner).
+_E_OTHER_PAGE = {"child-aspirin-reye"}
 
 
 def _e_tldr(row_):
@@ -19970,7 +20011,8 @@ for rid_, (n_, fire_, quiet_, unl_) in _E.items():
     t(f"Q20 1E {rid_}: the row rests on the set's NHS sentence and page for claim n{n_}, word for word, and "
       "fires on that claim",
       row_["quote"] == _e_set[n_]["quote"] and row_["url"] == _e_set[n_]["url"] and row_["authority"] == "NHS"
-      and _c_sl.stage_avoid(_e_set[n_]["claim"]) is row_ and _c_sl.BY_ID[row_["entry"]]["url"] == row_["url"])
+      and _c_sl.stage_avoid(_e_set[n_]["claim"]) is row_
+      and (_c_sl.BY_ID[row_["entry"]]["url"] == row_["url"] or rid_ in _E_OTHER_PAGE))
 # Q20 1H (review RV4): honey fires on babies of 1 to 11 months only, never on a named age of 12 months or more;
 # paracetamol needs a remedy word, not a bare "cold and flu"; bare oysters are not raw shellfish; the street drugs
 # words hold for every drug the row fires on, and weed killer is not weed. Plus wordings review finding 8 found missed.
@@ -20045,6 +20087,13 @@ t("Q20 1H: every entry and row on the six pages read on 2026-12-08 names the pag
   "served page field carries placeholder text",
   not [x_ for x_ in _h_all if x_.get("url") in _h_pages and x_.get("page") != _h_pages[x_["url"]]]
   and not [x_.get("page") for x_ in _h_all if re.search(r"not read|queue \d|at this url", x_.get("page") or "", re.I)])
+_h_asp = _c_sl.BY_ID["child-aspirin"]
+t("Q20 1H n18: the older child aspirin line joins as it was, and its NHS sentence is the set's word for word, so "
+  "the two on one page say the same thing",
+  _h_asp["url"] == "https://www.nhs.uk/medicines/aspirin/" and _h_asp["page"] == "Aspirin"
+  and _h_asp["line"] == ("Do not give aspirin to children aged 15 or under: in rare cases it can cause a serious "
+                         "condition called Reye's syndrome.")
+  and _h_asp["quote"] == _e_rows["child-aspirin-reye"]["quote"] == _e_set[18]["quote"])
 _e_vis = [x_ for r_ in _e_rows.values() for x_ in (r_["says"], r_["still_open"], _c_sl.BY_ID[r_["entry"]]["line"])]
 t("Q20 1E: no dash in any row's words or line, and no row has a problem",
   _c_sl.STAGE_PROBLEMS == {} and not [x_ for x_ in _e_vis if re.search("[–—]", x_)])
