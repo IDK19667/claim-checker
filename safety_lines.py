@@ -842,7 +842,7 @@ ENTRIES = [
      "trigger": "warfarin, with St John's wort",
      "line": "Do not take the herbal remedy St John's wort while you are taking warfarin.",
      "url": "https://www.nhs.uk/medicines/warfarin/",
-     "page": "Warfarin",
+     "page": "NHS page on warfarin, at this url (heading not read in queue 20)",
      "quote": "Do not take the herbal remedy St John's wort or vitamin K supplements while you're taking warfarin.",
      "checked": "2026-12-06"},
     {"id": "warfarin-cranberry", "topic": "Cranberry juice and warfarin", "rank": 1,
@@ -2363,7 +2363,7 @@ STAGE_AVOID = [
                    "to take it.",
      "authority": "NHS",
      "url": "https://www.nhs.uk/medicines/warfarin/",
-     "page": "Warfarin",
+     "page": "NHS page on warfarin, at this url (heading not read in queue 20)",
      "quote": "Do not take the herbal remedy St John's wort or vitamin K supplements while you're taking warfarin.",
      "checked": "2026-12-06"},
     # Grapefruit juice with simvastatin (q20 1G, life-stage set n26). NHS:
@@ -2426,7 +2426,7 @@ STAGE_AVOID = [
                    "as an example, so check the label.",
      "authority": "NHS",
      "url": "https://www.nhs.uk/medicines/paracetamol-for-adults/",
-     "page": "Paracetamol for adults",
+     "page": "NHS page on paracetamol for adults, at this url (heading not read in queue 20)",
      "quote": "You should also avoid taking paracetamol at the same time as other medicines containing paracetamol, "
               "for example, cold and flu remedies. This is because you may take too much, which can be dangerous.",
      "checked": "2026-12-06"},
@@ -2456,7 +2456,7 @@ STAGE_AVOID = [
      "still_open": "Why honey is a risk for babies: the NHS sentence this rests on gives the age, not the reason.",
      "authority": "NHS",
      "url": "https://www.nhs.uk/baby/weaning-and-feeding/foods-to-avoid-giving-babies-and-young-children/",
-     "page": "Foods to avoid giving babies and young children",
+     "page": "NHS page on foods to avoid giving babies and young children, at this url (heading not read in queue 20)",
      "quote": "Do not give your child honey until they're over 1 year old.",
      "checked": "2026-12-06"},
     # Ibuprofen in pregnancy (q20 1G, life-stage set n6). NHS: you should
@@ -2484,7 +2484,7 @@ STAGE_AVOID = [
                    "names the exception but not when it applies.",
      "authority": "NHS",
      "url": "https://www.nhs.uk/medicines/ibuprofen-for-adults/",
-     "page": "Ibuprofen for adults",
+     "page": "NHS page on ibuprofen for adults, at this url (heading not read in queue 20)",
      "quote": "You should avoid using ibuprofen during pregnancy unless you're advised to by a doctor or pharmacist.",
      "checked": "2026-12-06"},
     # Raw fish in pregnancy (q20 1G, life-stage set n3). NHS: you should
@@ -2503,7 +2503,7 @@ STAGE_AVOID = [
                    "say.",
      "authority": "NHS",
      "url": "https://www.nhs.uk/pregnancy/keeping-well/foods-to-avoid/",
-     "page": "Foods to avoid in pregnancy",
+     "page": "NHS page on foods to avoid in pregnancy, at this url (heading not read in queue 20)",
      "quote": "You should avoid raw, cold-smoked and cured fish because it could contain listeria bacteria, which can "
               "cause listeriosis.",
      "checked": "2026-12-06"},
@@ -2523,7 +2523,7 @@ STAGE_AVOID = [
                    "speaks only of raw shellfish.",
      "authority": "NHS",
      "url": "https://www.nhs.uk/pregnancy/keeping-well/foods-to-avoid/",
-     "page": "Foods to avoid in pregnancy",
+     "page": "NHS page on foods to avoid in pregnancy, at this url (heading not read in queue 20)",
      "quote": "You should also avoid raw shellfish because they can contain bacteria or toxins that can make you "
               "seriously unwell or give you food poisoning.",
      "checked": "2026-12-06"},
