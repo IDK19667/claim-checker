@@ -564,7 +564,7 @@ ENTRIES = [
      "line": "The pneumococcal vaccine is recommended for babies, older people, and people at higher risk of "
              "getting seriously ill from pneumococcal infections.",
      "url": "https://www.nhs.uk/vaccinations/pneumococcal-vaccine/",
-     "page": "Pneumococcal vaccine",
+     "page": "Pneumococcal vaccine",  # the page's own h1, read 2026-12-08 (KEEP q20/lifestage/reads1f.md)
      "quote": "The pneumococcal vaccine is recommended for babies, older people, and people at higher risk of "
               "getting seriously ill from pneumococcal infections.",
      "checked": "2026-12-06"},
@@ -573,7 +573,7 @@ ENTRIES = [
      "trigger": "RSV, with only, just or solely",
      "line": "RSV is a common virus that can make babies and older adults seriously ill.",
      "url": "https://www.nhs.uk/vaccinations/rsv-vaccine/",
-     "page": "RSV vaccine",
+     "page": "RSV vaccine",  # the page's own h1, read 2026-12-08 (KEEP q20/lifestage/reads1f.md)
      "quote": "The RSV vaccine helps protect against infection with RSV, a common virus that can make babies and "
               "older adults seriously ill.",
      "checked": "2026-12-06"},
@@ -1982,7 +1982,7 @@ STAGE_AVOID = [
                    "on does not say.",
      "authority": "NHS",
      "url": "https://www.nhs.uk/vaccinations/pneumococcal-vaccine/",
-     "page": "Pneumococcal vaccine",
+     "page": "Pneumococcal vaccine",  # the page's own h1, read 2026-12-08 (KEEP q20/lifestage/reads1f.md)
      "quote": "The pneumococcal vaccine is recommended for babies, older people, and people at higher risk of "
               "getting seriously ill from pneumococcal infections.",
      "checked": "2026-12-06"},
@@ -2015,7 +2015,7 @@ STAGE_AVOID = [
                    "sentence this rests on names only those two.",
      "authority": "NHS",
      "url": "https://www.nhs.uk/vaccinations/rsv-vaccine/",
-     "page": "RSV vaccine",
+     "page": "RSV vaccine",  # the page's own h1, read 2026-12-08 (KEEP q20/lifestage/reads1f.md)
      "quote": "The RSV vaccine helps protect against infection with RSV, a common virus that can make babies and "
               "older adults seriously ill.",
      "checked": "2026-12-06"},

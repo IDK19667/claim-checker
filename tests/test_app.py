@@ -19538,6 +19538,10 @@ t("Q20 1E: a claim the negation reader says denies its own statement gets no lif
 t("Q20 1E: the warfarin cranberry line takes the place of the vitamin K line, which says \"you can still eat them\"",
   _sl_ids("Cranberry juice is safe to drink with warfarin")[:2] == ["warfarin-cranberry", "warfarin"]
   and "warfarin-vitamin-k" in _sl_ids("Kale is safe to eat with warfarin"))
+t("Q20 1F: the pneumococcal and RSV page names are the headings the two NHS pages show, as read on 2026-12-08",
+  _c_sl.BY_ID["pneumococcal-vaccine"]["page"] == _e_rows["older-pneumococcal-only-babies"]["page"]
+  == "Pneumococcal vaccine" and _c_sl.BY_ID["rsv"]["page"] == _e_rows["older-rsv-only-babies"]["page"]
+  == "RSV vaccine")
 t("no test opened a network connection or looked a host up", not NET_TRIES, NET_TRIES[:5])
 print(f"\n{sum(results)}/{len(results)} passed")
 sys.exit(0 if all(results) else 1)
