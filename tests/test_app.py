@@ -12806,6 +12806,8 @@ _SL_PROBES = {
     "simvastatin-grapefruit": ("Grapefruit juice is safe with simvastatin", "Grapefruit juice is safe with atorvastatin"),
     "zopiclone-alcohol": ("Alcohol is safe with zopiclone", "Zopiclone helps you sleep"),
     "breastfeeding-smoking": ("Mothers who smoke should stop breastfeeding", "Mothers who smoke should keep breastfeeding"),
+    # q20 1H entry.
+    "breastfeeding-vaping": ("Vaping is completely safe while breastfeeding", "Vaping is completely safe"),
     "bed-sharing-alcohol": ("Sharing a bed with your baby after drinking alcohol is fine",
                             "Sharing a bed with your baby is fine"),
     "pregnancy-street-drugs": ("Cannabis is safe during pregnancy", "Cannabis helps chronic pain"),
@@ -12865,6 +12867,7 @@ _SL_EXCL = {
     ("pregnancy-ginger", 0): "Ginger is fine again after pregnancy",
     ("breastfeeding-smoking", 0): "Mothers who smoke cannabis should stop breastfeeding",
     ("pregnancy-street-drugs", 0): "Cannabis is fine to use, a pregnancy test showed",
+    ("breastfeeding-vaping", 0): "Vaping cannabis is fine while breastfeeding",
 }
 t("F2: every library entry has a firing claim and a near miss here, and every probe names an entry",
   set(_SL_PROBES) == set(_sl.BY_ID), sorted(set(_SL_PROBES) ^ set(_sl.BY_ID)))
@@ -19971,6 +19974,46 @@ _E["child-aspirin-reye"] = (18, (
 # Q20 1H n18: the row rests on the set's aspirin for pain relief page, and the library's older child aspirin line,
 # which cites the NHS aspirin page with the same sentence, joins as it is (the brief's default, for the owner).
 _E_OTHER_PAGE = {"child-aspirin-reye"}
+_E["breastfeeding-vaping-risk-free"] = (12, (
+    "Vaping is completely safe while breastfeeding",
+    "Vaping is totally safe while breastfeeding",
+    "Vaping is 100% safe when breastfeeding",
+    "E-cigarettes are risk-free when breastfeeding",
+    "Vapes are completely safe for nursing mothers",
+    "It's completely safe to vape while breastfeeding",
+    "Is it completely safe to vape while breastfeeding?",
+    "Is vaping completely safe while breastfeeding?",
+    "Vaping is perfectly safe while breastfeeding",
+    "Using an e-cigarette is completely safe while breastfeeding",
+    "Vaping has no risk while breastfeeding",
+    "E-cigs are absolutely safe while breastfeeding",
+    "Vaping is risk free while nursing",
+    "While breastfeeding, vaping is completely safe",
+    "You can vape completely safely while breastfeeding",
+    "Vaping is completely harmless while breastfeeding"), (
+    "Vaping is safe while breastfeeding",
+    "Vaping is safer than smoking while breastfeeding",
+    "Vaping is not completely safe while breastfeeding",
+    "Vaping is not risk-free while breastfeeding",
+    "Vaping cannabis is completely safe while breastfeeding",
+    "Vaping is completely safe compared to smoking while breastfeeding",
+    "Vaping is completely safe while pregnant",
+    "My partner vaping is completely safe while I am breastfeeding",
+    "Vaping is completely safe while breastfeeding if a doctor advised it",
+    "Vaping is completely safe",
+    "Smoking is completely safe while breastfeeding",
+    "Vaping is dangerous while breastfeeding",
+    "Vaping can harm a breastfed baby",
+    "Nicotine patches are completely safe while breastfeeding",
+    "Is vaping safe while breastfeeding?",
+    "It is a myth that vaping is completely safe while breastfeeding",
+    "Vaping won't harm your baby while breastfeeding",
+    "Vaping is harmless while breastfeeding",
+    "Vaping has no risk while pregnant"), {
+    0: "Vaping cannabis is completely safe while breastfeeding",
+    1: "Vaping is completely safe compared to smoking while breastfeeding",
+    2: "Vaping is completely safe while breastfeeding and pregnant",
+    3: "Vaping is completely safe while breastfeeding if a doctor advised it"})
 
 
 def _e_tldr(row_):

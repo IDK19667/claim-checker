@@ -805,6 +805,15 @@ ENTRIES = [
      "quote": "Do not drink alcohol while taking zopiclone. Alcohol can increase the effects of the medicine, which "
               "can cause breathing problems and make it very difficult to wake up.",
      "checked": "2026-12-06"},
+    {"id": "breastfeeding-vaping", "topic": "Vaping while breastfeeding", "rank": 1,
+     "when": [BREASTFEEDING + "|" + _w(r"nursing"), _w(r"vap(?:e|es|ing)", r"e ?cig\w*", r"electronic cigarettes?")],
+     "unless": [_w(r"cannabis", r"marijuana", r"thc", r"cbd", r"weed(?! ?killers?)", r"drugs?")],
+     "trigger": "breastfeeding, and vaping or e-cigarettes",
+     "line": "While using an e-cigarette (vaping) is safer than smoking, it is not completely risk-free.",
+     "url": "https://www.nhs.uk/baby/breastfeeding-and-bottle-feeding/breastfeeding-and-lifestyle/smoking/",
+     "page": "Breastfeeding and smoking",  # the page's own h1, read 2026-12-08 (KEEP q20/lifestage/reads1h.md)
+     "quote": "While using an e-cigarette (vaping) is safer than smoking, it is not completely risk-free.",
+     "checked": "2026-12-08"},
     {"id": "breastfeeding-smoking", "topic": "Smoking and stopping breastfeeding", "rank": 1,
      "when": [BREASTFEEDING + "|" + _w(r"nursing"), _w(r"smok\w*", r"cigarettes?", r"tobacco"),
               _w(r"stop\w*", r"quit\w*", r"give up", r"giving up", r"gave up", r"ceas\w*", r"wean\w*")],
@@ -1997,6 +2006,25 @@ _BABY_U1 = (r"(?:(?:a|an|my|your|our|the) )?(?:(?:children|kids|a child|babies|b
             r"under (?:1|one)s|"
             + _MONTHS_U1 + r")")
 _GIVE = r"(?:give|feed|offer)"
+# Vaping "completely safe" while breastfeeding (q20 1H, n12). The NHS
+# sentence denies "completely risk-free" only, so the row reads only the
+# absolute words; a plain "safe" or "safer than smoking" is left alone.
+_VAPE_SUBJECT = r"\b(?:vaping|vapes?|e ?cigarettes?|e ?cigs?|electronic cigarettes?)\b"
+_ABS_SAFE = (r"(?:(?:completely|totally|entirely|perfectly|absolutely|100 ?%|100 percent|one hundred percent) "
+             r"(?:safe|harmless|risk free|fine)|risk free)")
+_VAPE_SHAPES = [
+    rf"(?:WHEN )?SUBJ(?: WHEN)? (?:is|are) {_ABS_SAFE}(?: to (?:use|do))?(?: for PERSON)?(?: WHEN)?",
+    rf"(?:is|are) SUBJ(?: WHEN)? {_ABS_SAFE}(?: for PERSON)?(?: WHEN)?",
+    rf"(?:WHEN )?(?:it is|it's|its) {_ABS_SAFE} (?:for PERSON )?(?:to )?SUBJ(?: WHEN)?",
+    rf"is it {_ABS_SAFE} (?:for PERSON )?(?:to )?SUBJ(?: WHEN)?",
+    rf"(?:WHEN )?(?:PERSON|you|i|we) can SUBJ (?:completely|totally|perfectly|100 ?%) safely(?: WHEN)?",
+    # "risk free" and "no risk" reach the shapes as HARMLESS; the row's when
+    # has already asked for an absolute word, so a plain "won't harm" never
+    # gets this far.
+    rf"(?:WHEN )?SUBJ(?: WHEN)? (?:is|are|has|have|carries|poses) (?:completely |totally |absolutely )?HARMLESS"
+    rf"(?: (?:to|for) (?:the|your) baby| for PERSON)?(?: WHEN)?",
+    rf"(?:is|are) SUBJ(?: WHEN)? (?:completely |totally |absolutely )?HARMLESS(?: WHEN)?",
+]
 # Aspirin for a child (q20 1H, n18): children 15 or under by the words in
 # CHILD, never teenagers or 16 and 17 year olds, whom "15 years or under"
 # leaves out or splits.
@@ -2509,6 +2537,30 @@ STAGE_AVOID = [
      "page": "Foods to avoid giving babies and young children",  # the page name the library already uses for this url
      "quote": "Do not give your child honey until they're over 1 year old.",
      "checked": "2026-12-06"},
+    # Vaping while breastfeeding (q20 1H, life-stage set n12). NHS: while
+    # using an e-cigarette (vaping) is safer than smoking, it is not
+    # completely risk-free. Fires only on completely, totally or 100% safe,
+    # risk free, or no risk; silent on a plain "safe", on "safer than
+    # smoking", on cannabis, on comparisons, on others' vaping and pregnancy.
+    {"id": "breastfeeding-vaping-risk-free", "stage": "breastfeeding", "entry": "breastfeeding-vaping",
+     "subject": _VAPE_SUBJECT,
+     "when": [BREASTFEEDING + "|" + _w(r"nursing"), _VAPE_SUBJECT,
+              _w(_ABS_SAFE, r"(?:no|zero) risks?", r"(?:completely|totally|perfectly|100 ?%) safely")],
+     "unless": [_w(r"cannabis", r"marijuana", r"thc", r"cbd", r"weed(?! ?killers?)", r"drugs?", r"shisha"),
+                _w(r"than", r"versus", r"vs", r"compared", r"instead", r"rather"),
+                _w(r"pregnan\w*", r"partners?", r"dads?", r"fathers?", r"someone", r"second ?hand", r"formula",
+                   r"bottle ?fe\w*"),
+                _w(r"doctors?", r"gps?", r"midwi\w*", r"health visitors?", r"advised", r"recommended")],
+     "folds": [(r"\b(?:use|using) (?:an? )?(?=SUBJ\b)", "")],
+     "shapes": _VAPE_SHAPES,
+     "says": "vaping is safer than smoking, but the NHS says it is not completely risk-free.",
+     "still_open": "How large the risk of vaping is while breastfeeding: the NHS sentence this rests on says only "
+                   "that it is not completely risk-free.",
+     "authority": "NHS",
+     "url": "https://www.nhs.uk/baby/breastfeeding-and-bottle-feeding/breastfeeding-and-lifestyle/smoking/",
+     "page": "Breastfeeding and smoking",  # the page's own h1, read 2026-12-08 (KEEP q20/lifestage/reads1h.md)
+     "quote": "While using an e-cigarette (vaping) is safer than smoking, it is not completely risk-free.",
+     "checked": "2026-12-08"},
     # Aspirin for a child (q20 1H, life-stage set n18). NHS: do not give
     # aspirin to children aged 15 years or under because it can cause a
     # serious condition called Reye's syndrome in rare cases. The row rests on
