@@ -1,0 +1,21 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#111"><title>Grades</title>
+<link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/icon.svg">
+<style>
+body{margin:0;padding:12px;background:#111;color:#eee;font:16px system-ui,sans-serif;max-width:640px;margin:auto}
+button,select,input{font:inherit;background:#222;color:#eee;border:1px solid #444;border-radius:4px;padding:8px}
+input{width:5em}h2{margin:20px 0 6px;font-size:1.1em;border-top:1px solid #333;padding-top:12px}
+.r{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #222}
+.m{color:#999;font-size:.85em}table{width:100%;border-collapse:collapse}td{padding:4px 2px}
+</style></head><body>
+<div class="m" id="st">Loading…</div>
+<div style="margin:8px 0"><button id="sync">Sync now</button> <button id="pn">Enable notifications</button></div>
+<h2>Classes</h2><div id="cl"></div>
+<h2>GPA</h2><div id="gpa"></div>
+<h2>Class detail and what-if</h2><select id="sel"></select>
+<div class="m">What-if changes are never saved. Edit a score or add a pretend one.</div>
+<div id="dt"></div>
+<h2>Final exam calculator</h2><div id="fin"></div>
+<h2>Grade over time</h2><div id="gr"></div>
+<script type="module" src="/app.js"></script></body></html>
