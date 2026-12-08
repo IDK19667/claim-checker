@@ -12795,6 +12795,7 @@ _SL_PROBES = {
     # q20 1E
     "child-whole-nuts": ("Whole peanuts are a good snack for toddlers", "Whole nuts are a healthy snack for adults"),
     "pneumococcal-vaccine": ("The pneumococcal vaccine is only for babies", "The pneumococcal vaccine is given to babies"),
+    "rsv": ("RSV is only a danger to babies", "RSV is a danger to babies"),
     "vitamin-a-limit": ("Vitamin A supplements improve eyesight", "Retinol cream reduces wrinkles"),
     "vitamin-d-limit": ("High dose vitamin D prevents depression", "Sunlight improves mood"),
     "cancer-remedies": ("Turmeric shrinks tumours", "Smoking causes lung cancer"),
@@ -19417,6 +19418,15 @@ _E = {
         "It is a myth that the pneumococcal vaccine is only for babies", "The flu vaccine is only for babies",
         "The pneumococcal vaccine only protects babies from pneumonia"), {
         0: "The pneumococcal vaccine is only for babies and older people"}),
+    "older-rsv-only-babies": (23, (
+        "RSV is only a danger to babies", "RSV is only dangerous for babies", "RSV is just a risk for infants",
+        "Is RSV only a danger to babies?", "RSV is dangerous only to babies", "RSV is a danger to babies only",
+        "RSV only affects babies", "Only babies get seriously ill from RSV", "Only babies need to worry about RSV"), (
+        "RSV is a danger to babies", "RSV is not only a danger to babies", "RSV is also a danger to babies",
+        "RSV can make babies seriously ill", "RSV is dangerous for babies too",
+        "It is a myth that RSV is only a danger to babies", "The flu is only a danger to babies",
+        "RSV only lasts a week in babies", "RSV is only dangerous for older adults"), {
+        0: "The RSV vaccine is only for babies", 1: "RSV is only a danger to babies and older adults"}),
 }
 
 

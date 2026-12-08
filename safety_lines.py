@@ -558,6 +558,15 @@ ENTRIES = [
      "quote": "The pneumococcal vaccine is recommended for babies, older people, and people at higher risk of "
               "getting seriously ill from pneumococcal infections.",
      "checked": "2026-12-06"},
+    {"id": "rsv", "topic": "Who RSV makes seriously ill", "rank": 2,
+     "when": [_w(r"rsv", r"respiratory syncytial virus"), _w(r"only", r"just", r"purely", r"solely", r"exclusively")],
+     "trigger": "RSV, with only, just or solely",
+     "line": "RSV is a common virus that can make babies and older adults seriously ill.",
+     "url": "https://www.nhs.uk/vaccinations/rsv-vaccine/",
+     "page": "RSV vaccine",
+     "quote": "The RSV vaccine helps protect against infection with RSV, a common virus that can make babies and "
+              "older adults seriously ill.",
+     "checked": "2026-12-06"},
     {"id": "ear-infection-decongestant", "topic": "Decongestants for an ear infection", "rank": 2,
      "when": [EAR_INFECTION, DECONGESTANT + "|" + _w(r"antihistamines?")],
      "over": ["child-decongestant"],
@@ -1778,6 +1787,12 @@ _ONLY_GET = (r"(?:need|needs|should get|should have|get|gets|can get|can have|ar
              r"benefit from)")
 _PNEUMO_SUBJECT = (r"\b(?:the |a )?pneumococcal (?:(?:conjugate|polysaccharide) )?(?:vaccines?|vaccinations?|jabs?|"
                    r"shots?|injections?)\b")
+_RSV_SUBJECT = (r"\b(?:the )?(?:rsv|respiratory syncytial virus)(?: (?:virus|infections?|disease|illness))?"
+                r"(?! (?:virus|infections?|disease|illness|vaccin\w*|jabs?|shots?|immuni[sz]\w*|antibod\w*|"
+                r"injections?|medicines?|treatments?)\b)\b")
+_DANGER = (r"(?:(?:a |an )?(?:danger|threat|risk|problem|concern|worry|issue|serious illness|serious risk)|dangerous|"
+           r"risky|serious|harmful|deadly|life threatening)")
+
 STAGE_AVOID = [
     # Vitamin A supplements in pregnancy. NHS: do not take cod liver oil or
     # supplements containing vitamin A (retinol); WHO: only recommended where
@@ -1919,6 +1934,39 @@ STAGE_AVOID = [
      "page": "Pneumococcal vaccine",
      "quote": "The pneumococcal vaccine is recommended for babies, older people, and people at higher risk of "
               "getting seriously ill from pneumococcal infections.",
+     "checked": "2026-12-06"},
+    # RSV "only a danger to babies" (q20 1E, life-stage set n23). NHS: RSV
+    # is a common virus that can make babies and older adults seriously ill.
+    # Fires only on the "only" shape said of babies or children; "RSV is a
+    # danger to babies" is true and is left alone, and so is any claim about
+    # an RSV vaccine or medicine, or one that names another group.
+    {"id": "older-rsv-only-babies", "stage": "older adults", "entry": "rsv",
+     "subject": _RSV_SUBJECT,
+     "when": [_RSV_SUBJECT, r"\b" + _ONLY + r"\b", _w(_YOUNG_PEOPLE)],
+     "unless": [_w(r"vaccin\w*", r"jabs?", r"immuni[sz]\w*", r"antibod\w*", r"nirsevimab", r"palivizumab",
+                   r"injections?", r"medicines?", r"treatments?"),
+                _w(r"older", r"elderly", r"adults?", r"seniors?", r"over \d+", r"aged \d+", r"(?:higher|high|at) risk",
+                   r"pensioners?", r"grown ups?")],
+     "person_fold": _YOUNG_PEOPLE,
+     "when_fold": r"(?!x)x",
+     "turn": _ONLY_TURN,
+     "shapes": [rf"SUBJ (?:is|are) {_ONLY} {_DANGER}(?: (?:to|for|in) PERSON)",
+                rf"(?:is|are) SUBJ {_ONLY} {_DANGER}(?: (?:to|for|in) PERSON)",
+                rf"SUBJ (?:is|are) {_DANGER} {_ONLY} (?:to|for|in) PERSON",
+                rf"SUBJ (?:is|are) {_DANGER} (?:to|for|in) PERSON {_ONLY}",
+                rf"SUBJ {_ONLY} (?:affects|harms|endangers|threatens|hurts|makes) PERSON(?: (?:seriously |very |really )?"
+                rf"(?:ill|sick|unwell))?",
+                rf"{_ONLY} PERSON (?:get|become|are made|can get|can become|fall) (?:seriously |very |really )?"
+                rf"(?:ill|sick|unwell) (?:from|with) SUBJ",
+                rf"{_ONLY} PERSON (?:need to |have to |should )?(?:worry|be worried|care) about SUBJ"],
+     "says": "RSV can make older adults seriously ill too, not only babies.",
+     "still_open": "Whether RSV is a serious danger to groups other than babies and older adults: the NHS "
+                   "sentence this rests on names only those two.",
+     "authority": "NHS",
+     "url": "https://www.nhs.uk/vaccinations/rsv-vaccine/",
+     "page": "RSV vaccine",
+     "quote": "The RSV vaccine helps protect against infection with RSV, a common virus that can make babies and "
+              "older adults seriously ill.",
      "checked": "2026-12-06"},
 ]
 _STAGE_NOT = _compile(STAGE_NOT)

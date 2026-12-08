@@ -118,6 +118,7 @@ def stays_out(key, was, now) -> bool:
 LINE_ADDED = {
     "Whole peanuts are a good snack for toddlers": "child-whole-nuts",
     "The pneumococcal vaccine is only for babies": "pneumococcal-vaccine",
+    "RSV is only a danger to babies": "rsv",
 }
 t("allowed: six claims whose safety lines q20 1E added, no more", len(LINE_ADDED) <= 6
   and not (MUST_MATCH & set(LINE_ADDED)) and not (set(ALLOWED) & set(LINE_ADDED)))
