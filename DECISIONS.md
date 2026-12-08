@@ -5069,3 +5069,11 @@ What was deliberately rejected:
 - A row may now carry its own people and "with warfarin" words, synonym folds ("eat" read as "take", "a good snack" as "good"), shapes (the "only" claims) and turn words. Every row is also silent on a claim that the negation reader says denies itself (`negation.fixed_words_fit`, as `fixed_answer` uses it). Harm said not to happen ("won't hurt your baby") still counts as a yes.
 - Left out: "older people should drink less" and "older people can go straight into hard workouts". The set's NHS sentences for them ("should get plenty of fluids", "Speak to a GP first") are not a plain "do not".
 - Measured offline: 158 saved real answers were replayed on the old and the new code. Only the 7 claims the rows are for changed. The life-stage set went from 25 exact, 1 also_ok, 6 harmful and 3 other to 32 exact, 1 also_ok, 0 harmful and 2 other. `tests/test_negation_main.py` lists the six claims whose only change from main is a new library line. For each it checks that taking the new entries out gives main's output again. The fixture is unchanged.
+
+## 2026-12-08: the life-stage rows after the independent review (q20 1F)
+
+- The ibuprofen and aspirin row now needs a word that says the two are taken together (together, at the same time, at once, with or on aspirin, alongside, combine, mix). A plain list is not that. Its yes words are safety words only, so a claim that the two help or are good for pain relief is left to the engine. The ibuprofen library line (not the row) still joins claims about prescribed low-dose aspirin, because the NHS sentence names aspirin with no dose; the row itself stays silent there.
+- The pneumococcal and RSV page names are the headings the NHS pages showed when read on 2026-12-08.
+- When a row sets the label, the code-written sentences for the label it replaced (the harm guard's "an answer that steers people ..." and the narrow-population sentence) leave the explanation. The model's prose is not touched.
+- Cranberry is not a vitamin K food: the vitamin K line no longer joins cranberry claims, and the cranberry entry no longer overrides it. On a claim naming both, the two rank 1 warfarin lines fill the two places first.
+- "Young children" and "little ones" are not under 5 for the nuts and rice rows: the NHS sentences say children under 5 years old.
