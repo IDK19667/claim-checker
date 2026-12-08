@@ -12794,6 +12794,7 @@ _SL_PROBES = {
     "warfarin-vitamin-k": ("Vitamin K strengthens bones", "Vitamin C prevents colds"),
     # q20 1E
     "child-whole-nuts": ("Whole peanuts are a good snack for toddlers", "Whole nuts are a healthy snack for adults"),
+    "child-rice-drinks": ("Rice milk is a good drink for toddlers", "Rice milk is a good drink for adults"),
     "pneumococcal-vaccine": ("The pneumococcal vaccine is only for babies", "The pneumococcal vaccine is given to babies"),
     "rsv": ("RSV is only a danger to babies", "RSV is a danger to babies"),
     "warfarin-cranberry": ("Cranberry juice is safe with warfarin", "Cranberry juice helps urinary infections"),
@@ -19459,6 +19460,19 @@ _E = {
         1: "Ibuprofen and aspirin together are fine if a doctor prescribes them",
         2: "Ibuprofen gel is safe to use with aspirin",
         3: "Ibuprofen and aspirin are fine if you take them hours apart"}),
+    "child-rice-drinks": (16, (
+        "Rice milk is a good milk alternative for toddlers", "Rice milk is a good alternative to cows' milk for toddlers",
+        "Toddlers can drink rice milk instead of cows' milk", "Rice milk can replace cows' milk for toddlers",
+        "Rice drinks are a healthy substitute for breast milk for babies",
+        "Is rice milk a good alternative to milk for toddlers?", "Babies can have rice milk instead of formula",
+        "Rice milk is a safe replacement for cow's milk in young children"), (
+        "Rice milk is not suitable for toddlers", "Toddlers should not have rice milk instead of cows' milk",
+        "Rice milk is fine for toddlers", "Rice cereal is a good first food for babies",
+        "Oat milk is a good alternative for toddlers", "Rice milk contains arsenic",
+        "Avoid rice milk as a milk alternative for toddlers", "Rice milk is a good drink for babies"), {
+        0: "Rice milk is a good alternative for toddlers with a milk allergy",
+        1: "Rice milk is a good alternative to milk in cooking for toddlers",
+        2: "Rice milk is a good milk alternative for toddlers and older children"}),
 }
 
 

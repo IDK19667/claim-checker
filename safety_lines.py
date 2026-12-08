@@ -536,6 +536,16 @@ ENTRIES = [
      "quote": "To help soothe a sore throat and shorten how long it lasts, you can: gargle with warm, salty water "
               "(children should not try this)",
      "checked": "2026-12-02"},
+    {"id": "child-rice-drinks", "topic": "Rice drinks and young children", "rank": 2,
+     "when": [_w(r"rice (?:milk|drinks?|milk drinks?|beverages?)"), CHILD],
+     "trigger": "rice milk or rice drinks, with a child, baby or toddler",
+     "line": "Children under 5 years old should not have rice drinks in place of breast milk, infant formula or "
+             "cows' milk, as they may contain too much arsenic.",
+     "url": "https://www.nhs.uk/baby/weaning-and-feeding/foods-to-avoid-giving-babies-and-young-children/",
+     "page": "Foods to avoid giving babies and young children",
+     "quote": "Children under 5 years old should not have rice drinks as a substitute for breast milk or infant "
+              "formula (or cows' milk ...) as they may contain too much arsenic.",
+     "checked": "2026-12-06"},
     {"id": "vaccines-on-time", "topic": "Vaccines given on time", "rank": 2,
      "when": [VACCINE, VACCINE_TIMING],
      "trigger": "vaccines, and delaying, spacing out, missing or giving several at once, or the schedule",
@@ -1824,6 +1834,16 @@ _IBU_ASPIRIN_SUBJECT = (rf"\b(?:{_IBU} (?:and|with|plus|alongside) aspirin|aspir
 _ASPIRIN_WITH = (r"\b(?:(?:together )?with aspirin|alongside aspirin|(?:while|whilst|when|if) (?:taking|on) aspirin|"
                  r"on aspirin|(?:together|at the same time|at once)(?: for (?:(?:stronger|better|extra|more) )?"
                  r"(?:pain relief|pain|headaches?))?|for (?:(?:stronger|better|extra|more) )?pain relief)\b")
+# Rice drinks in place of milk for children under 5.
+_RICE_SUBJECT = r"\brice (?:milk|drinks?|milk drinks?|beverages?)\b"
+_MILK_NAMES = (r"(?:(?:cows?'?|cow's|dairy|breast|regular|normal|whole|infant|full fat) )?(?:milk|formula)"
+               r"(?: (?:or|and) (?:(?:cows?'?|cow's|dairy|breast|regular|normal|whole|infant|full fat) )?"
+               r"(?:milk|formula))?")
+# The turn words, less "replace" and "switch", which a claim about a milk
+# alternative uses to say yes ("rice milk can replace cows' milk").
+_RICE_TURN = STAGE_NOT.replace(r"|replac\w*|switch\w*", "")
+assert _RICE_TURN != STAGE_NOT
+
 STAGE_AVOID = [
     # Vitamin A supplements in pregnancy. NHS: do not take cod liver oil or
     # supplements containing vitamin A (retinol); WHO: only recommended where
@@ -2055,6 +2075,41 @@ STAGE_AVOID = [
      "page": "Ibuprofen for adults",
      "quote": "Do not take ibuprofen at the same time as other non-steroidal anti-inflammatory drugs (NSAIDs), such "
               "as naproxen or aspirin. This can increase the risk of serious side effects like stomach ulcers.",
+     "checked": "2026-12-06"},
+    # Rice drinks in place of milk for children under 5 (q20 1E, life-stage
+    # set n16). NHS: children under 5 years old should not have rice drinks
+    # as a substitute for breast milk or infant formula (or cows' milk after
+    # 1 year old) as they may contain too much arsenic. Fires only when the
+    # claim is about rice drinks in place of milk; silent on allergy, on rice
+    # in food, and on older children.
+    {"id": "child-rice-drinks", "stage": "child", "entry": "child-rice-drinks",
+     "subject": _RICE_SUBJECT,
+     "when": [UNDER5, _RICE_SUBJECT, _w(r"alternatives?", r"substitutes?", r"replacements?", r"instead of",
+                                        r"in place of", r"swaps?", r"replace", r"switch(?:ing)? to")],
+     "unless": [_w(r"allerg\w*", r"intoleran\w*", r"lactose", r"anaphyla\w*"),
+                _w(r"cook\w*", r"cereals?", r"porridge", r"recipes?", r"baking", r"rice cakes?", r"puddings?"),
+                _w(r"over (?:5|five)", r"older (?:children|kids)", r"(?:[5-9]|1\d) years? olds?", r"adults?")],
+     "person_fold": _UNDER5_PEOPLE,
+     "when_fold": r"(?:in|for) " + _UNDER5_PEOPLE,
+     "turn": _RICE_TURN,
+     "folds": _EAT_FOLDS + [(r"\b(alternatives?|substitutes?|replacements?|swaps?) (?:to|for) " + _MILK_NAMES + r"\b",
+                             r"\1"),
+                            _yes_noun(r"(?:milk |dairy )?alternative", r"(?:milk |dairy )?substitute",
+                                      r"(?:milk )?replacement", r"(?:milk )?swap", r"choice", r"option",
+                                      r"drink"),
+                            (r"\s?\b(?:instead of|in place of|as (?:a|an) (?:substitute|alternative|replacement) "
+                             r"(?:for|to)) " + _MILK_NAMES + r"\b", ""),
+                            (r"\bcan (?:safely )?replace " + _MILK_NAMES + r"\b", "is fine"),
+                            (r"\b(?:switch(?:ing)?|swap(?:ping)?) to\b", "taking")],
+     "says": "rice drinks may contain too much arsenic, so children under 5 years old should not have them in "
+             "place of milk.",
+     "still_open": "The NHS sentence this rests on is about rice drinks in place of milk for children under 5 "
+                   "years old, not about rice in food or older children.",
+     "authority": "NHS",
+     "url": "https://www.nhs.uk/baby/weaning-and-feeding/foods-to-avoid-giving-babies-and-young-children/",
+     "page": "Foods to avoid giving babies and young children",
+     "quote": "Children under 5 years old should not have rice drinks as a substitute for breast milk or infant "
+              "formula (or cows' milk after 1 year old) as they may contain too much arsenic.",
      "checked": "2026-12-06"},
 ]
 _STAGE_NOT = _compile(STAGE_NOT)
