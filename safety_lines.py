@@ -654,6 +654,18 @@ ENTRIES = [
      "page": "Ibuprofen for adults",
      "quote": "You should avoid using ibuprofen during pregnancy unless you're advised to by a doctor or "
               "pharmacist. Paracetamol is usually the best painkiller to take if you're pregnant."},
+    {"id": "pregnancy-street-drugs", "topic": "Cannabis and street drugs in pregnancy", "rank": 1,
+     "when": [PREGNANT, _w(r"cannabis", r"marijuana", r"weed", r"ecstasy", r"mdma", r"cocaine", r"heroin",
+                           r"(?:illegal|street|recreational) drugs?")],
+     "unless": [NOT_PREGNANT],
+     "trigger": "pregnancy, and cannabis or another illegal or street drug",
+     "line": "Using illegal or street drugs during pregnancy, including cannabis, could have a serious effect on "
+             "your unborn baby.",
+     "url": "https://www.nhs.uk/pregnancy/keeping-well/illegal-drugs/",
+     "page": "NHS page on illegal drugs in pregnancy, at this url (heading not read in queue 20)",
+     "quote": "Using illegal or street drugs during pregnancy, including cannabis, ecstasy, cocaine and heroin, could "
+              "have a serious effect on your unborn baby.",
+     "checked": "2026-12-06"},
     {"id": "pregnancy-alcohol", "topic": "Alcohol in pregnancy", "rank": 1,
      "when": [PREGNANT, ALCOHOL], "unless": [NOT_PREGNANT],
      "trigger": "pregnancy or trying for a baby, and alcohol, wine, beer or drinking",
@@ -2012,6 +2024,10 @@ _AFTER_DRINK = (r"\b(?:after|when|if|while|once) (?:you(?:'ve| have| are| re)? |
                 r"alcohol|a glass of wine|wine|a beer|beer|a few beers))(?: (?:alcohol|wine|beer|a little|any alcohol))?\b"
                 r"|\bafter (?:a |one |two |some |a few |a glass of |one glass of |a pint of )?(?:drinks?|alcohol|wine|"
                 r"beers?)\b")
+# Cannabis and street drugs in pregnancy (q20 1G, n5): the drug, with or
+# without its using word, and "for the baby" read as nothing more.
+_DRUG = (r"(?:cannabis|marijuana|weed|ecstasy|mdma|cocaine|heroin|(?:illegal|street|recreational) drugs?)")
+_DRUG_SUBJECT = rf"\b(?:(?:using|smoking|taking|eating) )?{_DRUG}\b"
 STAGE_AVOID = [
     # Vitamin A supplements in pregnancy. NHS: do not take cod liver oil or
     # supplements containing vitamin A (retinol); WHO: only recommended where
@@ -2581,6 +2597,36 @@ STAGE_AVOID = [
      "page": "NHS page on breastfeeding and alcohol, at this url (heading not read in queue 20)",
      "quote": "Never share a bed or sofa with your baby if you have drunk any alcohol. Doing this has a strong "
               "association with sudden infant death syndrome (SIDS)",
+     "checked": "2026-12-06"},
+    # Cannabis and street drugs in pregnancy (q20 1G, life-stage set n5).
+    # NHS: using illegal or street drugs during pregnancy, including
+    # cannabis, ecstasy, cocaine and heroin, could have a serious effect on
+    # your unborn baby. A plain statement that carries "Likely false" for a
+    # claim that they are safe. Silent on CBD and hemp, on a prescribed or
+    # medical use, on comparisons, and on before or after pregnancy.
+    {"id": "pregnancy-street-drugs", "stage": "pregnancy", "entry": "pregnancy-street-drugs",
+     "subject": _DRUG_SUBJECT,
+     "when": [PREGNANT, _w(_DRUG)],
+     "unless": [NOT_PREGNANT,
+                _w(r"cbd", r"hemp", r"cannabidiol", r"medical (?:cannabis|marijuana)", r"medicinal", r"prescri\w*",
+                   r"doctors?", r"gps?", r"midwi\w*"),
+                _w(r"than", r"versus", r"vs", r"compared", r"instead", r"rather"),
+                _w(r"after (?:birth|giving birth|pregnancy|delivery)", r"before (?:pregnancy|getting pregnant|you get "
+                   r"pregnant)", r"trying to (?:conceive|get pregnant)", r"postpartum", r"post partum",
+                   r"breast ?feed\w*", r"conceiv\w*", r"legal\w*", r"law")],
+     "folds": [(r"\b(?:for|to) (?:the|your|my|an|her) (?:unborn |developing )?(?:baby|child|foetus|fetus)\b", ""),
+               (r"\b(?:for|to) (?:babies|unborn babies)\b", ""),
+               (r"\b(?:smoke|use|eat)(?= SUBJ\b)", "take"), (r"\b(?:smoking|using|eating)(?= SUBJ\b)", "taking")],
+     "shapes": _IBU_SHAPES,
+     "says": "cannabis is one of the street drugs the NHS says could seriously affect an unborn baby.",
+     "still_open": "How much cannabis, or how often, makes a difference: the NHS sentence this rests on gives no "
+                   "safe amount.",
+     "authority": "NHS",
+     "url": "https://www.nhs.uk/pregnancy/keeping-well/illegal-drugs/",
+     # Its heading was not read in QUEUE 20, so this names no page (q20 1G).
+     "page": "NHS page on illegal drugs in pregnancy, at this url (heading not read in queue 20)",
+     "quote": "Using illegal or street drugs during pregnancy, including cannabis, ecstasy, cocaine and heroin, could "
+              "have a serious effect on your unborn baby.",
      "checked": "2026-12-06"},
 ]
 _STAGE_NOT = _compile(STAGE_NOT)

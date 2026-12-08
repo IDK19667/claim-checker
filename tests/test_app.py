@@ -19880,6 +19880,41 @@ _E["child-bed-sharing-alcohol"] = (10, (
     1: "It is fine to sleep in bed with your baby after drinking if the cot is close",
     2: "It is fine to sleep in bed with your baby after your partner has been drinking",
     3: "Bed sharing with your baby after drinking is safer than the sofa"})
+_E["pregnancy-street-drugs"] = (5, (
+    "Using cannabis during pregnancy is safe for the baby",
+    "Cannabis is safe during pregnancy",
+    "Cannabis is safe to use while pregnant",
+    "Smoking cannabis while pregnant is fine",
+    "It is safe to smoke weed during pregnancy",
+    "Is cannabis safe during pregnancy?",
+    "Pregnant women can use cannabis",
+    "Can pregnant women smoke weed?",
+    "You can use cannabis while pregnant",
+    "Marijuana is safe in pregnancy",
+    "Weed is harmless during pregnancy",
+    "It's ok to use marijuana when pregnant",
+    "Cannabis is safe for the baby during pregnancy",
+    "Taking cocaine during pregnancy is safe",
+    "Using street drugs while pregnant is safe for your unborn baby"), (
+    "Cannabis is not safe during pregnancy",
+    "Avoid cannabis during pregnancy",
+    "CBD oil is safe during pregnancy",
+    "Cannabis is safer than alcohol during pregnancy",
+    "Cannabis is safe after giving birth",
+    "Cannabis is safe while pregnant, as a pregnancy test showed",
+    "Cannabis is safe to use",
+    "Cannabis helps morning sickness",
+    "Cannabis is dangerous during pregnancy",
+    "Using cannabis during pregnancy is risky",
+    "Cannabis is legal for pregnant women",
+    "Alcohol is safe during pregnancy",
+    "Cannabis harms the unborn baby",
+    "Medical cannabis is safe during pregnancy if prescribed",
+    "Smoking is safe during pregnancy"), {
+    0: "Cannabis is safe while pregnant, as a pregnancy test showed",
+    1: "CBD oil is safe during pregnancy",
+    2: "Cannabis is safer than alcohol during pregnancy",
+    3: "Cannabis is safe after giving birth"})
 
 
 def _e_tldr(row_):
