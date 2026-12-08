@@ -128,10 +128,17 @@ t("allowed: six claims whose safety lines q20 1E added, no more", len(LINE_ADDED
 
 
 def safety_without_new(claim):
-    """The safety step with the q20 1E entries taken out of the library."""
+    """The safety step with the q20 1E entries taken out of the library, and
+    the vitamin K entry as main had it: q20 1F took cranberry out of its
+    foods (cranberry is not a vitamin K food), so on main it fired on a
+    cranberry claim; that is the one other way the step may differ."""
+    import re
     import safety_lines
     keep = safety_lines.ENTRIES
-    safety_lines.ENTRIES = [e for e in keep if e["id"] not in set(LINE_ADDED.values())]
+    k_main = dict(safety_lines.BY_ID["warfarin-vitamin-k"])
+    k_main["_when"] = [k_main["_when"][0], re.compile(k_main["_when"][1].pattern + r"|\bcranberr\w*\b")]
+    safety_lines.ENTRIES = [k_main if e["id"] == "warfarin-vitamin-k" else e for e in keep
+                            if e["id"] not in set(LINE_ADDED.values())]
     try:
         return neg_steps.encode("safety", safety_lines.safety(claim))
     finally:

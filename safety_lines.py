@@ -187,7 +187,7 @@ TAKING_D = _w(r"supplement\w*", r"tablets?", r"pills?", r"capsules?", r"drops?",
 GRAPEFRUIT = _w(r"grapefruits?", r"grapefruit juice")
 ST_JOHNS = r"\bst\.? ?john'?s ?wort\b|\bhypericum\b"
 VITAMIN_K = _w(r"vitamin k\d?", r"vit k", r"green leafy vegetables?", r"leafy greens?", r"kale", r"spinach",
-               r"broccoli", r"cranberr\w*")
+               r"broccoli")
 HONEY = _w(r"honey")
 COUGH = _w(r"cough\w*", r"sore throats?", r"colds?")
 COUGH_MEDICINE = _w(r"cough (?:and cold )?(?:medicines?|medications?|syrups?|mixtures?|remed(?:y|ies)|drops)",
@@ -805,7 +805,7 @@ ENTRIES = [
               "such as naproxen or aspirin. This can increase the risk of serious side effects ...",
      "checked": "2026-12-06"},
     {"id": "warfarin-cranberry", "topic": "Cranberry juice and warfarin", "rank": 1,
-     "when": [WARFARIN, _w(r"cranberr\w*")], "over": ["warfarin-vitamin-k"],
+     "when": [WARFARIN, _w(r"cranberr\w*")],
      "trigger": "warfarin, with cranberry juice or cranberries",
      "line": "While taking warfarin, do not have cranberry juice or cranberry products.",
      "url": "https://www.nhs.uk/medicines/warfarin/",
@@ -905,7 +905,7 @@ ENTRIES = [
     {"id": "warfarin-vitamin-k", "topic": "Vitamin K foods and warfarin", "rank": 2,
      "when": [_w(r"vitamin k\d?", r"vit k") + "|" + WARFARIN,
               VITAMIN_K + "|" + _w(r"diet", r"foods?", r"eat\w*", r"vegetables?", r"greens")],
-     "trigger": "vitamin K, or warfarin with food, diet, greens or cranberry",
+     "trigger": "vitamin K, or warfarin with food, diet or greens",
      "line": "If you take warfarin, foods high in vitamin K, such as green leafy vegetables, can affect how "
              "it works: you can still eat them, but talk to your warfarin clinic.",
      "url": "https://www.nhs.uk/medicines/warfarin/",

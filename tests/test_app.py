@@ -19543,9 +19543,26 @@ t("Q20 1E: a claim the negation reader says denies its own statement gets no lif
   "gate), and harm said not to happen still reads as a yes",
   not _e_gate and _c_sl.stage_avoid("Taking vitamin A supplements won't hurt your baby when pregnant") is _v_stage,
   _e_gate)
-t("Q20 1E: the warfarin cranberry line takes the place of the vitamin K line, which says \"you can still eat them\"",
-  _sl_ids("Cranberry juice is safe to drink with warfarin")[:2] == ["warfarin-cranberry", "warfarin"]
-  and "warfarin-vitamin-k" in _sl_ids("Kale is safe to eat with warfarin"))
+# Q20 1F (review finding 4): cranberry is not a vitamin K food. The vitamin K line, which says "you can still eat
+# them", is for vitamin K foods; a claim naming both gets both lines where MAX_LINES allows (two warfarin lines of
+# rank 1 fill the two places first, so on today's library the vitamin K line is the one left out).
+_e_k = "If you take warfarin, foods high in vitamin K"
+t("Q20 1F: a cranberry claim never gets the vitamin K line, which says \"you can still eat them\"",
+  _sl_ids("Cranberry juice is safe to drink with warfarin") == ["warfarin-cranberry", "warfarin"]
+  and _sl_ids("Is it ok to have cranberry juice with warfarin?") == ["warfarin-cranberry", "warfarin"]
+  and _sl_ids("Cranberries are safe to eat while on warfarin") == ["warfarin-cranberry", "warfarin"]
+  and not [c_ for c_ in ("Cranberry juice is safe to drink with warfarin", "Cranberries are safe to eat while on "
+                         "warfarin", "Cranberry supplements are safe with warfarin")
+           if any(e_["line"].startswith(_e_k) for e_ in _sl.match(c_))])
+t("Q20 1F: kale alone and leafy greens alone get the vitamin K line, and a claim naming cranberry juice and kale "
+  "gets the cranberry line first and fires the vitamin K rule too (MAX_LINES shows two)",
+  "warfarin-vitamin-k" in _sl_ids("Kale is safe to eat with warfarin")
+  and "warfarin-vitamin-k" in _sl_ids("Leafy greens are safe with warfarin")
+  and _sl_ids("Cranberry juice and kale are safe with warfarin")[0] == "warfarin-cranberry"
+  and "warfarin-vitamin-k" in [e_["id"] for e_ in _sl.ENTRIES
+                               if _sl._fires(e_, _sl.normalise("Cranberry juice and kale are safe with warfarin"), {})]
+  and not re.search(_sl.VITAMIN_K, _sl.normalise("Cranberry juice is safe with warfarin"))
+  and not [e_ for e_ in _sl.ENTRIES if e_["id"] == "warfarin-cranberry" and e_.get("over")])
 t("Q20 1F: the pneumococcal and RSV page names are the headings the two NHS pages show, as read on 2026-12-08",
   _c_sl.BY_ID["pneumococcal-vaccine"]["page"] == _e_rows["older-pneumococcal-only-babies"]["page"]
   == "Pneumococcal vaccine" and _c_sl.BY_ID["rsv"]["page"] == _e_rows["older-rsv-only-babies"]["page"]
