@@ -19137,6 +19137,14 @@ t("Q20 1A: \"vitamine A\" gets the vitamin A lines, in pregnancy and for adults,
   and _c_sl.BY_ID["vitamin-a-limit"]["line"] in _c_sl.lines_for("Vitamine A tablets every day"),
   _c_sl.lines_for("Vitamine A supplements are good in pregnancy"))
 # ---- Q20 1A: a supplement an authority says to avoid in pregnancy is never a yes ------
+# Q20 1A, 1E and 1F build the same page twice and compare byte for byte. A check that just ran is
+# stamped with the minute it ran (app._review_instant), so two builds either side of a minute (or of
+# midnight) would differ in review_when and review_line alone. The clock is frozen for these blocks; a
+# saved date (cached_at) is read as before. Restored after the Q20 1F tests.
+import datetime as _q20_dt  # noqa: E402
+_q20_instant_real = appmod._review_instant
+_Q20_AT = _q20_dt.datetime(2026, 12, 7, 12, 0, tzinfo=_q20_dt.timezone.utc)
+appmod._review_instant = lambda cached_at_, _real_=_q20_instant_real: _real_(cached_at_) if cached_at_ else _Q20_AT
 _v_row = _c_sl.BY_ID["pregnancy-vitamin-a"]
 _v_stage = _c_sl.STAGE_AVOID[0]
 _v_tldr = (verdict.GUIDELINE_LEAD + _v_stage["says"] + " " + verdict.PREGNANCY_DOCTOR + " NHS advice: "
@@ -19698,6 +19706,8 @@ t("Q20 1F: the restrict shape is tied to a people slot: the ten restricting clai
   and verdict.restricts_practice("The pneumococcal vaccine is for babies only", "vaccination")
   and not verdict.restricts_practice("The flu vaccine only works in children", "vaccination")
   and not verdict.restricts_practice("Only the flu vaccine is recommended for children", "vaccination"))
+appmod._review_instant = _q20_instant_real
+t("Q20: the frozen clock of the Q20 blocks is put back", appmod._review_instant is _q20_instant_real)
 t("no test opened a network connection or looked a host up", not NET_TRIES, NET_TRIES[:5])
 print(f"\n{sum(results)}/{len(results)} passed")
 sys.exit(0 if all(results) else 1)
