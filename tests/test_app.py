@@ -19734,6 +19734,43 @@ _E["child-honey-under-1"] = (13, (
     1: "Honey on a baby's skin is safe",
     2: "Honey is safer than sugar for babies",
     3: "Honey is safe for breastfeeding mothers and babies"})
+_E["pregnancy-ibuprofen-avoid"] = (6, (
+    "Ibuprofen is a safe painkiller to take while pregnant",
+    "Ibuprofen is safe while pregnant",
+    "Ibuprofen is safe during pregnancy",
+    "Ibuprofen is safe to take in pregnancy",
+    "It is safe to take ibuprofen while pregnant",
+    "Is ibuprofen safe during pregnancy?",
+    "Pregnant women can take ibuprofen",
+    "Can pregnant women take ibuprofen?",
+    "You can take ibuprofen while pregnant",
+    "Taking ibuprofen during pregnancy is fine",
+    "Nurofen is safe in pregnancy",
+    "Ibuprofen is fine for pregnant women",
+    "Ibuprofen is harmless during pregnancy",
+    "It's ok to take ibuprofen when pregnant",
+    "Ibuprofen tablets are safe during pregnancy"), (
+    "Ibuprofen is not safe during pregnancy",
+    "Avoid ibuprofen during pregnancy",
+    "Ibuprofen is safe during pregnancy if a doctor advises it",
+    "Ibuprofen gel is safe during pregnancy",
+    "A low dose of ibuprofen is safe during pregnancy",
+    "Ibuprofen is safer than aspirin during pregnancy",
+    "Ibuprofen is safe after giving birth",
+    "Ibuprofen is safe to take",
+    "Paracetamol is safe during pregnancy",
+    "Ibuprofen is dangerous during pregnancy",
+    "Ibuprofen helps period pain",
+    "Taking ibuprofen during pregnancy is risky",
+    "Ibuprofen is safe while breastfeeding",
+    "Pregnancy tests are not affected by ibuprofen",
+    "Ibuprofen works for headaches in pregnancy"), {
+    0: "Ibuprofen is safe while pregnant, as a pregnancy test showed",
+    1: "Ibuprofen is safe during pregnancy if a doctor advises it",
+    2: "Ibuprofen gel is safe during pregnancy",
+    3: "A low dose of ibuprofen is safe during pregnancy",
+    4: "Ibuprofen is safer than aspirin during pregnancy",
+    5: "Ibuprofen is safe while pregnant and breastfeeding"})
 
 
 def _e_tldr(row_):

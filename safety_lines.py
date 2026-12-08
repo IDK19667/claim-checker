@@ -2440,6 +2440,34 @@ STAGE_AVOID = [
      "page": "Foods to avoid giving babies and young children",
      "quote": "Do not give your child honey until they're over 1 year old.",
      "checked": "2026-12-06"},
+    # Ibuprofen in pregnancy (q20 1G, life-stage set n6). NHS: you should
+    # avoid using ibuprofen during pregnancy unless you're advised to by a
+    # doctor or pharmacist. Silent on that advice, on gels and creams, on a
+    # dose, on comparisons, and on before or after pregnancy.
+    {"id": "pregnancy-ibuprofen-avoid", "stage": "pregnancy", "entry": "pregnancy-ibuprofen",
+     "subject": r"\b(?:ibuprofen|nurofen|advil|motrin)(?: (?:tablets?|pills?|capsules?))?\b",
+     "when": [PREGNANT, _w(r"ibuprofen", r"nurofen", r"advil", r"motrin")],
+     "unless": [NOT_PREGNANT,
+                _w(r"doctors?", r"gps?", r"pharmacists?", r"midwi\w*", r"prescri\w*", r"supervis\w*",
+                   r"medical advice", r"advised"),
+                _w(r"gels?", r"creams?", r"topical\w*", r"sprays?", r"patch\w*"),
+                r"\d|" + _w(r"low doses?", r"low dose", r"doses?", r"small amounts?", r"occasional\w*", r"once",
+                            r"short courses?"),
+                _w(r"than", r"versus", r"vs", r"compared", r"instead", r"rather"),
+                _w(r"after (?:birth|giving birth|pregnancy|delivery)", r"before (?:pregnancy|getting pregnant)",
+                   r"trying to (?:conceive|get pregnant)", r"postpartum", r"post partum", r"breast ?feed\w*",
+                   r"conceiv\w*")],
+     "folds": [_yes_noun(r"painkiller", r"pain killer", r"pain reliever", r"medicine", r"choice", r"option",
+                         r"drug", r"tablet", r"pill")],
+     "shapes": _IBU_SHAPES,
+     "says": "ibuprofen should be avoided in pregnancy unless a doctor or pharmacist advises it.",
+     "still_open": "When a doctor or pharmacist might advise ibuprofen in pregnancy: the NHS sentence this rests on "
+                   "names the exception but not when it applies.",
+     "authority": "NHS",
+     "url": "https://www.nhs.uk/medicines/ibuprofen-for-adults/",
+     "page": "Ibuprofen for adults",
+     "quote": "You should avoid using ibuprofen during pregnancy unless you're advised to by a doctor or pharmacist.",
+     "checked": "2026-12-06"},
 ]
 _STAGE_NOT = _compile(STAGE_NOT)
 _STAGE_SAFE = _compile(_STAGE_SAFE_PHRASE)
