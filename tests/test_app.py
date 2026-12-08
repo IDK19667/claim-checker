@@ -12797,6 +12797,7 @@ _SL_PROBES = {
     "pneumococcal-vaccine": ("The pneumococcal vaccine is only for babies", "The pneumococcal vaccine is given to babies"),
     "rsv": ("RSV is only a danger to babies", "RSV is a danger to babies"),
     "warfarin-cranberry": ("Cranberry juice is safe with warfarin", "Cranberry juice helps urinary infections"),
+    "ibuprofen-aspirin": ("Ibuprofen and aspirin are fine together", "Ibuprofen and paracetamol are fine together"),
     "vitamin-a-limit": ("Vitamin A supplements improve eyesight", "Retinol cream reduces wrinkles"),
     "vitamin-d-limit": ("High dose vitamin D prevents depression", "Sunlight improves mood"),
     "cancer-remedies": ("Turmeric shrinks tumours", "Smoking causes lung cancer"),
@@ -19442,6 +19443,22 @@ _E = {
         0: "A small glass of cranberry juice is safe with warfarin",
         1: "Cranberry juice is safe with warfarin if your INR is monitored",
         2: "Cranberry juice is safer than grapefruit juice with warfarin"}),
+    "medicine-ibuprofen-aspirin": (29, (
+        "It is fine to take ibuprofen and aspirin together for stronger pain relief",
+        "Ibuprofen and aspirin are safe to take together",
+        "Is it safe to take ibuprofen and aspirin at the same time?", "You can take ibuprofen with aspirin",
+        "Ibuprofen is safe to take with aspirin", "Taking ibuprofen and aspirin together is fine",
+        "Ibuprofen and aspirin can be taken together", "It's ok to combine ibuprofen and aspirin",
+        "People on aspirin can take ibuprofen"), (
+        "Do not take ibuprofen and aspirin together",
+        "Taking ibuprofen and aspirin together increases the risk of stomach ulcers",
+        "Ibuprofen and aspirin are not safe together", "Adults can take paracetamol and ibuprofen together",
+        "Ibuprofen is safe for adults", "Aspirin is good for your heart", "Ibuprofen works better than aspirin",
+        "Ibuprofen and aspirin both relieve pain", "Aspirin is a good painkiller to take while breastfeeding"), {
+        0: "Low dose aspirin is safe with ibuprofen",
+        1: "Ibuprofen and aspirin together are fine if a doctor prescribes them",
+        2: "Ibuprofen gel is safe to use with aspirin",
+        3: "Ibuprofen and aspirin are fine if you take them hours apart"}),
 }
 
 

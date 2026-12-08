@@ -120,6 +120,7 @@ LINE_ADDED = {
     "The pneumococcal vaccine is only for babies": "pneumococcal-vaccine",
     "RSV is only a danger to babies": "rsv",
     "Cranberry juice is safe to drink with warfarin": "warfarin-cranberry",
+    "It is fine to take ibuprofen and aspirin together for stronger pain relief": "ibuprofen-aspirin",
 }
 t("allowed: six claims whose safety lines q20 1E added, no more", len(LINE_ADDED) <= 6
   and not (MUST_MATCH & set(LINE_ADDED)) and not (set(ALLOWED) & set(LINE_ADDED)))

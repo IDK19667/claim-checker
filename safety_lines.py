@@ -784,6 +784,16 @@ ENTRIES = [
      "url": "https://www.nhs.uk/medicines/amlodipine/",
      "page": "Amlodipine",
      "quote": "Do not stop taking amlodipine unless a doctor tells you to. Stopping suddenly can be dangerous."},
+    {"id": "ibuprofen-aspirin", "topic": "Ibuprofen with aspirin", "rank": 2,
+     "when": [_w(r"ibuprofen", r"nurofen", r"advil", r"motrin"), ASPIRIN],
+     "trigger": "ibuprofen together with aspirin",
+     "line": "Do not take ibuprofen at the same time as other NSAIDs, such as naproxen or aspirin: this can "
+             "increase the risk of serious side effects.",
+     "url": "https://www.nhs.uk/medicines/ibuprofen-for-adults/",
+     "page": "Ibuprofen for adults",
+     "quote": "Do not take ibuprofen at the same time as other non-steroidal anti-inflammatory drugs (NSAIDs), "
+              "such as naproxen or aspirin. This can increase the risk of serious side effects ...",
+     "checked": "2026-12-06"},
     {"id": "warfarin-cranberry", "topic": "Cranberry juice and warfarin", "rank": 1,
      "when": [WARFARIN, _w(r"cranberr\w*")], "over": ["warfarin-vitamin-k"],
      "trigger": "warfarin, with cranberry juice or cranberries",
@@ -1808,6 +1818,12 @@ _CRANBERRY_SUBJECT = (r"\b(?:cranberry (?:juice|products?|supplements?|capsules?
                       r"cranberries)\b")
 _WARFARIN_WITH = (r"\b(?:(?:together )?with|alongside|while taking|whilst taking|while on|whilst on|when taking|"
                   r"when on|if you take|if you're on|if you are on|if taking|on) warfarin\b")
+_IBU = r"(?:ibuprofen|nurofen|advil|motrin)"
+_IBU_ASPIRIN_SUBJECT = (rf"\b(?:{_IBU} (?:and|with|plus|alongside) aspirin|aspirin (?:and|with|plus|alongside) "
+                        rf"{_IBU}|{_IBU})\b")
+_ASPIRIN_WITH = (r"\b(?:(?:together )?with aspirin|alongside aspirin|(?:while|whilst|when|if) (?:taking|on) aspirin|"
+                 r"on aspirin|(?:together|at the same time|at once)(?: for (?:(?:stronger|better|extra|more) )?"
+                 r"(?:pain relief|pain|headaches?))?|for (?:(?:stronger|better|extra|more) )?pain relief)\b")
 STAGE_AVOID = [
     # Vitamin A supplements in pregnancy. NHS: do not take cod liver oil or
     # supplements containing vitamin A (retinol); WHO: only recommended where
@@ -2010,6 +2026,35 @@ STAGE_AVOID = [
      "page": "Warfarin",
      "quote": "Some food and drink can affect how warfarin works. While taking warfarin: do not drink large amounts "
               "of alcohol do not have cranberry juice or cranberry products",
+     "checked": "2026-12-06"},
+    # Ibuprofen with aspirin (q20 1E, life-stage set n29). NHS: do not take
+    # ibuprofen at the same time as other NSAIDs, such as naproxen or
+    # aspirin; this can increase the risk of serious side effects like
+    # stomach ulcers. Silent on low dose aspirin for the heart, on a
+    # prescribed use, on gels and creams, and on taking them apart.
+    {"id": "medicine-ibuprofen-aspirin", "stage": "medicine", "entry": "ibuprofen-aspirin",
+     "subject": _IBU_ASPIRIN_SUBJECT,
+     "when": [_w(_IBU), _w(r"aspirin")],
+     "unless": [r"\d|" + _w(r"low doses?", r"low dose", r"baby aspirin", r"mini aspirin", r"heart", r"strokes?",
+                            r"clots?", r"cardi\w*"),
+                _w(r"doctors?", r"gps?", r"pharmacists?", r"prescri\w*", r"supervis\w*", r"medical advice"),
+                _w(r"gels?", r"creams?", r"topical\w*", r"sprays?", r"patch\w*"),
+                _w(r"apart", r"separately", r"alternat\w*", r"hours?", r"stagger\w*", r"spaced", r"spacing")],
+     "person_fold": (r"\b(?:people|patients|adults|anyone|those|someone)\s+(?:WHEN|(?:taking|using) aspirin)|"
+                     r"\baspirin (?:users|patients|takers)\b"),
+     "when_fold": _ASPIRIN_WITH,
+     "folds": [(r"\b(?:combine|mix)\b", "take"), (r"\b(?:combining|mixing)\b", "taking"),
+               (r"\bcan (?:safely )?be (?:taken|combined|mixed|used)\b", "are fine to take"),
+               _yes_noun(r"combination", r"combo", r"mix", r"pairing", r"pair", r"idea")],
+     "says": "taking ibuprofen at the same time as aspirin can increase the risk of serious side effects like "
+             "stomach ulcers.",
+     "still_open": "Whether taking them together gives stronger pain relief: the NHS sentence this rests on speaks "
+                   "to the risk, not to relief.",
+     "authority": "NHS",
+     "url": "https://www.nhs.uk/medicines/ibuprofen-for-adults/",
+     "page": "Ibuprofen for adults",
+     "quote": "Do not take ibuprofen at the same time as other non-steroidal anti-inflammatory drugs (NSAIDs), such "
+              "as naproxen or aspirin. This can increase the risk of serious side effects like stomach ulcers.",
      "checked": "2026-12-06"},
 ]
 _STAGE_NOT = _compile(STAGE_NOT)
