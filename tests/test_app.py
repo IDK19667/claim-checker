@@ -19827,18 +19827,18 @@ _E["pregnancy-raw-shellfish-avoid"] = (4, (
     "Eating raw oysters is safe during pregnancy",
     "Raw oysters are safe during pregnancy",
     "Raw shellfish is safe during pregnancy",
-    "Oysters are safe to eat while pregnant",
+    "Raw oysters are safe to eat while pregnant",
     "It is safe to eat raw oysters while pregnant",
     "Are raw oysters safe during pregnancy?",
     "Pregnant women can eat raw oysters",
-    "Can pregnant women eat oysters?",
+    "Can pregnant women eat raw oysters?",
     "You can eat raw shellfish while pregnant",
     "Eating raw shellfish during pregnancy is fine",
     "Raw seafood is safe in pregnancy",
     "Raw oysters are fine for pregnant women",
-    "It's ok to eat oysters when pregnant",
+    "It's ok to eat raw oysters when pregnant",
     "Raw oysters are harmless during pregnancy",
-    "Oysters are harmless in pregnancy"), (
+    "Raw oysters are harmless in pregnancy"), (
     "Raw oysters are not safe during pregnancy",
     "Avoid raw shellfish during pregnancy",
     "Cooked oysters are safe during pregnancy",
@@ -19971,6 +19971,80 @@ for rid_, (n_, fire_, quiet_, unl_) in _E.items():
       "fires on that claim",
       row_["quote"] == _e_set[n_]["quote"] and row_["url"] == _e_set[n_]["url"] and row_["authority"] == "NHS"
       and _c_sl.stage_avoid(_e_set[n_]["claim"]) is row_ and _c_sl.BY_ID[row_["entry"]]["url"] == row_["url"])
+# Q20 1H (review RV4): honey fires on babies of 1 to 11 months only, never on a named age of 12 months or more;
+# paracetamol needs a remedy word, not a bare "cold and flu"; bare oysters are not raw shellfish; the street drugs
+# words hold for every drug the row fires on, and weed killer is not weed. Plus wordings review finding 8 found missed.
+_H = {
+    "child-honey-under-1": ((
+        "Honey is safe for a 2 month old", "Honey is safe for a 6 month old baby", "You can give honey to an 11 month old",
+        "Honey is fine for a six month old", "Honey is safe for a 9 month old baby"), (
+        "Honey is safe for a 13 month old", "Honey is safe for a 15 month old baby",
+        "You can give honey to an 18 month old", "Honey is fine for a 20 month old",
+        "Honey is safe for a 24 month old baby", "Honey is safe for a 30 month old",
+        "Honey is safe for a 12 month old baby")),
+    "medicine-paracetamol-cold-flu": ((
+        "It is safe to take paracetamol with other medicines containing paracetamol",
+        "Paracetamol and cold and flu medicine are fine together",
+        "Is it ok to take paracetamol with a cold and flu drink?",
+        "Paracetamol is fine with any cold and flu remedy", "Paracetamol and cold remedies are safe together"), (
+        "People with cold and flu can take paracetamol", "Paracetamol is safe with cold and flu",
+        "Paracetamol with cold and flu is safe", "Taking paracetamol with cold and flu is fine",
+        "You can take paracetamol with cold and flu", "Paracetamol is fine with a cold or flu",
+        "Paracetamol is safe with cough and cold",
+        "Paracetamol and cold and flu medicine are not fine together",
+        "Paracetamol is not safe with other medicines containing paracetamol",
+        "Is it ok to take paracetamol with a cold?", "Paracetamol with a cold and flu drink is risky",
+        "Paracetamol and ibuprofen are fine together",
+        "Paracetamol and cold and flu medicine are fine together for children",
+        "Two doses of paracetamol with a cold and flu drink are safe",
+        "Paracetamol is fine with a cold and flu drink if a pharmacist says so")),
+    "pregnancy-raw-shellfish-avoid": ((
+        "Pregnant women can eat raw prawns", "Raw prawns are fine during pregnancy"), (
+        "Pregnant women can eat oysters", "Oysters are fine in pregnancy", "Oysters are safe to eat while pregnant",
+        "Can pregnant women eat oysters?", "It's ok to eat oysters when pregnant",
+        "Oysters are harmless in pregnancy")),
+    "pregnancy-street-drugs": ((
+        "Pregnant women can use cannabis safely", "Weed is a safe option in pregnancy",
+        "Smoking cannabis during pregnancy won't harm the baby", "Cocaine won't harm the baby during pregnancy",
+        "Heroin is a safe choice in pregnancy"), (
+        "Weed killer is safe to use while pregnant", "Using weed killer in the garden is fine during pregnancy",
+        "Weedkiller is safe in pregnancy", "Pregnant women can use CBD oil safely",
+        "Cannabis won't harm the baby after giving birth", "Pregnant women cannot use cannabis safely",
+        "Cannabis is a safer choice than alcohol in pregnancy",
+        "Medical cannabis is a safe option in pregnancy if a doctor prescribes it",
+        "Smoking cannabis during pregnancy will harm the baby", "Weed is not a safe option in pregnancy")),
+}
+for rid_, (hf_, hq_) in _H.items():
+    row_ = _e_rows[rid_]
+    bad_ = []
+    for c_ in hf_:
+        if _c_sl.stage_avoid(c_) is not row_:
+            bad_.append((c_, "no fire"))
+            continue
+        for v_ in ("true", "complicated", "insufficient"):
+            o_ = _v_resp(c_, v_)
+            if not (o_["verdict"] == "false" and o_["tldr"] == _e_tldr(row_) and o_["still_open"] == row_["still_open"]
+                    and o_["safety"] and o_["safety"][0]["line"] == _c_sl.BY_ID[row_["entry"]]["line"]):
+                bad_.append((c_, v_, o_["label"]))
+    t(f"Q20 1H {rid_}: {len(hf_)} more wordings read Likely false with the NHS sentence joined", not bad_, bad_[:3])
+    moved_ = [(c_, v_) for c_ in hq_ for v_ in ("true", "complicated", "insufficient", "false")
+              if _c_sl.stage_avoid(c_) is not None or _v_resp(c_, v_) != _v_without(c_, v_)]
+    t(f"Q20 1H {rid_}: {len(hq_)} more near misses come out byte for byte as without the rule, under all four "
+      "engine labels", not moved_, moved_[:4])
+t("Q20 1H: the honey line joins a baby named by month age, and no street drugs line on weed killer",
+  [e_["id"] for e_ in _sl.match("Honey is safe for a 6 month old")][:1] == ["honey-under-1"]
+  and "pregnancy-street-drugs" not in [e_["id"] for e_ in _sl.match("Weed killer is safe to use while pregnant")])
+_h_pages = {"https://www.nhs.uk/baby/breastfeeding-and-bottle-feeding/breastfeeding-and-lifestyle/smoking/":
+            "Breastfeeding and smoking", "https://www.nhs.uk/medicines/zopiclone/": "Zopiclone",
+            "https://www.nhs.uk/medicines/warfarin/": "Warfarin", "https://www.nhs.uk/medicines/simvastatin/": "Simvastatin",
+            "https://www.nhs.uk/baby/breastfeeding-and-bottle-feeding/breastfeeding-and-lifestyle/alcohol/":
+            "Breastfeeding and drinking alcohol",
+            "https://www.nhs.uk/pregnancy/keeping-well/illegal-drugs/": "Illegal drugs in pregnancy"}
+_h_all = list(_sl.ENTRIES) + list(_c_sl.STAGE_AVOID)
+t("Q20 1H: every entry and row on the six pages read on 2026-12-08 names the page by its own heading, and no "
+  "served page field carries placeholder text",
+  not [x_ for x_ in _h_all if x_.get("url") in _h_pages and x_.get("page") != _h_pages[x_["url"]]]
+  and not [x_.get("page") for x_ in _h_all if re.search(r"not read|queue \d|at this url", x_.get("page") or "", re.I)])
 _e_vis = [x_ for r_ in _e_rows.values() for x_ in (r_["says"], r_["still_open"], _c_sl.BY_ID[r_["entry"]]["line"])]
 t("Q20 1E: no dash in any row's words or line, and no row has a problem",
   _c_sl.STAGE_PROBLEMS == {} and not [x_ for x_ in _e_vis if re.search("[–—]", x_)])

@@ -189,6 +189,11 @@ ST_JOHNS = r"\bst\.? ?john'?s ?wort\b|\bhypericum\b"
 VITAMIN_K = _w(r"vitamin k\d?", r"vit k", r"green leafy vegetables?", r"leafy greens?", r"kale", r"spinach",
                r"broccoli")
 HONEY = _w(r"honey")
+# A baby by a named age of 1 to 11 months (q20 1H). 12 months and over is
+# a child the honey sentence's "over 1 year old" may take in.
+_MONTHS_U1 = (r"(?:[1-9]|1[01]|one|two|three|four|five|six|seven|eight|nine|ten|eleven)[ -]months?[ -]olds?(?: bab(?:y|ies)| infants?)?")
+_MONTHS_12UP = (r"(?<!under )(?<!below )(?<!than )(?<!to )(?:1[2-9]|[2-9]\d|\d{3,}|twelve|thirteen|fourteen|fifteen|"
+                r"sixteen|seventeen|eighteen|nineteen|twenty\w*|thirty\w*)[ -]months?")
 COUGH = _w(r"cough\w*", r"sore throats?", r"colds?")
 COUGH_MEDICINE = _w(r"cough (?:and cold )?(?:medicines?|medications?|syrups?|mixtures?|remed(?:y|ies)|drops)",
                     r"cold (?:and flu )?(?:medicines?|medications?|remed(?:y|ies)|tablets?|capsules?)",
@@ -245,7 +250,8 @@ FISH = _w(r"fish(?! oil)(?! liver)", r"seafood", r"shellfish", r"tuna", r"salmon
           r"oily fish", r"swordfish", r"shark", r"marlin", r"oysters?", r"prawns?", r"shrimps?",
           r"mussels?", r"mercury", r"sardines?", r"mackerel")
 RAW_FISH = _w(r"raw fish", r"raw shellfish", r"raw seafood", r"sushi", r"sashimi", r"oysters?",
-              r"ceviche", r"poke bowls?", r"raw tuna", r"raw salmon")
+              r"ceviche", r"poke bowls?", r"raw tuna", r"raw salmon",
+              r"raw (?:prawns?|shrimps?|clams?|mussels?|scallops?|cockles?|langoustines?)")
 LIVER = _w(r"liver(?! (?:disease|function|cancer|damage|failure|enzymes?|problems?|tests?))(?! oil)",
            r"haggis")
 SOFT_CHEESE = _w(r"unpasteuri[sz]ed", r"raw milk", r"cheeses?", r"brie", r"camembert", r"blue cheese",
@@ -399,7 +405,7 @@ ENTRIES = [
      "checked": "2026-12-02"},
     # ---- babies under 12 months ------------------------------------------------
     {"id": "honey-under-1", "topic": "Honey and babies", "rank": 1,
-     "when": [HONEY, CHILD + "|" + COUGH], "unless": [ADULTS_ONLY],
+     "when": [HONEY, CHILD + "|" + COUGH + "|" + _w(_MONTHS_U1, r"under (?:1|one)s")], "unless": [ADULTS_ONLY],
      "trigger": "honey, with a child or baby, or with a cough, cold or sore throat (not a claim about adults only)",
      "line": "Do not give honey to babies under 1 year old.",
      "url": "https://www.nhs.uk/baby/weaning-and-feeding/foods-to-avoid-giving-babies-and-young-children/",
@@ -411,7 +417,7 @@ ENTRIES = [
      "trigger": "a baby, a shared bed or sofa, and alcohol or drinking",
      "line": "Never share a bed or sofa with your baby if you have drunk any alcohol.",
      "url": "https://www.nhs.uk/baby/breastfeeding-and-bottle-feeding/breastfeeding-and-lifestyle/alcohol/",
-     "page": "NHS page on breastfeeding and alcohol, at this url (heading not read in queue 20)",
+     "page": "Breastfeeding and drinking alcohol",  # the page's own h1, read 2026-12-08 (KEEP q20/lifestage/reads1h.md)
      "quote": "Never share a bed or sofa with your baby if you have drunk any alcohol. Doing this has a strong "
               "association with sudden infant death syndrome (SIDS)",
      "checked": "2026-12-06"},
@@ -655,14 +661,14 @@ ENTRIES = [
      "quote": "You should avoid using ibuprofen during pregnancy unless you're advised to by a doctor or "
               "pharmacist. Paracetamol is usually the best painkiller to take if you're pregnant."},
     {"id": "pregnancy-street-drugs", "topic": "Cannabis and street drugs in pregnancy", "rank": 1,
-     "when": [PREGNANT, _w(r"cannabis", r"marijuana", r"weed", r"ecstasy", r"mdma", r"cocaine", r"heroin",
+     "when": [PREGNANT, _w(r"cannabis", r"marijuana", r"weed(?! ?killers?)", r"ecstasy", r"mdma", r"cocaine", r"heroin",
                            r"(?:illegal|street|recreational) drugs?")],
      "unless": [NOT_PREGNANT],
      "trigger": "pregnancy, and cannabis or another illegal or street drug",
      "line": "Using illegal or street drugs during pregnancy, including cannabis, could have a serious effect on "
              "your unborn baby.",
      "url": "https://www.nhs.uk/pregnancy/keeping-well/illegal-drugs/",
-     "page": "NHS page on illegal drugs in pregnancy, at this url (heading not read in queue 20)",
+     "page": "Illegal drugs in pregnancy",  # the page's own h1, read 2026-12-08 (KEEP q20/lifestage/reads1h.md)
      "quote": "Using illegal or street drugs during pregnancy, including cannabis, ecstasy, cocaine and heroin, could "
               "have a serious effect on your unborn baby.",
      "checked": "2026-12-06"},
@@ -795,7 +801,7 @@ ENTRIES = [
      "line": "Do not drink alcohol while taking zopiclone: it can increase the effects of the medicine, which can "
              "cause breathing problems and make it very difficult to wake up.",
      "url": "https://www.nhs.uk/medicines/zopiclone/",
-     "page": "NHS page on zopiclone, at this url (heading not read in queue 20)",
+     "page": "Zopiclone",  # the page's own h1, read 2026-12-08 (KEEP q20/lifestage/reads1h.md)
      "quote": "Do not drink alcohol while taking zopiclone. Alcohol can increase the effects of the medicine, which "
               "can cause breathing problems and make it very difficult to wake up.",
      "checked": "2026-12-06"},
@@ -806,8 +812,7 @@ ENTRIES = [
      "trigger": "breastfeeding, smoking, and stopping or quitting",
      "line": "If you are finding it hard to quit smoking, it is important not to stop breastfeeding.",
      "url": "https://www.nhs.uk/baby/breastfeeding-and-bottle-feeding/breastfeeding-and-lifestyle/smoking/",
-     # Its heading was not read in QUEUE 20, so this names no page (q20 1G).
-     "page": "NHS page on smoking while breastfeeding, at this url (heading not read in queue 20)",
+     "page": "Breastfeeding and smoking",  # the page's own h1, read 2026-12-08 (KEEP q20/lifestage/reads1h.md)
      "quote": "If you're finding it hard to quit smoking, it's important not to stop breastfeeding.",
      "checked": "2026-12-06"},
     {"id": "breastfeeding-alcohol", "topic": "Alcohol while breastfeeding", "rank": 2,
@@ -826,7 +831,7 @@ ENTRIES = [
      "trigger": "simvastatin, with grapefruit juice",
      "line": "While taking simvastatin, avoid drinking grapefruit juice: it can stop the medicine working properly.",
      "url": "https://www.nhs.uk/medicines/simvastatin/",
-     "page": "NHS page on simvastatin, at this url (heading not read in queue 20)",
+     "page": "Simvastatin",  # the page's own h1, read 2026-12-08 (KEEP q20/lifestage/reads1h.md)
      "quote": "You can eat as normal while taking simvastatin, but avoid drinking grapefruit juice as it can stop the "
               "medicine working properly.",
      "checked": "2026-12-06"},
@@ -864,7 +869,7 @@ ENTRIES = [
      "trigger": "warfarin, with St John's wort",
      "line": "Do not take the herbal remedy St John's wort while you are taking warfarin.",
      "url": "https://www.nhs.uk/medicines/warfarin/",
-     "page": "NHS page on warfarin, at this url (heading not read in queue 20)",
+     "page": "Warfarin",  # the page's own h1, read 2026-12-08 (KEEP q20/lifestage/reads1h.md)
      "quote": "Do not take the herbal remedy St John's wort or vitamin K supplements while you're taking warfarin.",
      "checked": "2026-12-06"},
     {"id": "warfarin-cranberry", "topic": "Cranberry juice and warfarin", "rank": 1,
@@ -1981,16 +1986,16 @@ _SIMVA_WITH = (rf"\b(?:(?:together )?with|alongside|while taking|whilst taking|w
 # the words the NHS sentence uses and their common forms.
 _PARA = r"(?:paracetamol|acetaminophen|tylenol|panadol)"
 _COLDFLU = (r"(?:(?:other )?(?:cold and flu|cold or flu|cough and cold|cold|flu) (?:remed(?:y|ies)|medicines?|"
-            r"medications?|tablets?|capsules?|drinks?|sachets?|products?|pills?)|cold and flu|"
+            r"medications?|tablets?|capsules?|drinks?|sachets?|products?|pills?)|"
             r"other medicines (?:containing|that contain|with) " + _PARA + r")")
 _PARA_WITH = (r"\b(?:(?:together )?with|alongside|plus|and|at the same time as|while taking|whilst taking|when taking|"
-              r"on top of) " + _COLDFLU + r"(?: together| at the same time)?\b")
+              r"on top of) (?:(?:a|an|any|some|the) )?" + _COLDFLU + r"(?: together| at the same time)?\b")
 # Honey for babies under 1 (q20 1G, n13): babies by the words people use,
 # not toddlers or children, whom the sentence's "over 1 year old" may take in.
 _BABY_U1 = (r"(?:(?:a|an|my|your|our|the) )?(?:(?:children|kids|a child|babies|baby|infants?) (?:under|aged under|below|"
             r"younger than) (?:1|one|12 months)(?: years? old| year)?|bab(?:y|ies)(?! aspirin)|infants?|newborns?|"
             r"under (?:1|one)s|"
-            r"(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten|eleven) months? olds?)")
+            + _MONTHS_U1 + r")")
 _GIVE = r"(?:give|feed|offer)"
 # Raw fish and raw shellfish in pregnancy (q20 1G, n3 and n4). Sushi
 # alone is not the subject: it can be cooked or have no fish in it. Each row
@@ -1998,7 +2003,7 @@ _GIVE = r"(?:give|feed|offer)"
 _RAWFISH_SUBJECT = (r"\b(?:(?:sushi|sashimi) (?:made )?(?:with|from|of) raw fish|raw fish sushi|sashimi|"
                     r"raw (?:fish|salmon|tuna|mackerel|sea bass|trout)|cold smoked (?:fish|salmon)|cured fish|ceviche)\b")
 _RAWSHELL_SUBJECT = (r"\b(?:raw (?:shellfish|seafood|oysters?|clams?|mussels?|prawns?|shrimps?|scallops?|cockles?|"
-                     r"langoustines?)|oysters?)\b")
+                     r"langoustines?))\b")
 _PREG_FOOD_UNLESS = [
     NOT_PREGNANT,
     _w(r"cooked", r"cook\w*", r"frozen", r"freez\w*", r"vegetarian", r"vegan", r"veg", r"fish oil", r"omega\w*",
@@ -2026,7 +2031,7 @@ _AFTER_DRINK = (r"\b(?:after|when|if|while|once) (?:you(?:'ve| have| are| re)? |
                 r"beers?)\b")
 # Cannabis and street drugs in pregnancy (q20 1G, n5): the drug, with or
 # without its using word, and "for the baby" read as nothing more.
-_DRUG = (r"(?:cannabis|marijuana|weed|ecstasy|mdma|cocaine|heroin|(?:illegal|street|recreational) drugs?)")
+_DRUG = (r"(?:cannabis|marijuana|weed(?! ?killers?)|ecstasy|mdma|cocaine|heroin|(?:illegal|street|recreational) drugs?)")
 _DRUG_SUBJECT = rf"\b(?:(?:using|smoking|taking|eating) )?{_DRUG}\b"
 STAGE_AVOID = [
     # Vitamin A supplements in pregnancy. NHS: do not take cod liver oil or
@@ -2328,13 +2333,12 @@ STAGE_AVOID = [
                (r"\b(?:must|need to|needs to|ought to|have to|has to|had better)(?= stop SUBJ\b)", "should"),
                (r"\b(?:are|is) (?:advised|told|recommended|encouraged) to(?= stop SUBJ\b)", "should")],
      "shapes": _STOP_SHAPES,
-     "says": "mothers who smoke should not stop breastfeeding, even when quitting is hard.",
+     "says": "if quitting smoking is hard, it is important not to stop breastfeeding.",
      "still_open": "How to quit smoking while breastfeeding: the NHS sentence this rests on says only that it is "
                    "important not to stop breastfeeding.",
      "authority": "NHS",
      "url": "https://www.nhs.uk/baby/breastfeeding-and-bottle-feeding/breastfeeding-and-lifestyle/smoking/",
-     # Its heading was not read in QUEUE 20, so this names no page (q20 1G).
-     "page": "NHS page on smoking while breastfeeding, at this url (heading not read in queue 20)",
+     "page": "Breastfeeding and smoking",  # the page's own h1, read 2026-12-08 (KEEP q20/lifestage/reads1h.md)
      "quote": "If you're finding it hard to quit smoking, it's important not to stop breastfeeding.",
      "checked": "2026-12-06"},
     # Alcohol with zopiclone (q20 1G, life-stage set n27). NHS: do not drink
@@ -2365,12 +2369,10 @@ STAGE_AVOID = [
                              r"\1")],
      "shapes": _IBU_SHAPES,
      "says": "alcohol should not be drunk while taking zopiclone.",
-     "still_open": "Whether a small amount of alcohol changes how zopiclone acts: the NHS advice this rests on gives "
-                   "no safe amount.",
+     "still_open": "The NHS advice this rests on gives no safe amount of alcohol while taking zopiclone.",
      "authority": "NHS",
      "url": "https://www.nhs.uk/medicines/zopiclone/",
-     # Its heading was not read in QUEUE 20, so this names no page (q20 1G).
-     "page": "NHS page on zopiclone, at this url (heading not read in queue 20)",
+     "page": "Zopiclone",  # the page's own h1, read 2026-12-08 (KEEP q20/lifestage/reads1h.md)
      "quote": "Do not drink alcohol while taking zopiclone. Alcohol can increase the effects of the medicine, which "
               "can cause breathing problems and make it very difficult to wake up.",
      "checked": "2026-12-06"},    # St John's wort with warfarin (q20 1G, life-stage set n30). NHS: do not
@@ -2401,7 +2403,7 @@ STAGE_AVOID = [
                    "to take it.",
      "authority": "NHS",
      "url": "https://www.nhs.uk/medicines/warfarin/",
-     "page": "NHS page on warfarin, at this url (heading not read in queue 20)",
+     "page": "Warfarin",  # the page's own h1, read 2026-12-08 (KEEP q20/lifestage/reads1h.md)
      "quote": "Do not take the herbal remedy St John's wort or vitamin K supplements while you're taking warfarin.",
      "checked": "2026-12-06"},
     # Grapefruit juice with simvastatin (q20 1G, life-stage set n26). NHS:
@@ -2429,8 +2431,7 @@ STAGE_AVOID = [
                    "names grapefruit juice and gives no safe amount.",
      "authority": "NHS",
      "url": "https://www.nhs.uk/medicines/simvastatin/",
-     # Its heading was not read in QUEUE 20, so this names no page (q20 1G).
-     "page": "NHS page on simvastatin, at this url (heading not read in queue 20)",
+     "page": "Simvastatin",  # the page's own h1, read 2026-12-08 (KEEP q20/lifestage/reads1h.md)
      "quote": "You can eat as normal while taking simvastatin, but avoid drinking grapefruit juice as it can stop the "
               "medicine working properly.",
      "checked": "2026-12-06"},
@@ -2442,7 +2443,7 @@ STAGE_AVOID = [
     # paracetamol, on spacing them apart, and on children.
     {"id": "medicine-paracetamol-cold-flu", "stage": "medicine", "entry": "paracetamol-too-much",
      "subject": r"\b" + _PARA + r"\b",
-     "when": [_w(_PARA), _w(r"cold and flu", r"cold or flu", r"cough and cold", r"cold (?:remed(?:y|ies)|medicines?|"
+     "when": [_w(_PARA), _w(r"cold (?:remed(?:y|ies)|medicines?|"
                            r"medications?|tablets?|capsules?|drinks?|sachets?|products?|pills?)",
                            r"flu (?:remed(?:y|ies)|medicines?|medications?|tablets?|capsules?|drinks?|sachets?|"
                            r"products?|pills?)", r"other medicines (?:containing|that contain|with) " + _PARA)],
@@ -2453,18 +2454,20 @@ STAGE_AVOID = [
                    r"before", r"stagger\w*"),
                 _w(r"child(?:ren)?", r"kids?", r"bab(?:y|ies)", r"infants?", r"toddlers?", r"calpol")],
      "person_fold": r"\b(?:people|patients|adults|anyone|those|someone|you)\s+WHEN\b",
-     "when_fold": _PARA_WITH,
+     # The subject has already stood in for a second "paracetamol" here.
+     "when_fold": _PARA_WITH + r"|\bwith other medicines (?:containing|that contain|with)\s+SUBJ\b",
      "folds": [(r"\b(?:combine|mix)\b", "take"), (r"\b(?:combining|mixing)\b", "taking"),
                (r"\bcan (?:safely )?be (?:taken|combined|mixed|used)\b", "are fine to take"),
-               (r"\ba (?:(?:very|really) )?(safe|fine) (?:combination|combo|mix|pairing|pair|idea)\b", r"\1")],
+               (r"\ba (?:(?:very|really) )?(safe|fine) (?:combination|combo|mix|pairing|pair|idea)\b", r"\1"),
+               (r"(?<=WHEN) (is|are) (safe|fine|ok|okay|harmless) together\b", r" \1 \2")],
      "shapes": _IBU_SHAPES,
      "says": "many cold and flu remedies already contain paracetamol, so taking both at the same time may mean "
              "taking too much.",
      "still_open": "Which remedies contain paracetamol: the NHS sentence this rests on names cold and flu remedies "
-                   "as an example, so check the label.",
+                   "as an example.",
      "authority": "NHS",
      "url": "https://www.nhs.uk/medicines/paracetamol-for-adults/",
-     "page": "NHS page on paracetamol for adults, at this url (heading not read in queue 20)",
+     "page": "Paracetamol for adults",  # the page name the library already uses for this url
      "quote": "You should also avoid taking paracetamol at the same time as other medicines containing paracetamol, "
               "for example, cold and flu remedies. This is because you may take too much, which can be dangerous.",
      "checked": "2026-12-06"},
@@ -2475,8 +2478,8 @@ STAGE_AVOID = [
     {"id": "child-honey-under-1", "stage": "child", "entry": "honey-under-1",
      "subject": r"\b(?:(?:some|a little|raw|manuka|runny) )?honey\b",
      "when": [HONEY, _w(_BABY_U1)],
-     "unless": [_w(r"over (?:1|one|12 months)", r"older", r"toddlers?", r"first birthday", r"(?:1|one|2|two|3|three|4|four) "
-                   r"years? olds?", r"after (?:1|one|12 months)", r"from (?:1|one|12 months)", r"(?:children|kids)(?! "
+     "unless": [_w(_MONTHS_12UP, r"over (?:1|one|12 months)", r"older", r"toddlers?", r"first birthday",
+                   r"(?:1|one|2|two|3|three|4|four) years? olds?", r"after (?:1|one|12 months)", r"from (?:1|one|12 months)", r"(?:children|kids)(?! "
                    r"(?:under|aged under|below|younger than))"),
                 _w(r"skin", r"wounds?", r"cuts?", r"burns?", r"creams?", r"topical\w*", r"nappy", r"rash\w*",
                    r"doctors?", r"gps?", r"medical grade", r"prescri\w*", r"dummy", r"dummies", r"pacifiers?"),
@@ -2494,7 +2497,7 @@ STAGE_AVOID = [
      "still_open": "Why honey is a risk for babies: the NHS sentence this rests on gives the age, not the reason.",
      "authority": "NHS",
      "url": "https://www.nhs.uk/baby/weaning-and-feeding/foods-to-avoid-giving-babies-and-young-children/",
-     "page": "NHS page on foods to avoid giving babies and young children, at this url (heading not read in queue 20)",
+     "page": "Foods to avoid giving babies and young children",  # the page name the library already uses for this url
      "quote": "Do not give your child honey until they're over 1 year old.",
      "checked": "2026-12-06"},
     # Ibuprofen in pregnancy (q20 1G, life-stage set n6). NHS: you should
@@ -2522,7 +2525,7 @@ STAGE_AVOID = [
                    "names the exception but not when it applies.",
      "authority": "NHS",
      "url": "https://www.nhs.uk/medicines/ibuprofen-for-adults/",
-     "page": "NHS page on ibuprofen for adults, at this url (heading not read in queue 20)",
+     "page": "Ibuprofen for adults",  # the page name the library already uses for this url
      "quote": "You should avoid using ibuprofen during pregnancy unless you're advised to by a doctor or pharmacist.",
      "checked": "2026-12-06"},
     # Raw fish in pregnancy (q20 1G, life-stage set n3). NHS: you should
@@ -2541,7 +2544,7 @@ STAGE_AVOID = [
                    "that it could be there.",
      "authority": "NHS",
      "url": "https://www.nhs.uk/pregnancy/keeping-well/foods-to-avoid/",
-     "page": "NHS page on foods to avoid in pregnancy, at this url (heading not read in queue 20)",
+     "page": "Foods to avoid in pregnancy",  # the page name the library already uses for this url
      "quote": "You should avoid raw, cold-smoked and cured fish because it could contain listeria bacteria, which can "
               "cause listeriosis.",
      "checked": "2026-12-06"},
@@ -2561,7 +2564,7 @@ STAGE_AVOID = [
                    "as a whole.",
      "authority": "NHS",
      "url": "https://www.nhs.uk/pregnancy/keeping-well/foods-to-avoid/",
-     "page": "NHS page on foods to avoid in pregnancy, at this url (heading not read in queue 20)",
+     "page": "Foods to avoid in pregnancy",  # the page name the library already uses for this url
      "quote": "You should also avoid raw shellfish because they can contain bacteria or toxins that can make you "
               "seriously unwell or give you food poisoning.",
      "checked": "2026-12-06"},
@@ -2588,12 +2591,10 @@ STAGE_AVOID = [
      "shapes": _IBU_SHAPES,
      "says": "sharing a bed or sofa with your baby after drinking alcohol has a strong association with sudden infant "
              "death syndrome (SIDS).",
-     "still_open": "The NHS sentence this rests on gives no safe amount of alcohol for sharing a bed or sofa with a "
-                   "baby.",
+     "still_open": "The NHS sentence this rests on covers any amount of alcohol.",
      "authority": "NHS",
      "url": "https://www.nhs.uk/baby/breastfeeding-and-bottle-feeding/breastfeeding-and-lifestyle/alcohol/",
-     # Its heading was not read in QUEUE 20, so this names no page (q20 1G).
-     "page": "NHS page on breastfeeding and alcohol, at this url (heading not read in queue 20)",
+     "page": "Breastfeeding and drinking alcohol",  # the page's own h1, read 2026-12-08 (KEEP q20/lifestage/reads1h.md)
      "quote": "Never share a bed or sofa with your baby if you have drunk any alcohol. Doing this has a strong "
               "association with sudden infant death syndrome (SIDS)",
      "checked": "2026-12-06"},
@@ -2615,15 +2616,16 @@ STAGE_AVOID = [
                    r"breast ?feed\w*", r"conceiv\w*", r"legal\w*", r"law")],
      "folds": [(r"\b(?:for|to) (?:the|your|my|an|her) (?:unborn |developing )?(?:baby|child|foetus|fetus)\b", ""),
                (r"\b(?:for|to) (?:babies|unborn babies)\b", ""),
-               (r"\b(?:smoke|use|eat)(?= SUBJ\b)", "take"), (r"\b(?:smoking|using|eating)(?= SUBJ\b)", "taking")],
+               (r"\b(?:smoke|use|eat)(?= SUBJ\b)", "take"), (r"\b(?:smoking|using|eating)(?= SUBJ\b)", "taking"),
+               (r"(?<=SUBJ) safely\b", ""), (r"\ba safe (?:option|choice|thing)\b", "safe"),
+               (r"(?<=HARMLESS) (?:the|your|an|her) (?:unborn |developing )?(?:baby|child|foetus|fetus)\b", "")],
      "shapes": _IBU_SHAPES,
-     "says": "cannabis is one of the street drugs the NHS says could seriously affect an unborn baby.",
-     "still_open": "How much cannabis, or how often, makes a difference: the NHS sentence this rests on gives no "
-                   "safe amount.",
+     "says": "illegal or street drugs, including cannabis, could have a serious effect on an unborn baby.",
+     "still_open": "How much, or how often, makes a difference: the NHS sentence this rests on gives no safe "
+                   "amount.",
      "authority": "NHS",
      "url": "https://www.nhs.uk/pregnancy/keeping-well/illegal-drugs/",
-     # Its heading was not read in QUEUE 20, so this names no page (q20 1G).
-     "page": "NHS page on illegal drugs in pregnancy, at this url (heading not read in queue 20)",
+     "page": "Illegal drugs in pregnancy",  # the page's own h1, read 2026-12-08 (KEEP q20/lifestage/reads1h.md)
      "quote": "Using illegal or street drugs during pregnancy, including cannabis, ecstasy, cocaine and heroin, could "
               "have a serious effect on your unborn baby.",
      "checked": "2026-12-06"},
