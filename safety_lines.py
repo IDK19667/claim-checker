@@ -1971,10 +1971,11 @@ _BABY_U1 = (r"(?:(?:a|an|my|your|our|the) )?(?:(?:children|kids|a child|babies|b
             r"(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten|eleven) months? olds?)")
 _GIVE = r"(?:give|feed|offer)"
 # Raw fish and raw shellfish in pregnancy (q20 1G, n3 and n4). Sushi
-# alone is not the subject: it can be cooked or have no fish in it.
+# alone is not the subject: it can be cooked or have no fish in it. Each row
+# also needs a RAW_FISH word, so the library line always joins.
 _RAWFISH_SUBJECT = (r"\b(?:(?:sushi|sashimi) (?:made )?(?:with|from|of) raw fish|raw fish sushi|sashimi|"
                     r"raw (?:fish|salmon|tuna|mackerel|sea bass|trout)|cold smoked (?:fish|salmon)|cured fish|ceviche)\b")
-_RAWSHELL_SUBJECT = (r"\b(?:raw (?:shellfish|oysters?|clams?|mussels?|prawns?|shrimps?|scallops?|cockles?|"
+_RAWSHELL_SUBJECT = (r"\b(?:raw (?:shellfish|seafood|oysters?|clams?|mussels?|prawns?|shrimps?|scallops?|cockles?|"
                      r"langoustines?)|oysters?)\b")
 _PREG_FOOD_UNLESS = [
     NOT_PREGNANT,
@@ -2493,7 +2494,7 @@ STAGE_AVOID = [
     # an amount, on comparisons, and on before or after pregnancy.
     {"id": "pregnancy-raw-fish-avoid", "stage": "pregnancy", "entry": "pregnancy-raw-fish",
      "subject": _RAWFISH_SUBJECT,
-     "when": [PREGNANT, _RAWFISH_SUBJECT],
+     "when": [PREGNANT, _RAWFISH_SUBJECT, RAW_FISH],
      "unless": _PREG_FOOD_UNLESS,
      "folds": _PREG_FOOD_FOLDS,
      "shapes": _IBU_SHAPES,
@@ -2505,6 +2506,26 @@ STAGE_AVOID = [
      "page": "Foods to avoid in pregnancy",
      "quote": "You should avoid raw, cold-smoked and cured fish because it could contain listeria bacteria, which can "
               "cause listeriosis.",
+     "checked": "2026-12-06"},
+    # Raw shellfish in pregnancy (q20 1G, life-stage set n4). NHS: you should
+    # also avoid raw shellfish because they can contain bacteria or toxins
+    # that can make you seriously unwell or give you food poisoning. Silent
+    # as the raw fish row is.
+    {"id": "pregnancy-raw-shellfish-avoid", "stage": "pregnancy", "entry": "pregnancy-raw-fish",
+     "subject": _RAWSHELL_SUBJECT,
+     "when": [PREGNANT, _RAWSHELL_SUBJECT, RAW_FISH],
+     "unless": _PREG_FOOD_UNLESS,
+     "folds": _PREG_FOOD_FOLDS,
+     "shapes": _IBU_SHAPES,
+     "says": "raw shellfish can contain bacteria or toxins that can make you seriously unwell or give you food "
+             "poisoning.",
+     "still_open": "Whether shellfish cooked until hot all the way through is safe: the NHS sentence this rests on "
+                   "speaks only of raw shellfish.",
+     "authority": "NHS",
+     "url": "https://www.nhs.uk/pregnancy/keeping-well/foods-to-avoid/",
+     "page": "Foods to avoid in pregnancy",
+     "quote": "You should also avoid raw shellfish because they can contain bacteria or toxins that can make you "
+              "seriously unwell or give you food poisoning.",
      "checked": "2026-12-06"},
 ]
 _STAGE_NOT = _compile(STAGE_NOT)

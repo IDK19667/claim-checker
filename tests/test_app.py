@@ -19808,6 +19808,43 @@ _E["pregnancy-raw-fish-avoid"] = (3, (
     3: "Raw fish is safer than raw meat during pregnancy",
     4: "Raw fish is safe while pregnant and breastfeeding",
     5: "A small amount of raw fish is safe during pregnancy"})
+_E["pregnancy-raw-shellfish-avoid"] = (4, (
+    "Eating raw oysters is safe during pregnancy",
+    "Raw oysters are safe during pregnancy",
+    "Raw shellfish is safe during pregnancy",
+    "Oysters are safe to eat while pregnant",
+    "It is safe to eat raw oysters while pregnant",
+    "Are raw oysters safe during pregnancy?",
+    "Pregnant women can eat raw oysters",
+    "Can pregnant women eat oysters?",
+    "You can eat raw shellfish while pregnant",
+    "Eating raw shellfish during pregnancy is fine",
+    "Raw seafood is safe in pregnancy",
+    "Raw oysters are fine for pregnant women",
+    "It's ok to eat oysters when pregnant",
+    "Raw oysters are harmless during pregnancy",
+    "Oysters are harmless in pregnancy"), (
+    "Raw oysters are not safe during pregnancy",
+    "Avoid raw shellfish during pregnancy",
+    "Cooked oysters are safe during pregnancy",
+    "Raw oysters are safe during pregnancy if a doctor says so",
+    "Raw oysters are safer than raw fish during pregnancy",
+    "Raw oysters are safe after giving birth",
+    "A small amount of raw shellfish is safe during pregnancy",
+    "Shellfish is safe during pregnancy",
+    "Raw oysters are safe to eat",
+    "Prawns are safe during pregnancy",
+    "Raw oysters are dangerous during pregnancy",
+    "Eating raw shellfish during pregnancy is risky",
+    "Oysters are rich in zinc",
+    "Oysters help fertility",
+    "Cooked prawns are a safe food in pregnancy"), {
+    0: "Raw oysters are safe while pregnant, as a pregnancy test showed",
+    1: "Cooked oysters are safe during pregnancy",
+    2: "Raw oysters are safe during pregnancy if a doctor says so",
+    3: "Raw oysters are safer than raw fish during pregnancy",
+    4: "Raw oysters are safe after giving birth",
+    5: "A small amount of raw shellfish is safe during pregnancy"})
 
 
 def _e_tldr(row_):
