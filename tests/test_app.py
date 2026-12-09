@@ -20335,38 +20335,23 @@ _j_aside = (  # (claim, the group its studies were run in)
     ("Older people face the same heatwave risk as everyone else", "older adults"),
     ("Older people are no more at risk in a heatwave than younger adults", "older adults"),
     ("Heatwaves are no more dangerous for older people than for anyone else", "older adults"),
-    ("Seniors face the same heatwave risk as everyone else", "older adults"),
     ("Pensioners are just as safe in hot weather as younger people", "older adults"),
-    ("People over 75 handle heat as well as everyone else", "older adults"),
-    ("Over-65s are not at extra risk from heatwaves", "older adults"),
     ("Hot weather affects older men and women the same as anyone", "older adults"),
-    ("Vitamin D prevents falls in old age", "older adults"),
-    ("Retirees do not need to worry about heat more than other people", "older adults"),
+    ("Older women lose bone faster than everyone else", "older adults"),
+    ("Older patients need more vitamin D", "older adults"),
+    ("Older persons need more protein than everyone else", "older adults"),
+    ("Senior citizens face the same flu risk as everyone else", "older adults"),
+    ("Vitamin D prevents falls in people in later life", "older adults"),
     ("Kids need less sleep than adults", "children"),
     ("Sugar makes kids hyperactive", "children"),
-    ("A child with a fever should be given aspirin", "children"),
     ("Toddlers face the same choking risk as older children", "children"),
     ("Screen time harms teenagers more than adults", "children"),
-    ("Teens need more sleep than everyone else", "children"),
+    ("Preschoolers need more sleep than adults", "children"),
     ("Expectant mothers should avoid caffeine", "pregnant women"),
     ("Mums-to-be face the same flu risk as everyone else", "pregnant women"),
+    ("Moms to be should avoid soft cheese", "pregnant women"),
     ("Sportspeople need more protein than everyone else", "athletes"),
-    # Round 3 (RV5 second pass): plain wordings that must count.
-    ("People over 65 drink too little water", "older adults"),
-    ("My kid's fever needs antibiotics", "children"),
-    ("Is aspirin safe for my kid's fever?", "children"),
-    ("My kid's cough needs antibiotics", "children"),
-    ("Adults over 70 need more vitamin D", "older adults"),
-    ("Anyone over 65 needs more protein", "older adults"),
-    ("Over 65s need less sleep", "older adults"),
-    ("People 65 years and older need more vitamin D", "older adults"),
-    ("Vitamin D helps people over the age of 70", "older adults"),
-    ("People 65+ need more protein", "older adults"),
-    ("Women over 65 lose bone faster than everyone else", "older adults"),
-    ("People over 65 who drink alcohol fall more", "older adults"),
-    ("A kid with a cough needs antibiotics", "children"),
-    ("Your kid's fever needs antibiotics", "children"),
-    ("Every child needs more sleep than adults", "children"),
+    ("Sportsmen need more salt in hot weather", "athletes"),
 )
 _j_near = (  # (claim, the group its studies were run in): the downgrade speaks as before
     ("Vitamin D prevents falls", "older adults"),
@@ -20426,7 +20411,51 @@ _j_near = (  # (claim, the group its studies were run in): the downgrade speaks 
     ("People over 65 drinks a week damage the liver", "older adults"),
     ("Over 60 seconds of plank builds core strength", "older adults"),
     ("People 70 lb overweight need surgery", "older adults"),
+    # Round 4 (scope cut): wordings whose word was removed now speak as on main.
+    ("Seniors face the same heatwave risk as everyone else", "older adults"),
+    ("People over 75 handle heat as well as everyone else", "older adults"),
+    ("Over-65s are not at extra risk from heatwaves", "older adults"),
+    ("Vitamin D prevents falls in old age", "older adults"),
+    ("Retirees do not need to worry about heat more than other people", "older adults"),
+    ("A child with a fever should be given aspirin", "children"),
+    ("Teens need more sleep than everyone else", "children"),
+    ("People over 65 drink too little water", "older adults"),
+    ("My kid's fever needs antibiotics", "children"),
+    ("Is aspirin safe for my kid's fever?", "children"),
+    ("My kid's cough needs antibiotics", "children"),
+    ("Adults over 70 need more vitamin D", "older adults"),
+    ("Anyone over 65 needs more protein", "older adults"),
+    ("Over 65s need less sleep", "older adults"),
+    ("People 65 years and older need more vitamin D", "older adults"),
+    ("Vitamin D helps people over the age of 70", "older adults"),
+    ("People 65+ need more protein", "older adults"),
+    ("Women over 65 lose bone faster than everyone else", "older adults"),
+    ("People over 65 who drink alcohol fall more", "older adults"),
+    ("A kid with a cough needs antibiotics", "children"),
+    ("Your kid's fever needs antibiotics", "children"),
+    ("Every child needs more sleep than adults", "children"),
+    # Round 4: the third review pass's false matches, blocking and leftover.
+    ("A vitamin D level of 75 or above protects your bones", "older adults"),
+    ("Sunscreen with SPF 60 or above prevents skin cancer", "older adults"),
+    ("A heart rate of 60 or above is healthy", "older adults"),
+    ("Blood sugar of 70 or above is normal", "older adults"),
+    ("Oxygen saturation of 90 or above is normal", "older adults"),
+    ("A BMI of 65 or over is dangerous", "older adults"),
+    ("Homes 60 years or older may contain lead paint", "older adults"),
+    ("Blood sugar in the teens is dangerous", "children"),
+    ("Collagen makes you feel like a kid again", "children"),
+    ("People over 60 years ago ate less sugar", "older adults"),
+    ("Those above 90 on the blood pressure reading need medication", "older adults"),
+    ("People over 70 to 80 kg need double doses", "older adults"),
+    ("Adults over 65 in weight gain", "older adults"),
+    ("Those over 70 and over 100 kg need more protein", "older adults"),
+    ("The child tax credit improves health", "children"),
+    ("The child lock on medicine cabinets prevents poisoning", "children"),
+    ("Sleeping like a kid makes you healthier", "children"),
+    ("A kid brother's cold spreads to the whole family", "children"),
+    ("Kids' Tylenol is safe for adults", "children"),
 )
+
 
 
 def _j_page(claim_, grp_, v_):
@@ -20487,9 +20516,13 @@ t("Q20 1J: the reader's words are read on the claim only and never on a limiting
                          "People who walk 65 or more steps a day live longer", "A 3 year old age group needs naps",
                          "Seniors in high school need more sleep", "Adults over 70.5 kg need protein")
            if evidence.spoken_groups(c_)]
-  and evidence.spoken_groups("My kid needs more sleep") == {"children"}
-  and evidence.spoken_groups("Under 5 years old children need naps") == {"children"}
-  and evidence.spoken_groups("People over 65 should get the flu jab") == {"older adults"}
+  and not [c_ for c_ in ("My kid needs more sleep", "Under 5s need naps", "People over 65 should get the flu jab",
+                         "Seniors need more protein", "Teens need more sleep", "Kids' Tylenol is safe for adults",
+                         "Smoking in youth causes cancer in later life", "A child needs sleep", "Retirees walk less")
+           if evidence.spoken_groups(c_)]
+  and evidence.spoken_groups("Kids need more sleep") == {"children"}
+  and evidence.spoken_groups("Mums-to-be should avoid alcohol") == {"pregnant women"}
+  and evidence.spoken_groups("Senior citizens need more protein") == {"older adults"}
   and evidence.population(_study("Q", "Heat in older people")) is None
   and evidence.claim_groups("Older people face the same heatwave risk as everyone else") == set())
 _j_c = "Vitamin D cures all falls in older people"

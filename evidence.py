@@ -250,51 +250,18 @@ def claim_groups(claim: str) -> set:
 # people", so the narrow-group downgrade spoke on the claim's own group (q20
 # 1J, n21). Read on the claim only, never on a study, so no study's label moves.
 # Used by the downgrade alone (narrow_only), not by the verdict prompt.
-# An age needs a person word or an age word beside the number ("people over
-# 65", "over-65s", "aged 65 and over", "65 years and older", "over the age of
-# 65"). After "people over 65" only an end, "years", "and over", or one of a
-# closed list of plain words may follow, so a unit of any kind ("people over
-# 70 kg", "over 65 seconds", "over 70 decibels") never reads as an age. A
-# missed age leaves the answer as on main; a wrong one would make it surer
-# (q20 RV5).
-_N = r"(?:6[0-9]|[7-9][0-9])"
-_AGE_NEXT = (r"(?![.,]?\d)(?! drinks? (?:a|per|each|daily|weekly)\b)"
-             r"(?=\s*(?:[.,;:!?)]|$)| years?\b|-year| (?:and|or) (?:over|older|above|up)\b| (?:"
-             r"should|shouldn't|must|need|needs|do|does|don't|doesn't|did|can|can't|cannot|could|may|might|will|"
-             r"won't|would|are|aren't|is|isn't|were|was|have|has|had|get|gets|who|that|with|without|in|on|at|"
-             r"living|live|lives|drink|eat|eats|walk|sleep|take|face|feel|benefit|tend|often|usually|also|still|"
-             r"lose|fall|suffer|handle|struggle|and|or|but|to|for|from|because|if|when|than|as|more|less|no|not|"
-             r"never|always|experience|develop|catch|recover|heal|require|exercise|train|use|become|stay|keep|"
-             r"burn|absorb|respond|react|really|already|generally|mostly|typically|like|want|gain|die|survive)\b)")
+# Only closed noun forms that name the group in any plausible health claim
+# (q20 RV5, round 4). No number is read as an age, no singular "child" or
+# "kid", no "teens" or bare "seniors": each of those has everyday uses that
+# are not the group, and three rounds of patterns kept missing some. A word
+# left out behaves exactly as on main.
 SPOKEN_GROUPS = [
-    # Not "the aged" (aged cheese, aged wine) and not school or college
-    # seniors; "old age" not after a number ("a 3 year old age group").
-    (r"\bolder (?:people|persons?|individuals|men|women|patients)\b|(?<![\d-])(?<!years )(?<!year )\bold people\b|"
-     r"(?<![\d-])(?<!years )(?<!year )\bold age\b|"
-     r"(?<!school )(?<!college )(?<!university )(?<!class )\bseniors\b(?! (?:in|at) (?:high )?(?:school|college|university))|"
-     r"\bsenior citizens?\b|\bpensioners?\b|\bretirees?\b|\bover[- ]?" + _N + r"s\b|"
-     r"\b(?:people|adults|anyone|those|men|women|patients) (?:over|aged|above|older than) " + _N + _AGE_NEXT + r"|"
-     r"\b(?:people|adults|anyone|those|men|women|patients) (?:aged )?" + _N + r"\+|"
-     r"\b(?:aged )?" + _N + r"(?: years?)? (?:and|or) (?:over|older|above)\b|"
-     r"\bover the age of " + _N + r"\b(?! (?:months?|weeks?|days?)\b)|\bin later life\b",
-     "older adults"),
-    # "kids" (not "kids' stuff"), or "kid" after a possessive or "a" ("my
-    # kid", "your kid's fever", "a kid with a cough"), never the verb ("I kid
-    # you not"), "kid gloves", "kid-friendly", "a kid in a candy store";
-    # "child" only after a determiner or possessive, never in a hyphen
-    # compound (child-bearing, child-free), "child's play", "a child at
-    # heart" or "the child in all of us"; "teens" not as a range ("the low
-    # teens"); under-5s only in the plural or with "years".
-    (r"\bkids\b(?!-|' (?:stuff|play)\b)|"
-     r"\b(?:a|my|your|our|their|his|her) kid\b(?!-|'(?!s\b)| gloves\b| stuff\b| in a (?:candy|sweet)| at heart\b)|"
-     r"\b(?:a|my|your|our|their|his|her|every|any|each|the) child\b"
-     r"(?![-\u2010]|'s play\b| at heart\b| in (?:all of )?(?:us|you|me|everyone|every one)\b| of the\b)|"
-     r"\btoddlers?\b|\bteenagers?\b|"
-     r"(?<!low )(?<!high )(?<!mid )(?<!mid-)(?<!late )(?<!early )\bteens?\b(?!-)|\bpre-?schoolers?\b|"
-     r"\bunder[- ]?(?:5s|fives)\b|\bunder[- ]?(?:5|five)(?= years?\b)", "children"),
-    (r"\bexpectant mothers?\b|\b(?:mums?|moms?|mothers?)[- ]to[- ]be\b", "pregnant women"),
-    (r"\bsports ?(?:people|men|women|persons?)\b", "athletes"),
-    (r"\bin (?:a )?care homes?\b|\bin (?:a )?nursing homes?\b", "care home residents"),
+    (r"\bolder (?:people|persons|men|women|patients)\b|\bsenior citizens\b|\bpensioners\b|"
+     r"\bpeople in later life\b", "older adults"),
+    (r"\bkids\b(?![\'\u2019-])|\btoddlers\b(?![\'\u2019-])|\bteenagers\b(?![\'\u2019-])|"
+     r"\bpre-?schoolers\b(?![\'\u2019-])", "children"),
+    (r"\bexpectant mothers\b|\b(?:mums|moms|mothers)[- ]to[- ]be\b", "pregnant women"),
+    (r"\bsports(?:people|men|women)\b", "athletes"),
 ]
 _SPOKEN_GROUPS = [(re.compile(p, re.IGNORECASE), label) for p, label in SPOKEN_GROUPS]
 # A claim that limits something to a group ("RSV is only a danger to babies",
