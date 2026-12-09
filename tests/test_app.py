@@ -20327,6 +20327,115 @@ t("Q20 1F: the restrict shape is tied to a people slot: the ten restricting clai
   and verdict.restricts_practice("The pneumococcal vaccine is for babies only", "vaccination")
   and not verdict.restricts_practice("The flu vaccine only works in children", "vaccination")
   and not verdict.restricts_practice("Only the flu vaccine is recommended for children", "vaccination"))
+# Q20 1J (n21): the narrow-group downgrade stands aside when the claim names, in a reader's words, the group every
+# relied-on study was run in. Each case: two trials in one group, the model's reply under each of the four verdicts.
+_j_groups = {"older adults": "older adults", "children": "children", "pregnant women": "pregnant women",
+             "athletes": "athletes"}
+_j_aside = (  # (claim, the group its studies were run in)
+    ("Older people face the same heatwave risk as everyone else", "older adults"),
+    ("Older people are no more at risk in a heatwave than younger adults", "older adults"),
+    ("Heatwaves are no more dangerous for older people than for anyone else", "older adults"),
+    ("Seniors face the same heatwave risk as everyone else", "older adults"),
+    ("Pensioners are just as safe in hot weather as younger people", "older adults"),
+    ("People over 75 handle heat as well as everyone else", "older adults"),
+    ("Over-65s are not at extra risk from heatwaves", "older adults"),
+    ("Hot weather affects older men and women the same as anyone", "older adults"),
+    ("Vitamin D prevents falls in old age", "older adults"),
+    ("Retirees do not need to worry about heat more than other people", "older adults"),
+    ("Kids need less sleep than adults", "children"),
+    ("Sugar makes kids hyperactive", "children"),
+    ("A child with a fever should be given aspirin", "children"),
+    ("Toddlers face the same choking risk as older children", "children"),
+    ("Screen time harms teenagers more than adults", "children"),
+    ("Teens need more sleep than everyone else", "children"),
+    ("Expectant mothers should avoid caffeine", "pregnant women"),
+    ("Mums-to-be face the same flu risk as everyone else", "pregnant women"),
+    ("Sportspeople need more protein than everyone else", "athletes"),
+)
+_j_near = (  # (claim, the group its studies were run in): the downgrade speaks as before
+    ("Vitamin D prevents falls", "older adults"),
+    ("Heatwaves are dangerous", "older adults"),
+    ("Hot weather raises the risk of death", "older adults"),
+    ("Everyone faces the same heatwave risk", "older adults"),
+    ("Exercise improves memory", "older adults"),
+    ("Sugar causes tooth decay", "children"),
+    ("Screen time harms sleep", "children"),
+    ("Fish oil improves attention", "children"),
+    ("Kids need less sleep than adults", "older adults"),
+    ("Toddlers should not have whole nuts", "older adults"),
+    ("Older children need more sleep than adults", "older adults"),
+    ("Older people face the same heatwave risk as everyone else", "children"),
+    ("Seniors need more protein than everyone else", "athletes"),
+    ("Expectant mothers should avoid caffeine", "older adults"),
+    ("The flu vaccine is only for older people", "older adults"),
+    ("The flu jab is just for pensioners", "older adults"),
+    ("Only seniors need the shingles vaccine", "older adults"),
+    ("Head lice are only a problem for kids", "children"),
+    ("The covid vaccine is only for older people", "children"),
+)
+
+
+def _j_page(claim_, grp_, v_):
+    ss_ = [_study(f"J{n_}", f"Trial {n_} in {grp_}: a randomized controlled trial",
+                  abstract=f"We randomized 400 {grp_}. The outcome changed.") for n_ in (1, 2)]
+    rel_ = [{"study": n_, "subject": True, "outcome": True, "in_people": True,
+             "finding": {"true": "for", "false": "against"}.get(v_, "mixed")} for n_ in (1, 2)]
+    r_ = verdict._read_verdict(VJ(v_, [1, 2], tldr="The model's own answer.", relevance=rel_), None,
+                               [dict(x_) for x_ in ss_], claim_)
+    return appmod._check_response(claim_, "q", r_["verdict"], r_["tldr"], r_["explanation"],
+                                  list(r_.get("cited_studies") or ()), [dict(x_) for x_ in ss_],
+                                  "https://pubmed.ncbi.nlm.nih.gov/?term=q", still_open=r_.get("still_open") or "",
+                                  breakdown=r_.get("breakdown"))
+
+
+def _j_without(claim_, grp_, v_):
+    keep_ = evidence.spoken_groups
+    evidence.spoken_groups = lambda c_: set()
+    try:
+        return _j_page(claim_, grp_, v_)
+    finally:
+        evidence.spoken_groups = keep_
+
+
+_j_said = "so it answers the claim for them and not for people in general"
+_j_order = {"Likely true": 3, "It's complicated": 1, "Not enough evidence": 0, "Likely false": 3}
+_j_bad_aside, _j_bad_near, _j_fired = [], [], 0
+for c_, g_ in _j_aside:
+    for v_ in ("true", "false", "complicated", "insufficient"):
+        new_, old_ = _j_page(c_, g_, v_), _j_without(c_, g_, v_)
+        _j_fired += old_ != new_
+        model_ = {"true": "Likely true", "false": "Likely false", "complicated": "It's complicated",
+                  "insufficient": "Not enough evidence"}[v_]
+        if (_j_said in new_["explanation"] or "The studies found were all in" in new_["tldr"]
+                or new_["label"] != model_ or "model's own answer" not in new_["tldr"]):
+            _j_bad_aside.append((c_, v_, new_["label"], new_["tldr"]))
+for c_, g_ in _j_near:
+    for v_ in ("true", "false", "complicated", "insufficient"):
+        new_, old_ = _j_page(c_, g_, v_), _j_without(c_, g_, v_)
+        if new_ != old_ or (v_ in ("true", "false") and _j_said not in new_["explanation"]):
+            _j_bad_near.append((c_, v_, new_["label"], old_["label"]))
+t(f"Q20 1J: on {len(_j_aside)} claims that name their studies' group in a reader's words, across four groups, every "
+  "model verdict stands as the model returned it, with its own short answer and no narrow-group sentence",
+  not _j_bad_aside and len(_j_aside) >= 15 and len({g_ for _c, g_ in _j_aside}) >= 3, _j_bad_aside[:4])
+t("Q20 1J: the old code downgraded those claims under a model true or false, so the test measures the change",
+  _j_fired >= 2 * len(_j_aside) - 2, _j_fired)
+t(f"Q20 1J: on {len(_j_near)} near misses (general claims, a claim about another group, \"only\" claims) every model "
+  "verdict is byte for byte as without the reader's words, and true or false is still downgraded",
+  not _j_bad_near and len(_j_near) >= 15, _j_bad_near[:4])
+t("Q20 1J: the reader's words are read on the claim only and never on a limiting claim",
+  evidence.spoken_groups("Older people face the same heatwave risk as everyone else") == {"older adults"}
+  and evidence.spoken_groups("Older children need more sleep") == set()
+  and evidence.spoken_groups("The flu jab is only for pensioners") == set()
+  and evidence.spoken_groups("Pensioners are just as fit as anyone") == {"older adults"}
+  and evidence.population(_study("Q", "Heat in older people")) is None
+  and evidence.claim_groups("Older people face the same heatwave risk as everyone else") == set())
+_j_c = "Vitamin D cures all falls in older people"
+t("Q20 1J: standing aside never raises a stamp: the absolute-claim raise reads the old groups",
+  verdict._read_verdict(VJ("complicated", [1, 2], tldr="It does not cure falls in older people.",
+                           relevance=[{"study": n_, "subject": True, "outcome": True, "in_people": True,
+                                       "finding": "mixed"} for n_ in (1, 2)]), None,
+                        [_study(f"J{n_}", f"Trial {n_} in older adults") for n_ in (1, 2)], _j_c)["verdict"]
+  == "complicated")
 t("Q20: the frozen clock of the Q20 blocks is put back", _thaw_review_clock(_q20_instant_real))
 t("no test opened a network connection or looked a host up", not NET_TRIES, NET_TRIES[:5])
 print(f"\n{sum(results)}/{len(results)} passed")

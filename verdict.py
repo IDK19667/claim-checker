@@ -3308,7 +3308,8 @@ def _read_verdict(raw, stop_note, studies: list[dict], claim: str = "",
     if (absolute and verdict == "complicated" and cited_pmids
             and not (forced or thin or forced_narrow or forced_low)
             and breakdown.denies_absolute(tldr, claim)
-            and not any(evidence.narrow_only(studies, c, claim) for c in _with_aside(cited_pmids, aside))):
+            and not any(evidence.narrow_only(studies, c, claim, spoken=False)
+                        for c in _with_aside(cited_pmids, aside))):
         verdict = "false"
         explanation = (explanation.rstrip() + f' The claim says "{absolute}", and these '
                        f"studies found a smaller effect than that, so as written it is "

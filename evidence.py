@@ -243,6 +243,42 @@ def claim_groups(claim: str) -> set:
     return found
 
 
+# The words a reader uses for a group the study table above knows, where they
+# are not the words a paper uses. "Older people face the same heatwave risk as
+# everyone else" is a claim about older adults, and the review of heat deaths
+# in older adults answers it; the table's "older adults" did not see "older
+# people", so the narrow-group downgrade spoke on the claim's own group (q20
+# 1J, n21). Read on the claim only, never on a study, so no study's label moves.
+# Used by the downgrade alone (narrow_only), not by the verdict prompt.
+SPOKEN_GROUPS = [
+    (r"\bolder (?:people|persons?|individuals|men|women|patients)\b|\bold (?:people|age)\b|"
+     r"\bthe aged\b|\bseniors\b|\bsenior citizens?\b|\bpensioners?\b|\bretirees?\b|"
+     r"\bover[- ]?(?:6[0-9]|[7-9][0-9])s\b|"
+     r"\b(?:people|adults|anyone|those|men|women) (?:over|aged|above|older than) (?:6[0-9]|[7-9][0-9])\b|"
+     r"\baged (?:6[0-9]|[7-9][0-9])(?: years)? (?:and|or) (?:over|older|above)\b|\bin later life\b",
+     "older adults"),
+    (r"\bkids?\b|\bchild\b|\btoddlers?\b|\bteen(?:ager)?s?\b|\bpre-?schoolers?\b|"
+     r"\bunder[- ]?(?:5|five|fives)s?\b", "children"),
+    (r"\bexpectant mothers?\b|\b(?:mums?|moms?|mothers?)[- ]to[- ]be\b", "pregnant women"),
+    (r"\bsports ?(?:people|men|women|persons?)\b", "athletes"),
+    (r"\bin (?:a )?care homes?\b|\bin (?:a )?nursing homes?\b", "care home residents"),
+]
+_SPOKEN_GROUPS = [(re.compile(p, re.IGNORECASE), label) for p, label in SPOKEN_GROUPS]
+# A claim that limits something to a group ("RSV is only a danger to babies",
+# "the flu jab is just for pensioners") is answered by evidence outside that
+# group too, so the spoken words never stand the downgrade aside there.
+_LIMITS = re.compile(r"\b(?:only|just(?! as\b)|solely|exclusively)\b", re.IGNORECASE)
+
+
+def spoken_groups(claim: str) -> set:
+    """The groups `claim` names in a reader's words (SPOKEN_GROUPS), on top of
+    claim_groups. Empty for a claim that limits something to a group."""
+    claim = claim or ""
+    if _LIMITS.search(claim):
+        return set()
+    return {label for pattern, label in _SPOKEN_GROUPS if pattern.search(claim)}
+
+
 _TREATED = [(re.compile(p, re.IGNORECASE), label) for p, label in (
     (r"\bdiabet", "people with diabetes"),
     (r"\bcancers?\b|\btumou?rs?\b", "people treated for cancer"),
@@ -360,15 +396,19 @@ def narrow_populations(studies, cited_pmids=()) -> list[str]:
     return seen
 
 
-def narrow_only(studies, cited_pmids=(), claim: str = "") -> bool:
+def narrow_only(studies, cited_pmids=(), claim: str = "", spoken: bool = True) -> bool:
     """
     True when every study a verdict leaned on was run in a narrow group
     other than the claim's own. A general claim answered only from these is
     not answered: the honest verdict is that it depends who you are. A study
     in the group the claim is about is not narrow for that claim.
+
+    `spoken` counts the groups the claim names in a reader's words
+    (spoken_groups) as its own. Off only where code would raise a stamp on
+    the strength of the reading, so that never moves (q20 1J).
     """
     cited = {str(p) for p in (cited_pmids or ())}
-    own = claim_groups(claim)
+    own = claim_groups(claim) | (spoken_groups(claim) if spoken else set())
     used = [s for s in (studies or [])
             if not cited or str(s.get("pmid")) in cited]
     return bool(used) and all(population(s, claim) and population(s, claim) not in own
