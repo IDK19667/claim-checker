@@ -20372,6 +20372,23 @@ _j_near = (  # (claim, the group its studies were run in): the downgrade speaks 
     ("Only seniors need the shingles vaccine", "older adults"),
     ("Head lice are only a problem for kids", "children"),
     ("The covid vaccine is only for older people", "children"),
+    # Round 2 (RV5): words that look like a group word and are not one.
+    ("Women of child-bearing age should take folic acid", "children"),
+    ("People over 70 kg need more protein", "older adults"),
+    ("Don't kid yourself, detox teas do not work", "children"),
+    ("I kid you not, coffee protects the liver", "children"),
+    ("Child-free women live longer", "children"),
+    ("A kid-friendly diet prevents obesity", "children"),
+    ("Eat under 5 g of salt a day", "children"),
+    ("Adults over 65 mg of caffeine a day sleep worse", "older adults"),
+    ("Men over 60 minutes of exercise a day live longer", "older adults"),
+    ("Aged cheese is good for your heart", "older adults"),
+    ("The aged garlic extract lowers blood pressure", "older adults"),
+    ("High school seniors need more sleep", "older adults"),
+    ("Temperatures in the low teens raise the risk of colds", "children"),
+    ("Women with child should avoid alcohol", "children"),
+    ("Seniority at work raises blood pressure", "older adults"),
+    ("Kidney stones come from drinking too little water", "children"),
 )
 
 
@@ -20427,6 +20444,15 @@ t("Q20 1J: the reader's words are read on the claim only and never on a limiting
   and evidence.spoken_groups("Older children need more sleep") == set()
   and evidence.spoken_groups("The flu jab is only for pensioners") == set()
   and evidence.spoken_groups("Pensioners are just as fit as anyone") == {"older adults"}
+  and not [c_ for c_ in ("Women of child-bearing age should take folic acid", "People over 70 kg need more protein",
+                         "Don't kid yourself, detox teas do not work", "Stop kidding yourself about sugar",
+                         "Childproof caps prevent poisoning", "Walk for under 5 minutes after meals",
+                         "People who walk 65 or more steps a day live longer", "A 3 year old age group needs naps",
+                         "Seniors in high school need more sleep", "Adults over 70.5 kg need protein")
+           if evidence.spoken_groups(c_)]
+  and evidence.spoken_groups("My kid needs more sleep") == {"children"}
+  and evidence.spoken_groups("Under 5 years old children need naps") == {"children"}
+  and evidence.spoken_groups("People over 65 should get the flu jab") == {"older adults"}
   and evidence.population(_study("Q", "Heat in older people")) is None
   and evidence.claim_groups("Older people face the same heatwave risk as everyone else") == set())
 _j_c = "Vitamin D cures all falls in older people"
