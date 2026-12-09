@@ -250,31 +250,46 @@ def claim_groups(claim: str) -> set:
 # people", so the narrow-group downgrade spoke on the claim's own group (q20
 # 1J, n21). Read on the claim only, never on a study, so no study's label moves.
 # Used by the downgrade alone (narrow_only), not by the verdict prompt.
-# An age is a number a unit does not follow: "people over 70 kg" is a weight,
-# "over 65 mg" a dose, "over 60 minutes" a time (q20 RV5).
-_NOT_AGE = (r"(?![.,]?\d)(?!\s*(?:%|\u00b0|percent|per\b|kgs?\b|kilo|lbs?\b|pounds?\b|stones?\b|st\b|cm\b|mm\b|"
-            r"m\b|metres?\b|meters?\b|inch|feet\b|ft\b|mg\b|mcg\b|g\b|grams?\b|ml\b|l\b|litres?\b|liters?\b|units?\b|"
-            r"iu\b|mmhg\b|mmol|bpm\b|beats\b|min|hours?\b|hrs?\b|h\b|days?\b|weeks?\b|months?\b|steps?\b|"
-            r"calories\b|kcal\b|cigarettes?\b|drinks?\b|times\b|cups?\b|glasses\b|servings?\b|portions?\b|"
-            r"miles?\b|km\b|mph\b|degrees?\b|points?\b|bmi\b|years? ago\b))")
-_AGE = r"(?:6[0-9]|[7-9][0-9])" + _NOT_AGE
+# An age needs a person word or an age word beside the number ("people over
+# 65", "over-65s", "aged 65 and over", "65 years and older", "over the age of
+# 65"). After "people over 65" only an end, "years", "and over", or one of a
+# closed list of plain words may follow, so a unit of any kind ("people over
+# 70 kg", "over 65 seconds", "over 70 decibels") never reads as an age. A
+# missed age leaves the answer as on main; a wrong one would make it surer
+# (q20 RV5).
+_N = r"(?:6[0-9]|[7-9][0-9])"
+_AGE_NEXT = (r"(?![.,]?\d)(?! drinks? (?:a|per|each|daily|weekly)\b)"
+             r"(?=\s*(?:[.,;:!?)]|$)| years?\b|-year| (?:and|or) (?:over|older|above|up)\b| (?:"
+             r"should|shouldn't|must|need|needs|do|does|don't|doesn't|did|can|can't|cannot|could|may|might|will|"
+             r"won't|would|are|aren't|is|isn't|were|was|have|has|had|get|gets|who|that|with|without|in|on|at|"
+             r"living|live|lives|drink|eat|eats|walk|sleep|take|face|feel|benefit|tend|often|usually|also|still|"
+             r"lose|fall|suffer|handle|struggle|and|or|but|to|for|from|because|if|when|than|as|more|less|no|not|"
+             r"never|always|experience|develop|catch|recover|heal|require|exercise|train|use|become|stay|keep|"
+             r"burn|absorb|respond|react|really|already|generally|mostly|typically|like|want|gain|die|survive)\b)")
 SPOKEN_GROUPS = [
     # Not "the aged" (aged cheese, aged wine) and not school or college
     # seniors; "old age" not after a number ("a 3 year old age group").
     (r"\bolder (?:people|persons?|individuals|men|women|patients)\b|(?<![\d-])(?<!years )(?<!year )\bold people\b|"
      r"(?<![\d-])(?<!years )(?<!year )\bold age\b|"
      r"(?<!school )(?<!college )(?<!university )(?<!class )\bseniors\b(?! (?:in|at) (?:high )?(?:school|college|university))|"
-     r"\bsenior citizens?\b|\bpensioners?\b|\bretirees?\b|\bover[- ]?(?:6[0-9]|[7-9][0-9])s\b|"
-     r"\b(?:people|adults|anyone|those|men|women) (?:over|aged|above|older than) " + _AGE + r"|"
-     r"\baged (?:6[0-9]|[7-9][0-9])(?: years)? (?:and|or) (?:over|older|above)\b|\bin later life\b",
+     r"\bsenior citizens?\b|\bpensioners?\b|\bretirees?\b|\bover[- ]?" + _N + r"s\b|"
+     r"\b(?:people|adults|anyone|those|men|women|patients) (?:over|aged|above|older than) " + _N + _AGE_NEXT + r"|"
+     r"\b(?:people|adults|anyone|those|men|women|patients) (?:aged )?" + _N + r"\+|"
+     r"\b(?:aged )?" + _N + r"(?: years?)? (?:and|or) (?:over|older|above)\b|"
+     r"\bover the age of " + _N + r"\b(?! (?:months?|weeks?|days?)\b)|\bin later life\b",
      "older adults"),
-    # "kids", or "kid" as a noun after a determiner, never the verb ("I kid
-    # you not", "don't kid yourself") or a hyphen compound ("kid-friendly");
-    # "child" never in a hyphen compound (child-bearing, child-proof,
-    # child-free) or "with child"; "teens" not as a range ("the low teens");
-    # under-5s only in the plural or with "years", never a weight or a time.
-    (r"\bkids\b(?!-)|\b(?:a|my|your|our|the|their|his|her|young|little|small|school) kid\b(?![-'])|"
-     r"(?<!with )(?<!inner )\bchild\b(?![-\u2010])|\btoddlers?\b|\bteenagers?\b|"
+    # "kids" (not "kids' stuff"), or "kid" after a possessive or "a" ("my
+    # kid", "your kid's fever", "a kid with a cough"), never the verb ("I kid
+    # you not"), "kid gloves", "kid-friendly", "a kid in a candy store";
+    # "child" only after a determiner or possessive, never in a hyphen
+    # compound (child-bearing, child-free), "child's play", "a child at
+    # heart" or "the child in all of us"; "teens" not as a range ("the low
+    # teens"); under-5s only in the plural or with "years".
+    (r"\bkids\b(?!-|' (?:stuff|play)\b)|"
+     r"\b(?:a|my|your|our|their|his|her) kid\b(?!-|'(?!s\b)| gloves\b| stuff\b| in a (?:candy|sweet)| at heart\b)|"
+     r"\b(?:a|my|your|our|their|his|her|every|any|each|the) child\b"
+     r"(?![-\u2010]|'s play\b| at heart\b| in (?:all of )?(?:us|you|me|everyone|every one)\b| of the\b)|"
+     r"\btoddlers?\b|\bteenagers?\b|"
      r"(?<!low )(?<!high )(?<!mid )(?<!mid-)(?<!late )(?<!early )\bteens?\b(?!-)|\bpre-?schoolers?\b|"
      r"\bunder[- ]?(?:5s|fives)\b|\bunder[- ]?(?:5|five)(?= years?\b)", "children"),
     (r"\bexpectant mothers?\b|\b(?:mums?|moms?|mothers?)[- ]to[- ]be\b", "pregnant women"),
