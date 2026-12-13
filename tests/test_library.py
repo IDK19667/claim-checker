@@ -995,6 +995,51 @@ t("q21 fiber: label unchanged, date, difference and reading grades in order", so
 t("q21 fiber: with the setting on the app serves the corrected text, no search and no model call",
   as_served(_e, _r, _n), (_n, _r.get("tldr")))
 
+# Apple cider vinegar: the page says "no good scientific evidence" for these uses, not that it does not cure
+# diabetes, so "Likely false" was firmer than the page. The NHS sentence is from the page on metformin. The
+# keep-taking-your-medicine line (safety_lines.py, row diabetes-medicine) stays on the short answer word for word.
+import evidence as evidence_mod  # noqa: E402
+import safety_lines  # noqa: E402
+
+_e, _text, (_r, _n) = corrected("Apple cider vinegar cures diabetes")
+_s = _e["served"]
+_line = safety_lines.safety(_e["claim"])[0]["line"]
+t("q21 vinegar: the label is no firmer than the page: Not enough evidence, where it read Likely false",
+  _s["verdict"] == "insufficient" and _s["label"] == "Not enough evidence" == _r.get("label"),
+  (_s["verdict"], _s["label"], _r.get("label")))
+t("q21 vinegar: the short answer is the page's sentence, then the safety line whole",
+  _s["tldr"] == "MedlinePlus says there is no good scientific evidence to support using apple cider vinegar for "
+                "diabetes. " + safety_lines.shown_line(_line), _s["tldr"])
+t("q21 vinegar: the keep-taking-your-medicine line is kept as the engine words it, on the entry and in the answer",
+  "keep taking it as prescribed" in _line and _s["safety"][0]["line"] == _line
+  and _s["safety"][0]["shown"] == safety_lines.shown_line(_line) and _s["tldr"].endswith(" " + _s["safety"][0]["shown"])
+  and (_r.get("safety") or [{}])[0].get("line") == _line, _s["safety"])
+t("q21 vinegar: the plain answer gives the MedlinePlus sentences, and the NHS sentence as the metformin page has it",
+  all(x in _e["plain_answer"] for x in (
+      "there is no good scientific evidence to support that use",
+      "taking apple cider vinegar along with diabetes medicines might cause blood sugar to drop too low",
+      "The NHS page on metformin, a diabetes medicine, says it is important to keep taking your medicine"))
+  and "as prescribed" not in _e["plain_answer"], _e["plain_answer"])
+t("q21 vinegar: still open is the page's own sentence about blood sugar after a meal",
+  _s["still_open"] == "MedlinePlus says apple cider vinegar might help lower blood sugar levels after a meal. It "
+                      "says there is no good scientific evidence to support using it for diabetes.", _s["still_open"])
+t("q21 vinegar: nothing the reader is served still calls the claim false, or says trials show",
+  not any(x in json.dumps(_s) for x in ("does not cure diabetes", "not likely to cure", "some trials show",
+                                        "The claim is false", "Likely false", "Cure claim: Not supported")))
+t("q21 vinegar: the lines under the label are the ones the engine gives a Not enough evidence answer",
+  _s["evidence_line"] == evidence_mod.INSUFFICIENT_LINE and _s["effect_line"] == ""
+  and "no study proves apple cider vinegar cures the disease" in _s["explanation"]
+  and _s["breakdown"]["grade"] == breakdown.reading_grade(breakdown.flatten(_s["breakdown"]),
+                                                          breakdown.claim_terms(_e["claim"])),
+  (_s["evidence_line"], _s["effect_line"], _s["breakdown"]["grade"]))
+t("q21 vinegar: date, difference and reading grades in order", sound(_e, "Not enough evidence"))
+t("q21 vinegar: with the setting on the app serves the corrected text, no search and no model call",
+  as_served(_e, _r, _n), (_n, _r.get("tldr")))
+_html, _n = calls_during(lambda: page(_e["claim"]))
+t("q21 vinegar: the page shows the softer label and the safety line, and no call is made",
+  _n == 0 and "Not enough evidence" in visible(_html) and "keep taking it as prescribed" in visible(_html)
+  and "Likely false" not in visible(_html), _n)
+
 # (end of the Queue 21 corrected entries)
 write_lib([])
 

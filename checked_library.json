@@ -2971,8 +2971,8 @@
     "authority_name": "MedlinePlus",
     "authority_url": "https://medlineplus.gov/druginfo/natural/816.html",
     "authority_sentence": "Apple cider vinegar is used for obesity, diabetes, athletic performance, kidney stones, and many other purposes, but there is no good scientific evidence to support any of these uses.",
-    "read_on": "2026-12-05",
-    "plain_answer": "Apple cider vinegar is not likely to cure diabetes. MedlinePlus, a US government health site, says there is no good proof that it works for this. The NHS says that if you take medicine for diabetes, you should keep taking it as prescribed.",
+    "read_on": "2026-12-06",
+    "plain_answer": "MedlinePlus, a US government health site, says apple cider vinegar is used for diabetes. But it says there is no good scientific evidence to support that use. It also says taking apple cider vinegar along with diabetes medicines might cause blood sugar to drop too low. The NHS page on metformin, a diabetes medicine, says it is important to keep taking your medicine.",
     "checked_by": "the site owner",
     "served": {
       "breakdown": {
@@ -3005,7 +3005,7 @@
           "A pilot study on type 1 diabetes patients with gastroparesis tested apple cider vinegar (Study 8). Vinegar reduced the gastric emptying rate even further, which might be a disadvantage for blood sugar control (Study 8).",
           "Study 1 cites a study that was later retracted, so treat its results with caution."
         ],
-        "grade": 9.0,
+        "grade": 9.5,
         "not_applies_to": "Patients seeking a total cure for diabetes (Studies 1, 2, 3).",
         "parts": [
           {
@@ -3022,19 +3022,18 @@
         "rests_on": 4,
         "says": [
           "Studies in people with diabetes show changes in blood sugar, but no study proves apple cider vinegar cures the disease (Studies 1, 2, 3).",
-          "The claim is false because it promises a cure, which the trials do not show (Studies 1, 2, 3).",
           "Fasting blood sugar was reduced by WMD about -22 mg/dL (likely range -29 to -15) (Study 2).",
           "Who was studied: adults with type 2 diabetes taking doses like 30 ml per day (Studies 1, 2, 3).",
           "Daily consumption of apple cider vinegar may have helpful effects in controlling blood sugar indices and lipid profile in patients with type 2 diabetes (Study 3).",
           "Study 1 cites a study that was later retracted, so treat its results with caution."
         ],
-        "strength": "Systematic reviews and clinical trials show blood sugar improvements, but no trial tests or proves a cure (Studies 1, 2, 3). The claim is false because it promises a total cure rather than minor blood sugar changes (Studies 1, 2, 3).",
+        "strength": "Systematic reviews and clinical trials show blood sugar improvements, but no trial tests or proves a cure (Studies 1, 2, 3).",
         "unknowns": "It remains unknown if apple cider vinegar can help with diabetes over many years of use (Studies 1, 2, 3)."
       },
       "cached": true,
       "cached_at": "2026-12-02T08:48:10.707057+00:00",
       "claim": "Apple cider vinegar cures diabetes",
-      "effect_line": "What the studies did find: Fasting blood sugar was reduced by WMD about -22 mg/dL (likely range -29 to -15) (Study 2). The abstracts we read do not rate how certain this is.",
+      "effect_line": "",
       "evidence": {
         "background": 1,
         "background_kinds": [
@@ -3103,10 +3102,10 @@
         "year_from": 2007,
         "year_to": 2025
       },
-      "evidence_line": "Cure claim: Not supported by the studies reviewed. Based on a review that cites a retracted study, and pooled reviews.",
-      "explanation": "Studies in people with diabetes show changes in blood sugar, but no study proves apple cider vinegar cures the disease (Studies 1, 2, 3). The claim is false because it promises a cure, which the trials do not show (Studies 1, 2, 3). Study 1 cites a study that was later retracted, so treat its results with caution.",
+      "evidence_line": "Too little evidence to rate this claim either way",
+      "explanation": "Studies in people with diabetes show changes in blood sugar, but no study proves apple cider vinegar cures the disease (Studies 1, 2, 3). Study 1 cites a study that was later retracted, so treat its results with caution.",
       "first_checked_at": null,
-      "label": "Likely false",
+      "label": "Not enough evidence",
       "next_steps": null,
       "pubmed_url": "https://pubmed.ncbi.nlm.nih.gov/?term=%28apple%20cider%20vinegar%20OR%20cider%20vinegar%29%20AND%20%28diabetes%20mellitus%20OR%20diabetes%20OR%20blood%20glucose%20OR%20blood%20sugar%20OR%20glycemic%20control%29",
       "review_line": "Checked 2 December 2026, from studies published 2007 to 2025.",
@@ -3126,7 +3125,7 @@
       "search_broadened": false,
       "search_query_used": "(apple cider vinegar OR cider vinegar) AND (diabetes mellitus OR diabetes OR blood glucose OR blood sugar OR glycemic control)",
       "share_url": "https://checkevident.com/?q=Apple%20cider%20vinegar%20cures%20diabetes",
-      "still_open": "Long-term data on whether apple cider vinegar can cure diabetes remains unknown.",
+      "still_open": "MedlinePlus says apple cider vinegar might help lower blood sugar levels after a meal. It says there is no good scientific evidence to support using it for diabetes.",
       "studies": [
         {
           "abstract": "Background: Apple cider vinegar (ACV) is a naturally fermented beverage with potential metabolic health benefits; however, its effects on weight loss remain controversial. This systematic review and meta-analysis of randomized controlled trials (RCTs) was conducted to assess the effect of ACV on anthropometric measurements in adults. Methods: We performed a systematic search of PubMed, Web of Science, Scopus, and CENTRAL up to March 2025 for randomized controlled trials (RCTs) in adults (≥18 years) evaluating the effects of ACV for ≥4 weeks on body composition parameters. Primary outcomes included changes in body weight, BMI, waist circumference, and other anthropometric measures. Risk of bias was assessed using the Revised Cochrane Risk-of-bias tool. Results: Out of 2961 reports screened, 10 RCTs comprising a total of 789 participants were eligible for inclusion in this meta-analysis. The pooled results using a random-effects model showed that daily ACV intake significantly reduced body weight [SMD: -0.39; 95% CI: -0.63, -0.15; p = 0.001; I2 = 62%], BMI [SMD: -0.65; 95% CI: -1.05, -0.26; p = 0.001; I2 = 83%], and WC [SMD: -0.34; 95% CI: -0.67, -0.02; p = 0.04; I2 = 61%]. However, no significant effects of ACV were observed on the other body composition parameters analyzed. Sensitivity analyses excluding high-risk-of-bias studies confirmed the robustness of ACV's beneficial effects on body weight and BMI. Subgroup analyses suggested that ACV consumption significantly improved anthropometric parameters when administered for up to 12 weeks, at a dose of 30 mL/day, and in adults who were overweight, obese, or had type 2 diabetes. Conclusions: Overall, this meta-analysis suggests that ACV supplementation may be a promising and accessible adjunctive strategy for short-term weight management in adults with excess body weight or metabolic complications.",
@@ -3407,12 +3406,32 @@
           "year": "2007"
         }
       ],
-      "tldr": "Apple cider vinegar does not cure diabetes, even though some trials show it lowers blood sugar. NHS advice: If you take medicine for diabetes, keep taking it as prescribed: if you stop, your blood sugar may start to rise again.",
+      "tldr": "MedlinePlus says there is no good scientific evidence to support using apple cider vinegar for diabetes. NHS advice: If you take medicine for diabetes, keep taking it as prescribed: if you stop, your blood sugar may start to rise again.",
       "typed": null,
       "typed_reason": null,
-      "verdict": "false"
+      "verdict": "insufficient"
     },
     "snapshot_at": "2026-12-06T04:09:54+00:00",
-    "snapshot_source": "GET https://checkevident.com/?q=Apple%20cider%20vinegar%20cures%20diabetes"
+    "snapshot_source": "GET https://checkevident.com/?q=Apple%20cider%20vinegar%20cures%20diabetes",
+    "reading_grade": {
+      "short_answer": 9.7,
+      "plain_answer": 8.3
+    },
+    "corrected": {
+      "on": "2026-12-13",
+      "difference": "MedlinePlus says there is no good scientific evidence for these uses. It does not say apple cider vinegar does not cure diabetes, so the label Likely false was firmer than the page. The short answer's some trials show it lowers blood sugar is not a sentence on the page. The NHS sentence in the plain answer comes from the page on one medicine, metformin, which says keep taking your medicine and does not say as prescribed.",
+      "fields": [
+        "plain_answer",
+        "short answer",
+        "still open",
+        "read_on",
+        "label",
+        "evidence line",
+        "effect line",
+        "explanation",
+        "breakdown"
+      ],
+      "source": "page sentences saved on 2026-12-06 in the Queue 20 library review"
+    }
   }
 ]
