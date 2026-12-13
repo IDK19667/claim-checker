@@ -90,6 +90,12 @@ for claim, plain in (("Allergies are not contagious", "Allergies are contagious"
                      ("All-day sitting does not weaken your back", "All-day sitting weakens your back")):
     t(f"gate line 12 (a measure, a quantity or a limit word) leaves {claim!r} mirrored",
       mirror.plain_of(claim) == plain, (mirror.plain_of(claim), mirror.refusal(claim)))
+# Line 13 refuses a condition, and leaves its neighbours alone.
+for claim, plain in (("Whey protein does not build muscle", "Whey protein builds muscle"),
+                     ("Wheat is not bad for you", "Wheat is bad for you"),
+                     ("Whiplash does not heal in a week", "Whiplash heals in a week")):
+    t(f"gate line 13 (a condition) leaves {claim!r} mirrored",
+      mirror.plain_of(claim) == plain, (mirror.plain_of(claim), mirror.refusal(claim)))
 
 # The rewrites of the design's table, one each (not from the recorded table).
 REWRITES = [
@@ -185,6 +191,17 @@ REFUSED = [
     ("Ginger does not help much", "12 "),
     ("Naps do not usually help", "12 "),
     ("Only red meat does not raise cholesterol", "12 "),
+    # Not a clean opposite: a condition.
+    ("If you are healthy vitamins do not help", "13 "),
+    ("Ibuprofen does not work when taken with food", "13 "),
+    ("Carbs are not the enemy when you exercise", "13 "),
+    ("Creatine does not work unless you train", "13 "),
+    ("Cold showers do not help while you are ill", "13 "),
+    ("Supplements do not help as long as you eat well", "13 "),
+    ("When you are ill vitamin C does not help", "13 "),
+    ("Zinc does not help until day three", "13 "),
+    ("Protein does not build muscle whenever you eat it", "13 "),
+    ("Fasting is not healthy provided you drink water", "13 "),
 ]
 for claim, line in REFUSED:
     why = mirror.refusal(claim)

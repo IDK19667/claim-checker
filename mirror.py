@@ -89,6 +89,10 @@ _MEASURE = re.compile(
 _QUANTITY_OPENS = re.compile(r"(?:some|most|many|few|several|all|every|each|both|half)\b(?!-)", re.IGNORECASE)
 _LIMIT = re.compile(r"\b(?:alone|only|solely|merely|by itself|by themselves|on its own|on their own)\b",
                     re.IGNORECASE)
+# A condition ("if", "when", "unless"): the denial may be about the condition
+# and not about the thing, and the plain claim would carry the condition over.
+_CONDITION = re.compile(r"\b(?:if|when|whenever|unless|as long as|so long as|provided|providing|until|while|whilst)\b",
+                        re.IGNORECASE)
 
 
 def _typed(claim) -> str:
@@ -232,6 +236,8 @@ def _gate(claim, every: bool = False) -> tuple[str | None, list[str]]:
         return None, refused
     if (_MEASURE.search(after) or _QUANTITY_OPENS.match(text) or _LIMIT.search(text)) \
             and no("12 a measure, quantity or limit word"):
+        return None, refused
+    if _CONDITION.search(text) and no("13 a condition"):
         return None, refused
     plain, why = _rewrite(text)
     if plain is None:
