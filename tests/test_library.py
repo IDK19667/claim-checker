@@ -892,6 +892,28 @@ t("q21 magnesium: label unchanged, date, difference and reading grades in order"
 t("q21 magnesium: with the setting on the app serves the corrected text, no search and no model call",
   as_served(_e, _r, _n), (_n, _r.get("tldr")))
 
+# Probiotics: the page says "have shown promise" for named conditions and "we still don't know which probiotics are
+# helpful", where the locked answers said probiotics "help" and that results "depend heavily on the strain".
+_e, _text, (_r, _n) = corrected("Probiotics improve gut health")
+t("q21 probiotics: the short answer is no firmer than the page (shown promise, not yet known which help)",
+  _e["served"]["tldr"] == "Probiotics have shown promise for a variety of health purposes. In most cases it is not "
+                          "yet known which probiotics help and which do not.", _e["served"]["tldr"])
+t("q21 probiotics: the plain answer gives the page's sentences under NCCIH's name, and says the page is about named"
+  " conditions", all(x in _e["plain_answer"] for x in (
+      "NCCIH, a US health agency, says probiotics have shown promise for a variety of health purposes",
+      "preventing diarrhea linked to antibiotics", "we still do not know which probiotics are helpful and which are not",
+      "much remains to be learned about whether they are helpful and safe",
+      "named conditions, not about gut health in general")), _e["plain_answer"])
+t("q21 probiotics: still open is the sentence the page itself gives",
+  _e["served"]["still_open"] == "NCCIH says much remains to be learned about whether probiotics are helpful and safe "
+                                "for various health conditions.", _e["served"]["still_open"])
+t("q21 probiotics: the settled wording is gone",
+  not any(x in _text for x in ("Probiotics help ", "depend heavily", "specific strain", "but not all", "work best")),
+  _text)
+t("q21 probiotics: label unchanged, date, difference and reading grades in order", sound(_e, "It's complicated"))
+t("q21 probiotics: with the setting on the app serves the corrected text, no search and no model call",
+  as_served(_e, _r, _n), (_n, _r.get("tldr")))
+
 # (end of the Queue 21 corrected entries)
 write_lib([])
 

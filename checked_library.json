@@ -440,8 +440,8 @@
     "authority_name": "NCCIH",
     "authority_url": "https://www.nccih.nih.gov/health/probiotics-usefulness-and-safety",
     "authority_sentence": "A great deal of research has been done on probiotics, but much remains to be learned about whether they’re helpful and safe for various health conditions.",
-    "read_on": "2026-12-05",
-    "plain_answer": "Probiotics help with some gut problems, but not all. Whether they work depends on the kind of probiotic and the problem. NCCIH, a US health agency, says much is still unknown about whether they help and are safe for different health problems.",
+    "read_on": "2026-12-06",
+    "plain_answer": "NCCIH, a US health agency, says probiotics have shown promise for a variety of health purposes, such as preventing diarrhea linked to antibiotics. But it says that in most cases we still do not know which probiotics are helpful and which are not. It says much remains to be learned about whether they are helpful and safe. The page talks about named conditions, not about gut health in general.",
     "checked_by": "the site owner",
     "served": {
       "breakdown": {
@@ -571,7 +571,7 @@
       "search_broadened": false,
       "search_query_used": "(probiotics OR probiotic OR good bacteria OR friendly bacteria) AND (gastrointestinal health OR gut health OR intestinal microbiome OR gut microbiota OR gastrointestinal microbiome)",
       "share_url": "https://checkevident.com/?q=Probiotics%20improve%20gut%20health",
-      "still_open": "It remains unclear which specific probiotic strains work best for general gut health versus targeted conditions.",
+      "still_open": "NCCIH says much remains to be learned about whether probiotics are helpful and safe for various health conditions.",
       "studies": [
         {
           "abstract": "Dietary fibers/probiotics may relieve constipation via optimizing gut microbiome, yet with limited trial-based evidences. We aimed to evaluate the effects of formulas with dietary fibers or probiotics on functional constipation symptoms, and to identify modulations of gut microbiota of relevance. We conducted a 4-week double-blinded randomized placebo-controlled trial in 250 adults with functional constipation. Intervention: A: polydextrose; B: psyllium husk; C: wheat bran + psyllium husk; D: Bifidobacterium animalis subsp. lactis HN019 + Lacticaseibacillus rhamnosus HN001; Placebo: maltodextrin. Oligosaccharides were also included in group A to D. 16S rRNA sequencing was used to assess the gut microbiota at weeks 0, 2, and 4. A total of 242 participants completed the study. No time-by-group effect was observed for bowel movement frequency (BMF), Bristol stool scale score (BSS), and degree of defecation straining (DDS), while BSS showed mean increases of 0.95-1.05 in group A to D (all P < 0.05), but not significantly changed in placebo (P = 0.170), and 4-week change of BSS showed similarly superior effects of the interventions as compared placebo. Group D showed a marginal reduction in plasma 5-hydroxytryptamine. Group A resulted in a higher Bifidobacterium abundance than placebo at week 2 and 4. Fourteen genera showed intervention-specific increasing or decreasing trends continuously, among which Anaerostipes showed increasing trends in groups B and C, associated with BMF increase. Random forest models identified specific baseline microbial genera panels predicting intervention responders. In conclusion, we found that the dietary fibers or probiotics may relieve hard stool, with intervention-specific changes in gut microbiota relevant to constipation relief. Baseline gut microbiota may predispose the intervention responsiveness. ClincialTrials.gov number, NCT04667884.",
@@ -883,13 +883,28 @@
           "year": "2024"
         }
       ],
-      "tldr": "Probiotics help certain gut and health issues, but results depend heavily on the specific strain and condition.",
+      "tldr": "Probiotics have shown promise for a variety of health purposes. In most cases it is not yet known which probiotics help and which do not.",
       "typed": null,
       "typed_reason": null,
       "verdict": "complicated"
     },
     "snapshot_at": "2026-12-06T04:09:43+00:00",
-    "snapshot_source": "GET https://checkevident.com/?q=Probiotics%20improve%20gut%20health"
+    "snapshot_source": "GET https://checkevident.com/?q=Probiotics%20improve%20gut%20health",
+    "reading_grade": {
+      "short_answer": 4.3,
+      "plain_answer": 8.2
+    },
+    "corrected": {
+      "on": "2026-12-13",
+      "difference": "The locked answers said probiotics help and that results depend heavily on the strain. The page says only that they have shown promise for named conditions, and that in most instances it is not known which probiotics are helpful. It does not speak of gut health in general.",
+      "fields": [
+        "plain_answer",
+        "short answer",
+        "still open",
+        "read_on"
+      ],
+      "source": "page sentences saved on 2026-12-06 in the Queue 20 library review"
+    }
   },
   {
     "claim": "Melatonin helps you fall asleep",
