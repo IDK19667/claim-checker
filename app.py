@@ -2331,7 +2331,58 @@ def _check_stages(claim: str, client_ip: str, base_url: str, mirror_on=True, cha
                 if understood != claim:
                     db.put_cached_query(understood, verdict.QUERY_PROMPT_VERSION,
                                         search_query, surrogate, understood)
-        if understood != claim:
+        entered = None
+        if understood != claim and mirror_on and not asked and not (
+                library.lookup(understood) or library.lookup_fold(understood)):
+            entered = mirror.plain_of(understood)
+        if entered:
+            # Misspelled, and the claim as meant is worded with "not" and
+            # passes the gate: the misspelling kept it from being seen before
+            # the search terms were asked for. From here it is answered from
+            # its plain claim, as above. The page shows the claim as meant,
+            # with the note that says what was typed. The plain claim is
+            # looked up, then given search terms of its own, searched and
+            # weighed. The rate limit is not counted again, and a saved
+            # answer found for the misspelled wording is not the plain
+            # claim's, so it is not kept as a way out.
+            note = (typed or claim, "spelling")
+            asked, claim, typed, reason = understood, entered, None, None
+            del stale[:]
+            entry = library.lookup(claim) or library.lookup_fold(claim)
+            stage = locked(entry) if entry else None
+            if stage:
+                yield stage
+                return
+            cached = current(db.get_cached_verdict(claim, VERDICT_CACHE_HOURS), claim)
+            if cached:
+                yield from_cache(cached)
+                return
+            same = _equivalent(claim)
+            if same:
+                same_claim(same, wording=True)
+                entry = library.lookup(same)
+                stage = locked(entry) if entry else None
+                if stage:
+                    yield stage
+                    return
+                cached = current(db.get_cached_verdict(same, VERDICT_CACHE_HOURS), same)
+                if cached:
+                    yield from_cache(cached, saved_as=same)
+                    return
+                claim = same
+            saved = db.get_cached_query(claim, verdict.QUERY_PROMPT_VERSION)
+            if saved:
+                search_query, surrogate, understood = saved
+            else:
+                search_query, surrogate, understood = verdict.extract_search_terms(claim)
+                if search_query.strip().lower() != claim.strip().lower():
+                    db.put_cached_query(claim, verdict.QUERY_PROMPT_VERSION,
+                                        search_query, surrogate, understood)
+            if understood != claim:
+                # The plain claim is read as misspelled in its turn: no
+                # mirror of a third wording.
+                raise _MirrorOff("the plain claim of a respelled claim was respelled again", charged)
+        elif understood != claim:
             # Misspelled. Everything from here runs on the claim as meant:
             # the verdict, the code's own checks, the cache and the share
             # link. A correctly spelled check of it may already be cached.

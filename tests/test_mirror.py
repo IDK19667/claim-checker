@@ -881,5 +881,83 @@ t("locked_plain_has_no_checked_block: the one log line is the typed claim's", lo
 mirror_fakes.wipe(db)
 fakes.reset()
 
+# ---- spelling_entry_M2: a misspelling that hides the "not" wording from the gate ----
+TYPO = "Saunas dose not detox your body"
+t("spelling_entry_M2: the misspelled wording does not pass the gate as typed", mirror.plain_of(TYPO) is None)
+mirror_fakes.wipe(db)
+fakes.reset()
+del charges[:]
+fakes.meant = {TYPO: SAUNAS}
+fakes.studies = STRONG
+fakes.say("false", "Sweat carries very little of any toxin.")
+sent = events(TYPO)
+d = sent[-1]["result"]
+plain_page = shown_for(NAMED[SAUNAS])
+asks = [e for e in sent if e["stage"] == "query"]
+t("spelling_entry_M2: the claim as meant is answered from its plain claim: one check, of the plain claim",
+  sent[-1]["stage"] == "done" and fakes.weighed[:1] == [NAMED[SAUNAS]] and len(fakes.weighed) == 1
+  and len(fakes.searched) == 1, (fakes.weighed, fakes.searched))
+t("spelling_entry_M2: the search terms are asked for twice: for what was typed, then for the plain claim",
+  fakes.terms == [TYPO, NAMED[SAUNAS]], fakes.terms)
+t("spelling_entry_M2: the rate limit is counted once", len(charges) == 1, charges)
+t("spelling_entry_M2: the page is for the claim as meant, mirrored, with the note of what was typed",
+  d["claim"] == SAUNAS and d["typed"] == TYPO and d["typed_reason"] == "spelling" and d["label"] == "Likely true"
+  and d["verdict"] == mirror.MIRROR[plain_page["verdict"]] and d["share_url"].endswith("/?q=" + quote(SAUNAS)),
+  (d["claim"], d["typed"], d["typed_reason"], d["label"]))
+t("spelling_entry_M2: the query event swaps the page to the claim as meant, never to the plain claim",
+  len(asks) == 1 and asks[0]["claim"] == SAUNAS and asks[0]["typed_reason"] == "spelling", asks)
+t("spelling_entry_M2: the plain claim's row and the meant claim's row are saved, and the one log line is the meant "
+  "claim's", [(x["claim_text"], x["verdict"]) for x in rows()] == [(NAMED[SAUNAS], "false"), (SAUNAS, "true")]
+  and [(x["claim_text"], x["verdict"]) for x in rows("checks") if not x["cached"]] == [(SAUNAS, "true")],
+  [(x["claim_text"], x["verdict"]) for x in rows()])
+fakes.reset()
+fakes.meant = {TYPO: SAUNAS}
+del charges[:]
+r = mirror_fakes.post(client, TYPO)
+again = r.get_json()
+t("spelling_entry_M2: typed again, it is served from the plain claim's saved answer with no provider call",
+  r.status_code == 200 and fakes.calls() == (0, 0, 0) and again["cached"] is True and again["claim"] == SAUNAS
+  and again["typed"] == TYPO and again["label"] == d["label"] and again["tldr"] == d["tldr"],
+  (fakes.calls(), again.get("claim"), again.get("typed"), again.get("label")))
+# The plain claim read as misspelled in its turn: no mirror of a third wording.
+mirror_fakes.wipe(db)
+fakes.reset()
+del charges[:]
+fakes.meant = {TYPO: SAUNAS, NAMED[SAUNAS]: "Sauna bathing detoxes your body"}
+r = mirror_fakes.post(client, TYPO)
+d = r.get_json()
+t("spelling_entry_M2: when the plain claim is respelled in its turn the mirror is given up: the claim is checked "
+  "as it is today (as meant, with the note), with one charge",
+  r.status_code == 200 and fakes.weighed == [SAUNAS] and d["claim"] == SAUNAS and d["typed"] == TYPO
+  and d["typed_reason"] == "spelling" and len(charges) == 1, (fakes.weighed, d.get("claim"), d.get("typed"), charges))
+# A misspelling elsewhere in a wording the gate passes: the plain claim's own
+# spelling is fixed for the check, and the page stays on the words typed.
+SLIP = "Saunas do not detx your body"
+mirror_fakes.wipe(db)
+fakes.reset()
+del charges[:]
+fakes.meant = {mirror.plain_of(SLIP): NAMED[SAUNAS]}
+fakes.studies = STRONG
+sent = events(SLIP)
+d = sent[-1]["result"]
+t("a misspelling in a gated wording: the plain claim is checked as meant, once, and the page stays on the words "
+  "typed with no note", mirror.plain_of(SLIP) == "Saunas detx your body" and fakes.weighed == [NAMED[SAUNAS]]
+  and d["claim"] == SLIP and d["typed"] is None and d["label"] == "Likely true"
+  and [e["claim"] for e in sent if e["stage"] == "query"] == [None],
+  (mirror.plain_of(SLIP), fakes.weighed, d.get("claim"), d.get("typed"), d.get("label")))
+t("a misspelling in a gated wording: the saved rows are the plain claim as meant and the claim as typed",
+  [(x["claim_text"], x["verdict"]) for x in rows()] == [(NAMED[SAUNAS], "false"), (SLIP, "true")],
+  [(x["claim_text"], x["verdict"]) for x in rows()])
+fakes.reset()
+fakes.meant = {mirror.plain_of(SLIP): SAUNAS}
+mirror_fakes.wipe(db)
+del charges[:]
+r = mirror_fakes.post(client, SLIP)
+t("swap guard: a plain claim the spelling step turns into a 'not' wording is not mirrored: the claim is checked as "
+  "typed, with one charge", r.status_code == 200 and fakes.weighed == [SLIP] and len(charges) == 1
+  and r.get_json()["claim"] == SLIP, (fakes.weighed, charges, r.get_json().get("claim")))
+mirror_fakes.wipe(db)
+fakes.reset()
+
 print(f"\n{sum(results)}/{len(results)} passed")
 sys.exit(0 if all(results) else 1)
