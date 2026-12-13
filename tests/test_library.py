@@ -995,50 +995,63 @@ t("q21 fiber: label unchanged, date, difference and reading grades in order", so
 t("q21 fiber: with the setting on the app serves the corrected text, no search and no model call",
   as_served(_e, _r, _n), (_n, _r.get("tldr")))
 
-# Apple cider vinegar: the page says "no good scientific evidence" for these uses, not that it does not cure
-# diabetes, so "Likely false" was firmer than the page. The NHS sentence is from the page on metformin. The
-# keep-taking-your-medicine line (safety_lines.py, row diabetes-medicine) stays on the short answer word for word.
+# Apple cider vinegar: NOT corrected. The entry is main's (eaa992e) entry, unchanged and with no hand edit, so the
+# verdict and the label are the engine's own: false, "Likely false". MedlinePlus says "no good scientific evidence
+# to support" the use for diabetes; that difference is recorded in DECISIONS.md and left for the owner to decide.
+# An earlier commit on this branch set "Not enough evidence" by hand; the review sent it back. The
+# keep-taking-your-medicine line (safety_lines.py, row diabetes-medicine) is on the short answer word for word.
+import hashlib  # noqa: E402
+
 import evidence as evidence_mod  # noqa: E402
 import safety_lines  # noqa: E402
 
 _e, _text, (_r, _n) = corrected("Apple cider vinegar cures diabetes")
 _s = _e["served"]
 _line = safety_lines.safety(_e["claim"])[0]["line"]
-t("q21 vinegar: the label is no firmer than the page: Not enough evidence, where it read Likely false",
-  _s["verdict"] == "insufficient" and _s["label"] == "Not enough evidence" == _r.get("label"),
+t("q21 vinegar: the label is the engine's own again: Likely false, and not the hand-set Not enough evidence",
+  _s["verdict"] == "false" and _s["label"] == "Likely false" == _r.get("label") and _r.get("verdict") == "false",
   (_s["verdict"], _s["label"], _r.get("label")))
-t("q21 vinegar: the short answer is the page's sentence, then the safety line whole",
-  _s["tldr"] == "MedlinePlus says there is no good scientific evidence to support using apple cider vinegar for "
-                "diabetes. " + safety_lines.shown_line(_line), _s["tldr"])
+t("q21 vinegar: the short answer is the engine's sentence, then the safety line whole",
+  _s["tldr"] == "Apple cider vinegar does not cure diabetes, even though some trials show it lowers blood sugar. "
+                + safety_lines.shown_line(_line), _s["tldr"])
 t("q21 vinegar: the keep-taking-your-medicine line is kept as the engine words it, on the entry and in the answer",
   "keep taking it as prescribed" in _line and _s["safety"][0]["line"] == _line
   and _s["safety"][0]["shown"] == safety_lines.shown_line(_line) and _s["tldr"].endswith(" " + _s["safety"][0]["shown"])
   and (_r.get("safety") or [{}])[0].get("line") == _line, _s["safety"])
-t("q21 vinegar: the plain answer gives the MedlinePlus sentences, and the NHS sentence as the metformin page has it",
-  all(x in _e["plain_answer"] for x in (
-      "there is no good scientific evidence to support that use",
-      "taking apple cider vinegar along with diabetes medicines might cause blood sugar to drop too low",
-      "The NHS page on metformin, a diabetes medicine, says it is important to keep taking your medicine"))
-  and "as prescribed" not in _e["plain_answer"], _e["plain_answer"])
-t("q21 vinegar: still open is the page's own sentence about blood sugar after a meal",
-  _s["still_open"] == "MedlinePlus says apple cider vinegar might help lower blood sugar levels after a meal. It "
-                      "says there is no good scientific evidence to support using it for diabetes.", _s["still_open"])
-t("q21 vinegar: nothing the reader is served still calls the claim false, or says trials show",
-  not any(x in json.dumps(_s) for x in ("does not cure diabetes", "not likely to cure", "some trials show",
-                                        "The claim is false", "Likely false", "Cure claim: Not supported")))
-t("q21 vinegar: the lines under the label are the ones the engine gives a Not enough evidence answer",
-  _s["evidence_line"] == evidence_mod.INSUFFICIENT_LINE and _s["effect_line"] == ""
-  and "no study proves apple cider vinegar cures the disease" in _s["explanation"]
-  and _s["breakdown"]["grade"] == breakdown.reading_grade(breakdown.flatten(_s["breakdown"]),
-                                                          breakdown.claim_terms(_e["claim"])),
-  (_s["evidence_line"], _s["effect_line"], _s["breakdown"]["grade"]))
-t("q21 vinegar: date, difference and reading grades in order", sound(_e, "Not enough evidence"))
-t("q21 vinegar: with the setting on the app serves the corrected text, no search and no model call",
+t("q21 vinegar: the plain answer is main's, word for word",
+  _e["plain_answer"] == "Apple cider vinegar is not likely to cure diabetes. MedlinePlus, a US government health "
+                        "site, says there is no good proof that it works for this. The NHS says that if you take "
+                        "medicine for diabetes, you should keep taking it as prescribed.", _e["plain_answer"])
+t("q21 vinegar: still open is main's, word for word",
+  _s["still_open"] == "Long-term data on whether apple cider vinegar can cure diabetes remains unknown.",
+  _s["still_open"])
+t("q21 vinegar: nothing in the entry is hand-edited: no correction note, no stored grade, main's date, and the"
+  " whole entry is main's (eaa992e) byte for byte",
+  "corrected" not in _e and "reading_grade" not in _e and _e["read_on"] == "2026-12-05"
+  and hashlib.sha256(json.dumps(_e, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()
+  == "68395a2822148d0528a21e3d3b72cf51efcd587db2601f4044d8a14998bf6d78",
+  hashlib.sha256(json.dumps(_e, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest())
+t("q21 vinegar: the hand-written wording is gone from everything the reader is served",
+  not any(x in json.dumps(_s) + _e["plain_answer"] for x in (
+      "Not enough evidence", "MedlinePlus says there is no good scientific evidence to support using apple cider",
+      "The NHS page on metformin")) and _s["evidence_line"] != evidence_mod.INSUFFICIENT_LINE,
+  _s["evidence_line"])
+t("q21 vinegar: the lines under the label are the engine's own for a false answer, and its reasoning is whole",
+  _s["evidence_line"].startswith("Cure claim: Not supported by the studies reviewed.")
+  and _s["effect_line"].startswith("What the studies did find:")
+  and "The claim is false because it promises a cure, which the trials do not show" in _s["explanation"]
+  and _s["breakdown"]["grade"] == 9.0, (_s["evidence_line"], _s["effect_line"], _s["breakdown"]["grade"]))
+t("q21 vinegar: the loader takes main's entry as it is", library.problems(_e) == [], library.problems(_e))
+t("q21 vinegar: with the setting on the app serves main's text, no search and no model call",
   as_served(_e, _r, _n), (_n, _r.get("tldr")))
 _html, _n = calls_during(lambda: page(_e["claim"]))
-t("q21 vinegar: the page shows the softer label and the safety line, and no call is made",
-  _n == 0 and "Not enough evidence" in visible(_html) and "keep taking it as prescribed" in visible(_html)
-  and "Likely false" not in visible(_html), _n)
+_vis = re.sub(r"\s+", " ", visible(_html))
+_standing = visible(c.get("/").data.decode()).count("Not enough evidence")  # the page's own copy names the label
+t("q21 vinegar: the page shows Likely false as the answer and in its title, with the safety line, and no call is"
+  " made", _n == 0 and "Apple cider vinegar cures diabetes Likely false Apple cider vinegar does not cure" in _vis
+  and "Likely false: " in _vis and "keep taking it as prescribed" in _vis, _n)
+t("q21 vinegar: the hand-set label is nowhere on the page beyond the page's own standing copy",
+  _vis.count("Not enough evidence") == _standing, (_vis.count("Not enough evidence"), _standing))
 
 # (end of the Queue 21 corrected entries)
 write_lib([])
