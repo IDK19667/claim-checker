@@ -116,6 +116,21 @@ _NEGATIVE_WORD = re.compile(
     r"|dis(?:proven|proved|credited|honest|similar|advantageous)|mis(?:taken|leading)|devoid|absent)\b",
     re.IGNORECASE)
 _LACKS = re.compile(r"\s+(?:lack|lacks|lacking)\b", re.IGNORECASE)
+# A number together with an amount or need word ("8 hours", "5 mg", "two
+# drinks a day"): the denial may be about the amount, and both the claim and
+# its plain claim can be partly right. A figure inside a name ("B12", "5G",
+# "-19") is not a number here; a unit written onto a figure is lower case.
+_UNIT = r"(?:mg|mcg|kg|ml|iu|IU|oz|lbs?|g|l)"
+_NUMBER = re.compile(
+    r"(?<![A-Za-z\d-])\d[\d,.]*(?![A-Za-z\d])|(?<![A-Za-z\d-])\d[\d,.]*(?=" + _UNIT + r"\b|%)"
+    r"|(?i:\b(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|twenty|thirty|forty|fifty|"
+    r"hundred|thousand|dozen|half|twice|double)\b)")
+_AMOUNT = re.compile(
+    r"(?:(?<=\d)|\b)" + _UNIT + r"\b|%"
+    r"|(?i:\b(?:milligrams?|micrograms?|grams?|kilos?|litres?|liters?|ounces?|pounds?|percent|cups?|glass(?:es)?|"
+    r"hours?|minutes?|steps?|drinks?|units?|servings?|portions?|doses?|times|calories|kcal|tablets?|capsules?|"
+    r"pills?|drops?|spoons?|teaspoons?|tablespoons?|a day|per day|daily|a week|per week|weekly|a night|"
+    r"per night|nightly|a month|monthly|a year|at least|at most|up to|minimum|maximum|enough)\b)")
 
 
 def _typed(claim) -> str:
@@ -267,6 +282,9 @@ def _gate(claim, every: bool = False) -> tuple[str | None, list[str]]:
         return None, refused
     if found and (found.group("be") and _NEGATIVE_WORD.match(text, found.end())
                   or _LACKS.match(text, found.end())) and no("15 a second negative on the word denied"):
+        return None, refused
+    if _NUMBER.search(text) and (_AMOUNT.search(text) or _NEED.search(text)) \
+            and no("16 a number with an amount or need word"):
         return None, refused
     plain, why = _rewrite(text)
     if plain is None:

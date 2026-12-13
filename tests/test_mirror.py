@@ -112,6 +112,14 @@ for claim, plain in (("Turmeric is not anti-inflammatory", "Turmeric is anti-inf
                      ("Sea moss is not a superfood", "Sea moss is a superfood")):
     t(f"gate line 15 (a second negative on the word denied) leaves {claim!r} mirrored",
       mirror.plain_of(claim) == plain, (mirror.plain_of(claim), mirror.refusal(claim)))
+# Line 16 refuses a number with an amount or need word, and leaves its neighbours alone.
+for claim, plain in (("5G does not weaken your immune system", "5G weakens your immune system"),
+                     ("Vitamin B12 does not boost energy", "Vitamin B12 boosts energy"),
+                     ("Type 2 diabetes is not contagious", "Type 2 diabetes is contagious"),
+                     ("Omega-3 is not anti-inflammatory", "Omega-3 is anti-inflammatory"),
+                     ("Eating after 8pm doesn't make you gain weight", "Eating after 8pm makes you gain weight")):
+    t(f"gate line 16 (a number with an amount or need word) leaves {claim!r} mirrored",
+      mirror.plain_of(claim) == plain, (mirror.plain_of(claim), mirror.refusal(claim)))
 
 # The rewrites of the design's table, one each (not from the recorded table).
 REWRITES = [
@@ -243,6 +251,18 @@ REFUSED = [
     ("Vitamin C does not lack benefits", "15 "),
     ("Detox teas are not a useless fad", "15 "),
     ("Acupuncture is not nonsense", "15 "),
+    # Not a clean opposite: a number with an amount or need word.
+    ("You do not need 8 hours of sleep", "16 "),
+    ("5 mg of melatonin does not work better", "16 "),
+    ("Two drinks a day does not raise cancer risk", "16 "),
+    ("Three coffees a day is not bad for you", "16 "),
+    ("Two eggs a day do not raise cholesterol", "16 "),
+    ("10 minutes of exercise does not improve fitness", "16 "),
+    ("Vitamin C 1000mg does not shorten colds", "16 "),
+    ("Half an hour of walking does not help your heart", "16 "),
+    ("Walking 10,000 steps a day is not necessary for health", "16 "),
+    ("Eight hours of sleep is not enough for teenagers", "16 "),
+    ("One glass of wine a day is not good for you", "16 "),
 ]
 for claim, line in REFUSED:
     why = mirror.refusal(claim)
