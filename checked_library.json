@@ -1308,7 +1308,7 @@
           "year": "2009"
         }
       ],
-      "tldr": "In studies of children, melatonin improved the time to fall asleep. For chronic insomnia, two guideline groups found not enough strong evidence to recommend it.",
+      "tldr": "For chronic insomnia, two guideline groups found not enough strong evidence to recommend melatonin. Some studies found it better than a dummy pill for the time to fall asleep.",
       "typed": null,
       "typed_reason": null,
       "verdict": "complicated"
@@ -1316,7 +1316,7 @@
     "snapshot_at": "2026-12-06T04:09:45+00:00",
     "snapshot_source": "GET https://checkevident.com/?q=Melatonin%20helps%20you%20fall%20asleep",
     "reading_grade": {
-      "short_answer": 8.6,
+      "short_answer": 7.8,
       "plain_answer": 8.5
     },
     "corrected": {

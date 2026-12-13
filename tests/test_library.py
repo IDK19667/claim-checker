@@ -917,10 +917,12 @@ t("q21 probiotics: with the setting on the app serves the corrected text, no sea
 # Melatonin: "results vary a lot with age and health" is not on the page, and the "not enough strong evidence"
 # sentence belongs to two guideline groups that NCCIH reports, not to NCCIH.
 _e, _text, (_r, _n) = corrected("Melatonin helps you fall asleep")
-t("q21 melatonin: the short answer gives the children's result and the guideline groups' finding, each as the page"
-  " has it", _e["served"]["tldr"] == "In studies of children, melatonin improved the time to fall asleep. For chronic "
-                                      "insomnia, two guideline groups found not enough strong evidence to recommend it.",
-  _e["served"]["tldr"])
+t("q21 melatonin: the short answer gives the guideline groups' finding, then the studies' result, each as a saved"
+  " sentence has it", _e["served"]["tldr"] == "For chronic insomnia, two guideline groups found not enough strong "
+                                             "evidence to recommend melatonin. Some studies found it better than a "
+                                             "dummy pill for the time to fall asleep.", _e["served"]["tldr"])
+t("q21 melatonin: the short answer does not say children, a word no saved page sentence has",
+  not re.search(r"\bchild", _e["served"]["tldr"], re.I), _e["served"]["tldr"])
 t("q21 melatonin: the plain answer says whose finding it is, and keeps the page's doubt about benefits and harms",
   all(x in _e["plain_answer"] for x in (
       "in studies of children, melatonin was better than a dummy pill for the time to fall asleep",
