@@ -4,8 +4,8 @@
     "authority_name": "NCCIH",
     "authority_url": "https://www.nccih.nih.gov/health/in-the-news-magnesium-supplements-for-sleep-disorders",
     "authority_sentence": "isn’t enough rigorous scientific evidence to determine whether they are effective.",
-    "read_on": "2026-12-05",
-    "plain_answer": "Magnesium might help you fall asleep a little faster. But the studies are small, and the proof is weak and mixed. NCCIH, a US health agency, says there is not enough good research to know if it works for sleep problems.",
+    "read_on": "2026-12-06",
+    "plain_answer": "One review of 3 studies with 151 people suggested magnesium may help older adults with insomnia fall asleep faster. The reviewers said those studies were of low quality. Another review found conflicting results. NCCIH, a US health agency, says there is not enough good research to know if magnesium supplements work for sleep problems.",
     "checked_by": "the site owner",
     "served": {
       "breakdown": {
@@ -130,7 +130,7 @@
       "search_broadened": false,
       "search_query_used": "(magnesium) AND (sleep OR sleep initiation OR sleep quality OR insomnia OR sleep disturbance)",
       "share_url": "https://checkevident.com/?q=Magnesium%20helps%20you%20sleep",
-      "still_open": "It remains unclear if magnesium helps people without sleep problems or deficiency.",
+      "still_open": "NCCIH says there is very little research on magnesium supplements for insomnia and other sleep disorders, so it is not known whether they work.",
       "studies": [
         {
           "abstract": "BACKGROUND: Magnesium supplementation is often purported to improve sleep; however, as both an over-the-counter sleep aid and a complementary and alternative medicine, there is limited evidence to support this assertion. The aim was to assess the effectiveness and safety of magnesium supplementation for older adults with insomnia.\nMETHODS: A search was conducted in MEDLINE, EMBASE, Allied and Complementary Medicine, clinicaltrials.gov and two grey literature databases comparing magnesium supplementation to placebo or no treatment. Outcomes were sleep quality, quantity, and adverse events. Risk of bias and quality of evidence assessments were carried out using the RoB 2.0 and Grading of Recommendations Assessment, Development and Evaluation (GRADE) approaches. Data was pooled and treatment effects were quantified using mean differences. For remaining outcomes, a modified effects direction plot was used for data synthesis.\nRESULTS: Three randomized control trials (RCT) were identified comparing oral magnesium to placebo in 151 older adults in three countries. Pooled analysis showed that post-intervention sleep onset latency time was 17.36 min less after magnesium supplementation compared to placebo (95% CI - 27.27 to - 7.44, p = 0.0006). Total sleep time improved by 16.06 min in the magnesium supplementation group but was statistically insignificant. All trials were at moderate-to-high risk of bias and outcomes were supported by low to very low quality of evidence.\nCONCLUSION: This review confirms that the quality of literature is substandard for physicians to make well-informed recommendations on usage of oral magnesium for older adults with insomnia. However, given that oral magnesium is very cheap and widely available, RCT evidence may support oral magnesium supplements (less than 1 g quantities given up to three times a day) for insomnia symptoms.",
@@ -412,13 +412,28 @@
           "year": "2024"
         }
       ],
-      "tldr": "Magnesium might help you fall asleep a bit faster, but the overall evidence is still weak and mixed.",
+      "tldr": "One review suggested magnesium may help older adults with insomnia fall asleep faster. The reviewers said those studies were of low quality.",
       "typed": null,
       "typed_reason": null,
       "verdict": "complicated"
     },
     "snapshot_at": "2026-12-06T04:09:41+00:00",
-    "snapshot_source": "GET https://checkevident.com/?q=Magnesium%20helps%20you%20sleep"
+    "snapshot_source": "GET https://checkevident.com/?q=Magnesium%20helps%20you%20sleep",
+    "reading_grade": {
+      "short_answer": 8.4,
+      "plain_answer": 8.3
+    },
+    "corrected": {
+      "on": "2026-12-13",
+      "difference": "The page ties the fall asleep faster finding to older adults with insomnia, from one 2021 review of 3 studies and 151 people. The locked answers said it for everyone.",
+      "fields": [
+        "plain_answer",
+        "short answer",
+        "still open",
+        "read_on"
+      ],
+      "source": "page sentences saved on 2026-12-06 in the Queue 20 library review"
+    }
   },
   {
     "claim": "Probiotics improve gut health",

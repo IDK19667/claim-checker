@@ -841,6 +841,60 @@ verdict.weigh_evidence = _real_weigh
 setting(True)
 write_lib([])
 
+# ---- Queue 21, step 4: the locked answers corrected against the saved authority sentences ---------------------
+# One block per shipped entry. Each pins the corrected wording and fails on the wording it replaced. The page
+# sentences behind the wording are the ones saved on 2026-12-06 by the Queue 20 library review. No page was read
+# again for this, and the setting is off by default as before (these tests turn it on for themselves).
+import breakdown  # noqa: E402
+
+library.PATH = str(ROOT / "checked_library.json")
+_FILE = {e["claim"]: e for e in json.loads((ROOT / "checked_library.json").read_text(encoding="utf-8"))}
+
+
+def corrected(claim):
+    """(the shipped entry, its three pieces of locked text joined, (what the app serves for the claim, calls made))."""
+    e = _FILE[claim]
+    r, n = calls_during(lambda: api(claim))
+    return e, " ".join((e["served"]["tldr"], e["plain_answer"], e["served"]["still_open"])), (r.get_json() or {}, n)
+
+
+def sound(e, label):
+    """The loader takes the entry, the label is the one named, the last-checked date is the day the saved sentences
+    were read, the correction says what the difference was, and both reading grades are the code's own figures."""
+    skip = breakdown.claim_terms(e["claim"])
+    return (library.problems(e) == [] and e["served"]["label"] == label and e["read_on"] == "2026-12-06"
+            and bool((e.get("corrected") or {}).get("difference"))
+            and e.get("reading_grade") == {"short_answer": breakdown.reading_grade(e["served"]["tldr"], skip),
+                                           "plain_answer": breakdown.reading_grade(e["plain_answer"], skip)})
+
+
+def as_served(e, r, n):
+    """The app hands out the entry's own short answer, still open and plain answer, with no search and no model."""
+    return (n == 0 and r.get("tldr") == e["served"]["tldr"] and r.get("still_open") == e["served"]["still_open"]
+            and (r.get("checked") or {}).get("plain_answer") == e["plain_answer"])
+
+
+# Magnesium: the page ties "fall asleep faster" to older adults with insomnia (one 2021 review, 3 studies, 151 people).
+_e, _text, (_r, _n) = corrected("Magnesium helps you sleep")
+t("q21 magnesium: the short answer says who the finding is about and how weak it is",
+  _e["served"]["tldr"] == "One review suggested magnesium may help older adults with insomnia fall asleep faster. "
+                          "The reviewers said those studies were of low quality.", _e["served"]["tldr"])
+t("q21 magnesium: the plain answer carries the same limit, the size of the review and NCCIH's sentence",
+  all(x in _e["plain_answer"] for x in (
+      "3 studies with 151 people", "older adults with insomnia", "low quality", "conflicting results",
+      "not enough good research to know if magnesium supplements work for sleep problems")), _e["plain_answer"])
+t("q21 magnesium: still open is the page's own gap, not a sentence about deficiency",
+  _e["served"]["still_open"].startswith("NCCIH says there is very little research on magnesium supplements")
+  and "deficiency" not in _text, _e["served"]["still_open"])
+t("q21 magnesium: the wording that said it for everyone is gone",
+  not any(x in _text for x in ("a bit faster", "a little faster", "might help you fall asleep")), _text)
+t("q21 magnesium: label unchanged, date, difference and reading grades in order", sound(_e, "It's complicated"))
+t("q21 magnesium: with the setting on the app serves the corrected text, no search and no model call",
+  as_served(_e, _r, _n), (_n, _r.get("tldr")))
+
+# (end of the Queue 21 corrected entries)
+write_lib([])
+
 passed, total = sum(results), len(results)
 print(f"\n{passed}/{total} passed")
 sys.exit(0 if passed == total else 1)
