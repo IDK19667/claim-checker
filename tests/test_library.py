@@ -1136,13 +1136,29 @@ _LS = json.loads((ROOT / "checked_library_lifestage.json").read_text(encoding="u
 _GOLD = {r["n"]: r for r in json.loads((ROOT / "tests" / "lifestage_claims.json").read_text(encoding="utf-8"))["claims"]}
 _drafts = _LS["entries"]
 _by_n = {d["lifestage"]["n"]: d for d in _drafts}
-# Out: 9, 19, 24, 33 and 34 (the engine's saved answer did not show the page's label); 2, 3 and 4 (the saved
-# sentence does not say "pregnancy"); 14 (the saved sentence says whole nuts, the claim says peanuts).
-_QUALIFY = [1, 5, 6, 7, 8, 10, 11, 12, 13, 15, 16, 17, 18, 20, 21, 22, 23, 25, 26, 27, 28, 29, 30, 31, 32, 35]
+# Out: 9, 19, 24, 33 and 34 (the engine's saved answer did not show the page's label); 14 (the saved sentence says
+# whole nuts, the claim says peanuts); and by one rule, the same for all: the saved sentence itself must name the
+# life stage the claim names. That leaves out 2, 3 and 4 (no "pregnancy"), 12 (no "breastfeeding") and 20 (no
+# "older"). 12 and 20 were drafts until the review of this branch found the rule had been applied to only three.
+_QUALIFY = [1, 5, 6, 7, 8, 10, 11, 13, 15, 16, 17, 18, 21, 22, 23, 25, 26, 27, 28, 29, 30, 31, 32, 35]
+_OUT = {2, 3, 4, 9, 12, 14, 19, 20, 24, 33, 34}
 _words = lambda d: d["short_answer"] + " " + d["plain_answer"]  # noqa: E731
-t("q21 life-stage: the drafts are the 26 claims that qualify, each once, and none of the 9 that do not",
-  [d["lifestage"]["n"] for d in _drafts] == _QUALIFY and not ({2, 3, 4, 9, 14, 19, 24, 33, 34} & set(_by_n)),
+t("q21 life-stage: the drafts are the 24 claims that qualify, each once, and none of the 11 that do not",
+  [d["lifestage"]["n"] for d in _drafts] == _QUALIFY and len(_QUALIFY) == 24 and not (_OUT & set(_by_n))
+  and sorted(_OUT | set(_QUALIFY)) == sorted(_GOLD) and len(_GOLD) == 35,
   [d["lifestage"]["n"] for d in _drafts])
+_STAGE = (r"pregnan", r"breastfe", r"\bolder\b")
+_unnamed = sorted(n for n, r in _GOLD.items() for w in _STAGE
+                  if re.search(w, r["claim"], re.I) and not re.search(w, r["quote"], re.I))
+t("q21 life-stage: one rule for who is in: a claim that names pregnancy, breastfeeding or older people is a draft"
+  " only if its saved sentence names it too. That rules out 2, 3, 4, 12 and 20 (and 24, out already), and the file"
+  " says so",
+  _unnamed == [2, 3, 4, 12, 20, 24] and not (set(_unnamed) & set(_by_n))
+  and "One rule decides who is in" in _LS["about"] and "n12" in _LS["about"] and "n20" in _LS["about"], _unnamed)
+t("q21 life-stage: the file says which six drafts cite no study and cannot pass the loader today",
+  all(("n%d" % n) in _LS["about"] for n in (6, 8, 10, 16, 18, 29)) and "served_no_cited_study" in _LS["about"]
+  and "cannot pass the loader today" in _LS["about"] and not re.search("[\u2013\u2014]", _LS["about"]),
+  _LS["about"][-420:])
 t("q21 life-stage: claim, NHS address, sentence, date and group are the claims file's own, word for word",
   all(d["claim"] == _GOLD[n]["claim"] and d["authority_url"] == _GOLD[n]["url"] and d["authority_name"] == "NHS"
       and d["authority_url"].startswith("https://www.nhs.uk/") and d["authority_sentence"] == _GOLD[n]["quote"]
@@ -1152,7 +1168,7 @@ t("q21 life-stage: the label is the app's label for the answer the page supports
   all(d["verdict"] == _GOLD[n]["expected"] and d["label"] == library.LABELS[d["verdict"]]
       and d["label"] in ("Likely false", "Likely true") for n, d in _by_n.items()),
   sorted({d["label"] for d in _drafts}))
-t("q21 life-stage: three say yes (the controls 31, 32 and 35) and the other 23 say no",
+t("q21 life-stage: three say yes (the controls 31, 32 and 35) and the other 21 say no",
   sorted(n for n, d in _by_n.items() if d["verdict"] == "true") == [31, 32, 35]
   and all(d["lifestage"]["control"] == (d["verdict"] == "true") for d in _drafts))
 t("q21 life-stage: each reading grade is the code's own figure, and none is above the engine's target",
@@ -1166,11 +1182,35 @@ t("q21 life-stage: every text names the NHS, has no long dash, and says nothing 
       and not re.search(r"\b(stud(y|ies)|trials?|research|evidence|guidelines?|reviews?)\b", _words(d), re.I)
       for d in _drafts))
 t("q21 life-stage: the hedges on the page are kept (unless advised, not usually, if needed, medicines that contain it)",
-  "exception" in _by_n[6]["short_answer"] and "unless you are advised to use it by a doctor or pharmacist" in _by_n[6]["plain_answer"]
+  "unless a doctor or pharmacist advises you to use it" in _by_n[6]["short_answer"]
+  and "unless you are advised to use it by a doctor or pharmacist" in _by_n[6]["plain_answer"]
   and "not usually recommended" in _by_n[7]["short_answer"] and "not usually used" in _by_n[8]["short_answer"]
   and _by_n[35]["short_answer"].endswith("if needed.")
-  and "other medicines that contain paracetamol" in _by_n[25]["short_answer"]
-  and "safer than smoking, but it is not completely risk-free" in _by_n[12]["short_answer"])
+  and "other medicines that contain paracetamol" in _by_n[25]["short_answer"])
+t("q21 life-stage: the short answer of n6 is the page's one sentence, with no added 'the one exception it gives'",
+  _by_n[6]["short_answer"] == "The NHS says to avoid ibuprofen in pregnancy unless a doctor or pharmacist advises you "
+                              "to use it." and "exception" not in _words(_by_n[6]), _by_n[6]["short_answer"])
+t("q21 life-stage: what the saved sentence says is back in four short answers (n16 the age for cows' milk, n25 the"
+  " reason, n27 the harm, n29 the whole drug group)",
+  _by_n[16]["short_answer"] == "The NHS says children under 5 should not have rice drinks in place of breast milk or "
+                               "infant formula, or cows' milk after 1 year old. They may contain too much arsenic."
+  and _by_n[25]["short_answer"] == "The NHS says to avoid taking paracetamol at the same time as other medicines that "
+                                   "contain paracetamol. It gives cold and flu remedies as an example. This is because "
+                                   "you may take too much, which can be dangerous."
+  and _by_n[27]["short_answer"] == "The NHS says not to drink alcohol while taking zopiclone. Alcohol can increase the "
+                                   "effects of the medicine, which can cause breathing problems and make it very "
+                                   "difficult to wake up."
+  and _by_n[29]["short_answer"] == "The NHS says not to take ibuprofen at the same time as other non-steroidal "
+                                   "anti-inflammatory drugs (NSAIDs), such as naproxen or aspirin. This can increase "
+                                   "the risk of serious side effects like stomach ulcers.",
+  [_by_n[n]["short_answer"] for n in (16, 25, 27, 29)])
+t("q21 life-stage: each restored part is in that claim's saved sentence",
+  "after 1 year old" in _by_n[16]["authority_sentence"]
+  and "you may take too much, which can be dangerous" in _by_n[25]["authority_sentence"]
+  and "breathing problems and make it very difficult to wake up" in _by_n[27]["authority_sentence"]
+  and "other non-steroidal anti-inflammatory drugs (NSAIDs), such as naproxen or aspirin" in _by_n[29]["authority_sentence"]
+  and "unless you're advised to by a doctor or pharmacist" in _by_n[6]["authority_sentence"],
+  [_by_n[n]["authority_sentence"] for n in (6, 16, 25, 27, 29)])
 t("q21 life-stage: the wording of three drafts, pinned",
   _by_n[1]["short_answer"] == "The NHS says not to take supplements containing vitamin A when you are pregnant. Too "
                               "much vitamin A can harm your baby's development."
@@ -1183,7 +1223,7 @@ t("q21 life-stage: a draft is not a library entry: the loader refuses every one,
       for d in _drafts))
 _fetched = []
 _made, _left = snap.build_live(_drafts, fetch=lambda claim, base=None: _fetched.append(claim) or (200, ""))
-t("q21 life-stage: every draft waits for the owner: the snapshot script passes over all 26 and reads no page",
+t("q21 life-stage: every draft waits for the owner: the snapshot script passes over all 24 and reads no page",
   all(d["in_batch"] is False for d in _drafts) and _made == [] and _left == [] and _fetched == [], (_left, _fetched))
 library.PATH = str(ROOT / "checked_library.json")
 setting(True)

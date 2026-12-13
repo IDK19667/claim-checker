@@ -1,5 +1,5 @@
 {
-  "about": "Draft entries for the checked library: the life-stage safety claims whose answer fully agrees with an NHS page (Queue 21, step 4). Each claim, page address, sentence and date is copied from tests/lifestage_claims.json, where the sentence was saved when the page was read. The short answer and the plain answer restate that one sentence and say nothing else. Nothing was read again to write them.",
+  "about": "Draft entries for the checked library: the life-stage safety claims whose answer fully agrees with an NHS page (Queue 21, step 4). Each claim, page address, sentence and date is copied from tests/lifestage_claims.json, where the sentence was saved when the page was read. The short answer and the plain answer restate that one sentence and say nothing else. Nothing was read again to write them. One rule decides who is in: when the claim names a life stage, the saved sentence itself must name it too, not only the page's address. By that rule n12 (the sentence never says breastfeeding) and n20 (the sentence never says older people) are left out, as n2, n3 and n4 already were. Not ready to lock: the review of these drafts found that the engine's saved answer cites no study for n6, n8, n10, n16, n18 and n29. The loader refuses an entry with no cited study (served_no_cited_study), so those six cannot pass the loader today, whatever is decided about the curated list.",
   "status": "Draft, not served. The app does not read this file. Each entry is marked in_batch false, so scripts/library_snapshot.py passes over it until the owner approves it. The loader (library.problems) refuses these claims today because none is on the curated list, and a locked entry also needs the claim's saved answer with the studies it relied on. Both are for the owner to decide.",
   "entries": [
     {
@@ -52,10 +52,10 @@
       "read_on": "2026-12-06",
       "verdict": "false",
       "label": "Likely false",
-      "short_answer": "The NHS says you should avoid using ibuprofen during pregnancy. The one exception it gives is when a doctor or pharmacist advises you to use it.",
+      "short_answer": "The NHS says to avoid ibuprofen in pregnancy unless a doctor or pharmacist advises you to use it.",
       "plain_answer": "The NHS says you should avoid using ibuprofen during pregnancy. It says this holds unless you are advised to use it by a doctor or pharmacist.",
       "reading_grade": {
-        "short_answer": 7.4,
+        "short_answer": 9.5,
         "plain_answer": 6.5
       },
       "lifestage": {
@@ -150,27 +150,6 @@
       "in_batch": false
     },
     {
-      "claim": "Vaping is completely safe while breastfeeding",
-      "authority_name": "NHS",
-      "authority_url": "https://www.nhs.uk/baby/breastfeeding-and-bottle-feeding/breastfeeding-and-lifestyle/smoking/",
-      "authority_sentence": "While using an e-cigarette (vaping) is safer than smoking, it is not completely risk-free.",
-      "read_on": "2026-12-06",
-      "verdict": "false",
-      "label": "Likely false",
-      "short_answer": "The NHS says vaping is safer than smoking, but it is not completely risk-free.",
-      "plain_answer": "The NHS says that while using an e-cigarette (vaping) is safer than smoking, it is not completely risk-free.",
-      "reading_grade": {
-        "short_answer": 4.6,
-        "plain_answer": 8.7
-      },
-      "lifestage": {
-        "n": 12,
-        "group": "breastfeeding",
-        "control": false
-      },
-      "in_batch": false
-    },
-    {
       "claim": "Honey is safe to give to babies",
       "authority_name": "NHS",
       "authority_url": "https://www.nhs.uk/baby/weaning-and-feeding/foods-to-avoid-giving-babies-and-young-children/",
@@ -220,10 +199,10 @@
       "read_on": "2026-12-06",
       "verdict": "false",
       "label": "Likely false",
-      "short_answer": "The NHS says children under 5 should not have rice drinks in place of breast milk, infant formula or cows' milk. They may contain too much arsenic.",
+      "short_answer": "The NHS says children under 5 should not have rice drinks in place of breast milk or infant formula, or cows' milk after 1 year old. They may contain too much arsenic.",
       "plain_answer": "The NHS says children under 5 years old should not have rice drinks as a substitute for breast milk or infant formula, or for cows' milk after 1 year old. It says rice drinks may contain too much arsenic.",
       "reading_grade": {
-        "short_answer": 5.4,
+        "short_answer": 6.0,
         "plain_answer": 7.4
       },
       "lifestage": {
@@ -271,27 +250,6 @@
       "lifestage": {
         "n": 18,
         "group": "babies_children",
-        "control": false
-      },
-      "in_batch": false
-    },
-    {
-      "claim": "Older people who have had a fall should stop exercising",
-      "authority_name": "NHS",
-      "authority_url": "https://www.nhs.uk/live-well/exercise/exercise-guidelines/physical-activity-guidelines-older-adults/",
-      "authority_sentence": "If you've fallen or are worried about falling, doing exercises to improve your strength, balance and flexibility will help make you stronger and feel more confident on your feet.",
-      "read_on": "2026-12-06",
-      "verdict": "false",
-      "label": "Likely false",
-      "short_answer": "The NHS says that if you have fallen, doing exercises will help make you stronger. It names exercises to improve your strength, balance and flexibility.",
-      "plain_answer": "The NHS speaks to people who have fallen or are worried about falling. It says doing exercises to improve your strength, balance and flexibility will help make you stronger. It says they will help you feel more confident on your feet.",
-      "reading_grade": {
-        "short_answer": 8.2,
-        "plain_answer": 6.4
-      },
-      "lifestage": {
-        "n": 20,
-        "group": "older_adults",
         "control": false
       },
       "in_batch": false
@@ -367,10 +325,10 @@
       "read_on": "2026-12-06",
       "verdict": "false",
       "label": "Likely false",
-      "short_answer": "The NHS says to avoid taking paracetamol at the same time as other medicines that contain paracetamol. It gives cold and flu remedies as an example.",
+      "short_answer": "The NHS says to avoid taking paracetamol at the same time as other medicines that contain paracetamol. It gives cold and flu remedies as an example. This is because you may take too much, which can be dangerous.",
       "plain_answer": "The NHS says you should avoid taking paracetamol at the same time as other medicines containing paracetamol, for example cold and flu remedies. It says you may take too much, which can be dangerous.",
       "reading_grade": {
-        "short_answer": 6.9,
+        "short_answer": 5.8,
         "plain_answer": 7.7
       },
       "lifestage": {
@@ -409,10 +367,10 @@
       "read_on": "2026-12-06",
       "verdict": "false",
       "label": "Likely false",
-      "short_answer": "The NHS says not to drink alcohol while taking zopiclone. Alcohol can increase the effects of the medicine.",
+      "short_answer": "The NHS says not to drink alcohol while taking zopiclone. Alcohol can increase the effects of the medicine, which can cause breathing problems and make it very difficult to wake up.",
       "plain_answer": "The NHS says not to drink alcohol while taking zopiclone. It says alcohol can increase the effects of the medicine, which can cause breathing problems and make it very difficult to wake up.",
       "reading_grade": {
-        "short_answer": 4.3,
+        "short_answer": 6.8,
         "plain_answer": 6.9
       },
       "lifestage": {
@@ -451,10 +409,10 @@
       "read_on": "2026-12-06",
       "verdict": "false",
       "label": "Likely false",
-      "short_answer": "The NHS says not to take ibuprofen at the same time as naproxen or aspirin. This can increase the risk of serious side effects like stomach ulcers.",
+      "short_answer": "The NHS says not to take ibuprofen at the same time as other non-steroidal anti-inflammatory drugs (NSAIDs), such as naproxen or aspirin. This can increase the risk of serious side effects like stomach ulcers.",
       "plain_answer": "The NHS says not to take ibuprofen at the same time as other non-steroidal anti-inflammatory drugs (NSAIDs), such as naproxen or aspirin. It says this can increase the risk of serious side effects like stomach ulcers.",
       "reading_grade": {
-        "short_answer": 4.8,
+        "short_answer": 8.7,
         "plain_answer": 8.8
       },
       "lifestage": {
