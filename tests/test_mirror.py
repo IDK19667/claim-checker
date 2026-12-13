@@ -180,6 +180,86 @@ t("mirror.py names no claim, remedy or illness",
   [w for w in _NAMES if __import__("re").search(rf"\b{w}", _SOURCE, __import__("re").IGNORECASE)])
 t("mirror.py holds no em or en dash", "\u2014" not in _SOURCE and "\u2013" not in _SOURCE)
 
+# ---- 10. claim_words_replaced: mirror.row_for ---------------------------------
+import breakdown  # noqa: E402
+import verdict  # noqa: E402
+
+ROW_STUDIES = [{"pmid": "71", "title": "A randomised trial"}]
+
+
+def row(shown, raw, tldr, explanation="The trial found no change in blood sugar (Study 1). So the claim is false.",
+        says=("A trial of 300 adults found no change (Study 1).", "This claim is a myth."),
+        still="Whether longer trials agree.", asked=VINEGAR, shown_tldr=None, studies=ROW_STUDIES, deeper=True):
+    bd = {"says": list(says)} if deeper else None
+    plain_row = {"verdict": raw, "tldr": tldr, "explanation": explanation, "breakdown": bd, "still_open": still,
+                 "cited_studies": ["71"], "studies": studies, "search_query": "(vinegar) AND (diabetes)"}
+    return mirror.row_for(asked, plain_row, {"verdict": shown, "tldr": shown_tldr or tldr, "breakdown": bd})
+
+
+FACT = "Apple cider vinegar does not cure diabetes, though it may lower blood sugar a little."
+got = row("false", "false", FACT)
+t("row_for: a plain claim shown false gives the typed claim true, with the sentence of fact kept",
+  got["verdict"] == "true" and got["tldr"] == FACT, got)
+t("row_for: the studies, the citations and the search are the plain claim's",
+  got["studies"] == ROW_STUDIES and got["cited_studies"] == ["71"] and got["search_query"] == "(vinegar) AND (diabetes)")
+t("row_for: a sentence that takes a side on 'the claim' goes from the explanation and the deeper layer",
+  got["explanation"] == "The trial found no change in blood sugar (Study 1)."
+  and got["breakdown"]["says"] == ["A trial of 300 adults found no change (Study 1)."], got)
+t("row_for: still open is never empty", got["still_open"] == "Whether longer trials agree."
+  and row("false", "false", FACT, still="")["still_open"] == "Whether any study has tested this claim directly.")
+got = row("false", "false", "Studies do not support this, so the claim is false.")
+t("claim_words_replaced: 'so the claim is false' gives the exact fixed sentence under a mirrored true",
+  got["verdict"] == "true" and got["tldr"] == "The studies found point the same way as this claim.", got)
+got = row("true", "true", "Yes, the claim is true.")
+t("claim_words_replaced: 'the claim is true' gives the exact fixed sentence under a mirrored false",
+  got["verdict"] == "false" and got["tldr"] == "The studies found point the other way from this claim.", got)
+got = row("false", "false", "Apple cider vinegar does cure diabetes.")
+t("claim_words_replaced: a short answer that argues with the mirrored label is replaced",
+  got["verdict"] == "true" and got["tldr"] == mirror.SAME_WAY, got)
+got = row("false", "false", "This is a myth.")
+t("claim_words_replaced: a side word alone ('myth') is replaced", got["tldr"] == mirror.SAME_WAY, got)
+got = row("complicated", "complicated", "It is partly true that vinegar helps.")
+t("claim_words_replaced: a side word under an open answer gives the exact fixed sentence",
+  got["verdict"] == "complicated" and got["tldr"] == "The studies found do not give a plain yes or no on this claim.", got)
+got = row("complicated", "complicated", "Trials disagree on whether vinegar helps with diabetes.",
+          explanation="Two trials disagree (Study 1). The claim is overstated. No study tests this claim for a year.")
+t("row_for: an open answer keeps its own sentence, and only a side word goes from its explanation",
+  got["verdict"] == "complicated" and got["tldr"] == "Trials disagree on whether vinegar helps with diabetes."
+  and got["explanation"] == "Two trials disagree (Study 1). No study tests this claim for a year.", got)
+got = row("complicated", "true", verdict.LOW_CERTAINTY_TLDR)
+t("row_for: code's own 'point towards yes' (a yes to the plain claim) is replaced under the typed one",
+  got["verdict"] == "complicated" and got["tldr"] == mirror.NO_PLAIN_ANSWER, got)
+for fixed in (verdict.THIN_TLDR, verdict.UNTESTED_TLDR, verdict.NO_STUDIES_TLDR):
+    got = row("insufficient", "insufficient", fixed)
+    t(f"row_for: code's own {fixed[:40]!r} stays as it is", got["verdict"] == "insufficient" and got["tldr"] == fixed, got)
+got = row("insufficient", "insufficient", "It is not true that anything was tested.")
+t("claim_words_replaced: an untested answer with a side word gets the untested takeaway",
+  got["tldr"] == verdict.UNTESTED_TLDR, got)
+got = row("insufficient", "insufficient", "It is not true that anything was tested.", studies=[])
+t("claim_words_replaced: and the no studies takeaway when no study was found", got["tldr"] == verdict.NO_STUDIES_TLDR, got)
+t("row_for: the label is the mirror of the label SHOWN, not the one saved (a capped true stays complicated)",
+  row("complicated", "true", "Vinegar lowers blood sugar, but the certainty of that evidence is low.")["verdict"] == "complicated"
+  and row("insufficient", "false", verdict.UNTESTED_TLDR)["verdict"] == "insufficient")
+t("row_for: a page that shows no deeper layer for the plain claim gives none to the typed one",
+  row("insufficient", "false", verdict.UNTESTED_TLDR, deeper=False)["breakdown"] is None)
+for doctor in verdict._GUIDE_DOCTORS:
+    t(f"row_for: a short answer ending with the doctor line {doctor[:30]!r} is not mirrored",
+      row("false", "false", f"Major health guidelines say: keep to proven treatment. {doctor}") is None)
+t("row_for: nothing to mirror gives None",
+  mirror.row_for(VINEGAR, None, {"verdict": "false", "tldr": FACT}) is None
+  and mirror.row_for(VINEGAR, {"verdict": "false"}, {"verdict": "odd", "tldr": FACT}) is None
+  and mirror.row_for(VINEGAR, {"verdict": "false"}, None) is None)
+for stamp, sentence in (("true", mirror.SAME_WAY), ("false", mirror.OTHER_WAY), ("complicated", mirror.NO_PLAIN_ANSWER),
+                        ("insufficient", verdict.UNTESTED_TLDR), ("insufficient", verdict.NO_STUDIES_TLDR)):
+    t(f"claim_words_replaced: the fixed sentence for {stamp} has no dash, fits the short answer and agrees with its label",
+      "\u2014" not in sentence and "\u2013" not in sentence and len(sentence) <= verdict.TLDR_MAX
+      and breakdown.stamp_conflict(stamp, sentence, "", VINEGAR) is None
+      and breakdown.stamp_conflict(stamp, sentence, "", "Apple cider vinegar cures diabetes") is None
+      and sentence in (mirror.fixed_sentence(stamp, ROW_STUDIES), mirror.fixed_sentence(stamp, [])),
+      (sentence, breakdown.stamp_conflict(stamp, sentence, "", VINEGAR)))
+t("claim_words_replaced: the fixed sentences never take a side word themselves, so no later pass replaces them again",
+  not any(mirror._SIDE.search(x) for x in (mirror.SAME_WAY, mirror.OTHER_WAY, mirror.NO_PLAIN_ANSWER)))
+
 import app as appmod  # noqa: E402
 
 t("mirror.MAX_CLAIM_CHARS is app.MAX_CLAIM_CHARS", mirror.MAX_CLAIM_CHARS == appmod.MAX_CLAIM_CHARS)

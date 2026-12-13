@@ -12,6 +12,7 @@ app. Three things live here:
 
     plain_of(claim)   the plain claim, or None (then today's path, unchanged)
     MIRROR            the label a "not" claim takes from its plain claim's
+    row_for(...)      the typed claim's saved answer, made from the plain one's
     refusal(claim)    which lines of the gate refused it (for tests and notes)
 
 The gate is direction blind and works from word classes and the readers the
@@ -230,3 +231,90 @@ def refusal(claim) -> list[str]:
     """Every line of the gate that refuses this claim, in the gate's order;
     empty when the claim has a plain claim. For tests and for the notes."""
     return _gate(claim, every=True)[1]
+
+
+# ---- the typed claim's answer, from the plain claim's -------------------------
+# Words that take a side on "the claim". Written about the plain claim, they
+# point the wrong way under the typed one.
+_SIDE = re.compile(r"\b(?:true|false|untrue|correct|incorrect|accurate|inaccurate|myths?|debunk\w*|overstat\w*|"
+                   r"exaggerat\w*)\b", re.IGNORECASE)
+_CLAIM_WORD = re.compile(r"\bclaims?\b", re.IGNORECASE)
+
+# The short answer when the plain claim's own cannot stand under the typed
+# claim. Each says only which way the studies point for the claim as typed.
+SAME_WAY = "The studies found point the same way as this claim."
+OTHER_WAY = "The studies found point the other way from this claim."
+NO_PLAIN_ANSWER = "The studies found do not give a plain yes or no on this claim."
+
+
+def fixed_sentence(stamp: str, studies) -> str:
+    """The fixed short answer for a typed claim stamped `stamp`."""
+    if stamp == "true":
+        return SAME_WAY
+    if stamp == "false":
+        return OTHER_WAY
+    if stamp == "complicated":
+        return NO_PLAIN_ANSWER
+    return verdict.UNTESTED_TLDR if studies else verdict.NO_STUDIES_TLDR
+
+
+def _takes_side(text: str) -> bool:
+    return bool(_CLAIM_WORD.search(text or "") or _SIDE.search(text or ""))
+
+
+def row_for(asked: str, plain_row: dict, shown_plain: dict) -> dict | None:
+    """
+    The answer saved for `asked` (the claim as typed, a "not" wording), made
+    from its plain claim's answer: `plain_row` is the plain claim's saved
+    answer and `shown_plain` what its page shows (app._check_response, without
+    the joined safety line). The label is the MIRROR of the label the plain
+    claim's page SHOWS, so it is never surer than that page. The studies, the
+    citations and the search are the plain claim's.
+
+    The sentences were written about the plain claim. A sentence of fact
+    reads the same under either wording; one that takes a side on "the claim"
+    does not, so it goes, and a short answer that would turn round is replaced
+    by a fixed sentence. None when the answer cannot be mirrored (the caller
+    then checks the typed claim as it always was).
+    """
+    shown_plain = shown_plain or {}
+    seen = shown_plain.get("verdict")
+    if not plain_row or seen not in MIRROR:
+        return None
+    stamp = MIRROR[seen]
+    short = str(shown_plain.get("tldr") or "").strip()
+    # A doctor line belongs to a claim the gate refuses. One here means the
+    # gate and the engine disagree about the claim: do not mirror.
+    if any(short.endswith(line) for line in verdict._GUIDE_DOCTORS):
+        return None
+    studies = plain_row.get("studies") or []
+    if stamp in ("true", "false"):
+        turns = (not short or _takes_side(short)
+                 or breakdown.stamp_conflict(stamp, short, "", asked) is not None)
+    else:
+        # Code's own "point towards yes" is a yes to the plain claim.
+        turns = (not short or short == verdict.LOW_CERTAINTY_TLDR
+                 or (bool(_SIDE.search(short))
+                     and short not in (verdict.THIN_TLDR, verdict.UNTESTED_TLDR, verdict.NO_STUDIES_TLDR)))
+    if turns:
+        short = fixed_sentence(stamp, studies)
+    explanation = str(plain_row.get("explanation") or "")
+    # A page that shows no deeper layer for the plain claim (an answer resting
+    # on no study) shows none for the typed one.
+    deeper = plain_row.get("breakdown") if shown_plain.get("breakdown") else None
+    # Under a plain yes or no every sentence about "the claim" took that side.
+    # Under an open answer only a side word can turn round ("the claim is
+    # overstated"); "no study tests this claim" reads the same either way.
+    rated = plain_row.get("verdict") in ("true", "false")
+    sided = _takes_side if rated else (lambda text: bool(_SIDE.search(text or "")))
+    unsided = lambda text: " ".join(s for s in breakdown.sentences(text or "") if not sided(s))
+    explanation = unsided(explanation)
+    if deeper:
+        deeper = {**deeper, "says": [t for t in (unsided(x) for x in deeper.get("says") or []) if t]}
+    out = verdict._restamp(
+        {"verdict": plain_row.get("verdict"), "tldr": short, "explanation": explanation, "breakdown": deeper,
+         "still_open": plain_row.get("still_open") or ""}, stamp, short, "", asked)
+    return {"verdict": stamp, "tldr": out["tldr"], "explanation": out["explanation"],
+            "still_open": out["still_open"], "breakdown": out["breakdown"],
+            "cited_studies": list(plain_row.get("cited_studies") or []), "studies": studies,
+            "search_query": plain_row.get("search_query") or ""}
