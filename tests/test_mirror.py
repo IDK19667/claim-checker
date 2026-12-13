@@ -83,6 +83,13 @@ for claim, plain in (("The need for sleep does not fall with age", "The need for
                      ("Seatbelts do not save lives", "Seatbelts save lives")):
     t(f"gate line 11 looks for a need word after the denial only, and for a medicine by name: {claim!r} is mirrored",
       mirror.plain_of(claim) == plain, (mirror.plain_of(claim), mirror.refusal(claim)))
+# Line 12 refuses a measure, a quantity or a limit word, and leaves its neighbours alone.
+for claim, plain in (("Allergies are not contagious", "Allergies are contagious"),
+                     ("Too much salt is not bad for you", "Too much salt is bad for you"),
+                     ("Halibut is not an oily fish", "Halibut is an oily fish"),
+                     ("All-day sitting does not weaken your back", "All-day sitting weakens your back")):
+    t(f"gate line 12 (a measure, a quantity or a limit word) leaves {claim!r} mirrored",
+      mirror.plain_of(claim) == plain, (mirror.plain_of(claim), mirror.refusal(claim)))
 
 # The rewrites of the design's table, one each (not from the recorded table).
 REWRITES = [
@@ -161,6 +168,23 @@ REFUSED = [
     ("Smear tests are not necessary", "11 "), ("Protein is not essential for muscle", "11 "),
     ("Walking 10,000 steps a day is not necessary for health", "11 "), ("Rest is not required after a sprain", "11 "),
     ("Adults do not have to drink milk", "11 "), ("A cut does not have to be covered", "11 "),
+    # Not a clean opposite: a measure, a quantity or a limit word.
+    ("Eight hours of sleep is not enough for teenagers", "12 "),
+    ("Vitamin D from sunlight is not enough in winter", "12 "),
+    ("Diet alone cannot control type 2 diabetes", "12 "),
+    ("Some supplements do not work", "12 "),
+    ("Most vitamins do not help", "12 "),
+    ("All calories are not equal", "12 "),
+    ("Every diet does not work", "12 "),
+    ("Protein is not enough for muscle", "12 "),
+    ("Walking is not sufficient exercise", "12 "),
+    ("Green tea does not help most people", "12 "),
+    ("Stretching by itself does not prevent injury", "12 "),
+    ("Many probiotics do not survive the stomach", "12 "),
+    ("Yoga is not very good for the back", "12 "),
+    ("Ginger does not help much", "12 "),
+    ("Naps do not usually help", "12 "),
+    ("Only red meat does not raise cholesterol", "12 "),
 ]
 for claim, line in REFUSED:
     why = mirror.refusal(claim)

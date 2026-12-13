@@ -77,6 +77,18 @@ _JOINED = re.compile(r"\b(?:and|or|but)\b|[;,]", re.IGNORECASE)
 # reader to skip care, so both keep the path they have today.
 _NEED = re.compile(r"\b(?:need|needs|needed|necessary|require|requires|required|essential|have to|has to)\b",
                    re.IGNORECASE)
+# A measure word after the denial ("not enough", "not very", "does not help
+# most people"), a quantity word that opens the claim ("Some", "Most", "All")
+# or a limit word anywhere ("alone", "only", "by itself"): the claim and its
+# plain claim can both be partly right, so neither is the mirror of the other.
+_MEASURE = re.compile(
+    r"\b(?:enough|sufficient|sufficiently|adequate|adequately|plenty|ample|too|very|quite|fairly|entirely|"
+    r"completely|fully|totally|wholly|purely|mainly|mostly|largely|usually|often|generally|normally|typically|"
+    r"sometimes|always|rarely|seldom|occasionally|frequently|commonly|every|each|all|most|many|much|some|few|"
+    r"several|both|half|a lot|lots)\b", re.IGNORECASE)
+_QUANTITY_OPENS = re.compile(r"(?:some|most|many|few|several|all|every|each|both|half)\b(?!-)", re.IGNORECASE)
+_LIMIT = re.compile(r"\b(?:alone|only|solely|merely|by itself|by themselves|on its own|on their own)\b",
+                    re.IGNORECASE)
 
 
 def _typed(claim) -> str:
@@ -217,6 +229,9 @@ def _gate(claim, every: bool = False) -> tuple[str | None, list[str]]:
             return None, refused
     after = text[found.end():] if found else ""
     if (verdict._FORGO_NAMES.search(text) or _NEED.search(after)) and no("11 names a medicine, or denies a need"):
+        return None, refused
+    if (_MEASURE.search(after) or _QUANTITY_OPENS.match(text) or _LIMIT.search(text)) \
+            and no("12 a measure, quantity or limit word"):
         return None, refused
     plain, why = _rewrite(text)
     if plain is None:
