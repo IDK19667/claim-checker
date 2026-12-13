@@ -977,6 +977,24 @@ t("q21 chicken soup: label unchanged, date, difference and reading grades in ord
 t("q21 chicken soup: with the setting on the app serves the corrected text, no search and no model call",
   as_served(_e, _r, _n), (_n, _r.get("tldr")))
 
+# Fiber: good bacteria and helpful acids are not on the NHS page, which says digestion and constipation only.
+_e, _text, (_r, _n) = corrected("Eating more fiber improves your gut health")
+t("q21 fiber: the short answer is the one NHS sentence, in the reader's spelling",
+  _e["served"]["tldr"] == "The NHS says choosing foods with fiber can help with your digestion and prevent "
+                          "constipation.", _e["served"]["tldr"])
+t("q21 fiber: the plain answer is that sentence, and says the page does not mention gut bacteria",
+  _e["plain_answer"] == "The NHS says choosing foods with fiber can help with your digestion and prevent "
+                        "constipation. The NHS page does not mention gut bacteria.", _e["plain_answer"])
+t("q21 fiber: still open says what the page covers and what it leaves out",
+  _e["served"]["still_open"] == "The NHS page speaks of digestion and constipation. It does not use the word gut or "
+                                "mention gut bacteria.", _e["served"]["still_open"])
+t("q21 fiber: nothing in the locked text says fiber feeds bacteria or makes acids, as if the NHS had said so",
+  not any(x in _text for x in ("feeding good bacteria", "feeds the good bacteria", "helpful acids", "Studies show",
+                               "optimal dose")), _text)
+t("q21 fiber: label unchanged, date, difference and reading grades in order", sound(_e, "Likely true"))
+t("q21 fiber: with the setting on the app serves the corrected text, no search and no model call",
+  as_served(_e, _r, _n), (_n, _r.get("tldr")))
+
 # (end of the Queue 21 corrected entries)
 write_lib([])
 

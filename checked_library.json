@@ -2476,8 +2476,8 @@
     "authority_name": "NHS",
     "authority_url": "https://www.nhs.uk/live-well/eat-well/digestive-health/how-to-get-more-fibre-into-your-diet/",
     "authority_sentence": "Choosing foods with fibre can also help with your digestion and prevent constipation.",
-    "read_on": "2026-12-05",
-    "plain_answer": "Eating more fiber is likely good for your gut. Studies show fiber feeds the good bacteria in your gut. The NHS says fiber helps your digestion and helps prevent constipation.",
+    "read_on": "2026-12-06",
+    "plain_answer": "The NHS says choosing foods with fiber can help with your digestion and prevent constipation. The NHS page does not mention gut bacteria.",
     "checked_by": "the site owner",
     "served": {
       "breakdown": {
@@ -2600,7 +2600,7 @@
       "search_broadened": false,
       "search_query_used": "(dietary fiber OR dietary fibre OR fiber OR fibre) AND (gastrointestinal health OR gut health OR gastrointestinal microbiome OR gut microbiome OR gastrointestinal microbiota OR gut microbiota)",
       "share_url": "https://checkevident.com/?q=Eating%20more%20fiber%20improves%20your%20gut%20health",
-      "still_open": "We still need more clarity on the optimal dose, type, and source of fiber required for everyone.",
+      "still_open": "The NHS page speaks of digestion and constipation. It does not use the word gut or mention gut bacteria.",
       "studies": [
         {
           "abstract": "BACKGROUND: Dysfunction of the gut microbiota is frequently reported as a manifestation of chronic diseases, and therefore presents as a modifiable risk factor in their development. Diet is a major regulator of the gut microbiota, and certain types of dietary fiber may modify bacterial numbers and metabolism, including short-chain fatty acid (SCFA) generation.\nOBJECTIVE: A systematic review and meta-analysis were undertaken to assess the effect of dietary fiber interventions on gut microbiota composition in healthy adults.\nDESIGN: A systematic search was conducted across MEDLINE, EMBASE, CENTRAL, and CINAHL for randomized controlled trials using culture and/or molecular microbiological techniques evaluating the effect of fiber intervention on gut microbiota composition in healthy adults. Meta-analyses via a random-effects model were performed on alpha diversity, prespecified bacterial abundances including Bifidobacterium and Lactobacillus spp., and fecal SCFA concentrations comparing dietary fiber interventions with placebo/low-fiber comparators.\nRESULTS: A total of 64 studies involving 2099 participants were included. Dietary fiber intervention resulted in higher abundance of Bifidobacterium spp. (standardized mean difference (SMD): 0.64; 95% CI: 0.42, 0.86; P < 0.00001) and Lactobacillus spp. (SMD: 0.22; 0.03, 0.41; P = 0.02) as well as fecal butyrate concentration (SMD: 0.24; 0.00, 0.47; P = 0.05) compared with placebo/low-fiber comparators. Subgroup analysis revealed that fructans and galacto-oligosaccharides led to significantly greater abundance of both Bifidobacterium spp. and Lactobacillus spp. compared with comparators (P < 0.00001 and P = 0.002, respectively). No differences in effect were found between fiber intervention and comparators for α-diversity, abundances of other prespecified bacteria, or other SCFA concentrations.\nCONCLUSIONS: Dietary fiber intervention, particularly involving fructans and galacto-oligosaccharides, leads to higher fecal abundance of Bifidobacterium and Lactobacillus spp. but does not affect α-diversity. Further research is required to better understand the role of individual fiber types on the growth of microbes and the overall gut microbial community. This review was registered at PROSPERO as CRD42016053101.",
@@ -2943,13 +2943,28 @@
           "year": "2018"
         }
       ],
-      "tldr": "Eating more fiber improves your gut health by feeding good bacteria and producing helpful acids.",
+      "tldr": "The NHS says choosing foods with fiber can help with your digestion and prevent constipation.",
       "typed": null,
       "typed_reason": null,
       "verdict": "true"
     },
     "snapshot_at": "2026-12-06T04:09:52+00:00",
-    "snapshot_source": "GET https://checkevident.com/?q=Eating%20more%20fiber%20improves%20your%20gut%20health"
+    "snapshot_source": "GET https://checkevident.com/?q=Eating%20more%20fiber%20improves%20your%20gut%20health",
+    "reading_grade": {
+      "short_answer": 8.0,
+      "plain_answer": 6.3
+    },
+    "corrected": {
+      "on": "2026-12-13",
+      "difference": "The whole short answer (feeding good bacteria, producing helpful acids) and half of the plain answer were not on the NHS page. The page says only that foods with fibre can help with your digestion and prevent constipation. It does not mention gut bacteria.",
+      "fields": [
+        "plain_answer",
+        "short answer",
+        "still open",
+        "read_on"
+      ],
+      "source": "page sentences saved on 2026-12-06 in the Queue 20 library review"
+    }
   },
   {
     "claim": "Apple cider vinegar cures diabetes",
