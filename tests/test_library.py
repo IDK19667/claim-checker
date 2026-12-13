@@ -1098,6 +1098,36 @@ _lacking = [(k, w) for k, e in _FILE.items() for w in (e["served"]["tldr"], e["p
 t("q21: no locked short answer, plain answer or still open, in any of the 8 entries, says what a page leaves out",
   len(_FILE) == 8 and _lacking == [], _lacking)
 
+# The engine's own label check, on every shipped entry. Every engine answer has to pass breakdown.stamp_conflict (the
+# label and the short answer must not argue); the loader does not run it, so hand-written text could skip it. It is
+# called here the way the engine calls it: the label's verdict, the short answer, no explanation, the claim.
+# LABEL_CHECK_EXPECTED_FAILURES names any entry allowed to fail, with a one-line reason. It is empty: all 8 pass on
+# their wording as it stands, and nothing in library.py or breakdown.py was changed to get there.
+LABEL_CHECK_EXPECTED_FAILURES = {}  # claim -> the reason it is allowed to fail
+_argues = {k: breakdown.stamp_conflict(e["served"]["verdict"], e["served"]["tldr"], "", k) for k, e in _FILE.items()}
+_failing = sorted(k for k, why in _argues.items() if why)
+t("q21 label check: all 8 library entries were checked, and each short answer agrees with its own label",
+  len(_argues) == 8 and _failing == sorted(LABEL_CHECK_EXPECTED_FAILURES), _failing)
+t("q21 label check: no entry is exempt, so the list of expected failures is empty",
+  LABEL_CHECK_EXPECTED_FAILURES == {} and all(k in _FILE for k in LABEL_CHECK_EXPECTED_FAILURES))
+t("q21 label check: it also passes with each entry's own explanation read alongside the short answer",
+  [k for k, e in _FILE.items()
+   if breakdown.stamp_conflict(e["served"]["verdict"], e["served"]["tldr"], e["served"].get("explanation") or "", k)]
+  == [])
+t("q21 label check: the check has teeth: the three short answers it was added for still fail it",
+  all(breakdown.stamp_conflict(v, w, "", k) for v, w, k in (
+      ("complicated", "Chicken soup will not cure your cold. Warm liquids such as soup may give you relief from your "
+                      "symptoms for a short time.", "Chicken soup helps you get over a cold"),
+      ("complicated", "Probiotics have shown promise for a variety of health purposes. In most cases it is not yet "
+                      "known which probiotics help and which do not.", "Probiotics improve gut health"),
+      ("complicated", "In studies of children, melatonin improved the time to fall asleep. For chronic insomnia, two "
+                      "guideline groups found not enough strong evidence to recommend it.",
+       "Melatonin helps you fall asleep"))))
+t("q21 label check: every stored reading grade is at or under the engine's target",
+  all(max(e["reading_grade"].values()) <= breakdown.TARGET_GRADE for e in _FILE.values() if "reading_grade" in e)
+  and sum("reading_grade" in e for e in _FILE.values()) == 6,
+  {k: e.get("reading_grade") for k, e in _FILE.items()})
+
 # (end of the Queue 21 corrected entries)
 write_lib([])
 
