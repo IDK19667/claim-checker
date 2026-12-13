@@ -109,7 +109,8 @@
    "listed": "Vitamin B12 gives you more energy",
    "plain": null,
    "refused_by": [
-    "2 denies a harm"
+    "2 denies a harm",
+    "14 a comparative with the other side left out"
    ]
   },
   {
@@ -278,8 +279,10 @@
    "id": "blue-light-glasses-help-you-sleep-better",
    "claim": "Blue light glasses don't help you sleep better",
    "listed": "Blue light glasses help you sleep better",
-   "plain": "Blue light glasses help you sleep better",
-   "refused_by": []
+   "plain": null,
+   "refused_by": [
+    "14 a comparative with the other side left out"
+   ]
   },
   {
    "id": "bovine-colostrum-boosts-immunity",

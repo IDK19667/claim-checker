@@ -72,8 +72,8 @@ for row in GATE:
     why = mirror.refusal(row["claim"])
     t(f"gate_table_49: {row['claim']!r} is refused by the recorded lines ({row['refused_by']})",
       why == row["refused_by"] and bool(why) == (row["plain"] is None), why)
-t("gate_table_49: 38 of the 49 are mirrored and 11 refused",
-  sum(1 for r in GATE if r["plain"]) == 38 and sum(1 for r in GATE if not r["plain"]) == 11)
+t("gate_table_49: 37 of the 49 are mirrored and 12 refused",
+  sum(1 for r in GATE if r["plain"]) == 37 and sum(1 for r in GATE if not r["plain"]) == 12)
 for claim, plain in NAMED.items():
     t(f"gate_table_49: named claim {claim!r} gives {plain!r}", mirror.plain_of(claim) == plain, mirror.plain_of(claim))
 # A need word before the denial is the claim's subject, not a need denied.
@@ -95,6 +95,13 @@ for claim, plain in (("Whey protein does not build muscle", "Whey protein builds
                      ("Wheat is not bad for you", "Wheat is bad for you"),
                      ("Whiplash does not heal in a week", "Whiplash heals in a week")):
     t(f"gate line 13 (a condition) leaves {claim!r} mirrored",
+      mirror.plain_of(claim) == plain, (mirror.plain_of(claim), mirror.refusal(claim)))
+# Line 14 refuses a comparative with the other side left out, and leaves its neighbours alone.
+for claim, plain in (("Garlic does not lower blood pressure", "Garlic lowers blood pressure"),
+                     ("Water does not cure headaches", "Water cures headaches"),
+                     ("Butter is not a health food", "Butter is a health food"),
+                     ("Ginger does not settle the stomach", "Ginger settles the stomach")):
+    t(f"gate line 14 (a comparative with the other side left out) leaves {claim!r} mirrored",
       mirror.plain_of(claim) == plain, (mirror.plain_of(claim), mirror.refusal(claim)))
 
 # The rewrites of the design's table, one each (not from the recorded table).
@@ -202,6 +209,17 @@ REFUSED = [
     ("Zinc does not help until day three", "13 "),
     ("Protein does not build muscle whenever you eat it", "13 "),
     ("Fasting is not healthy provided you drink water", "13 "),
+    # Not a clean opposite: a comparative with the other side left out.
+    ("Brown rice is not better for you", "14 "),
+    ("Diet soda is not worse for you", "14 "),
+    ("5 mg of melatonin does not work better", "14 "),
+    ("Red wine is not healthier", "14 "),
+    ("Oat milk is not the best milk", "14 "),
+    ("Protein shakes do not build more muscle", "14 "),
+    ("Blue light glasses don't help you sleep better", "14 "),
+    ("Standing desks do not make you live longer", "14 "),
+    ("Cold water does not burn fewer calories", "14 "),
+    ("Organic food is not superior", "14 "),
 ]
 for claim, line in REFUSED:
     why = mirror.refusal(claim)

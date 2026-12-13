@@ -93,6 +93,14 @@ _LIMIT = re.compile(r"\b(?:alone|only|solely|merely|by itself|by themselves|on i
 # and not about the thing, and the plain claim would carry the condition over.
 _CONDITION = re.compile(r"\b(?:if|when|whenever|unless|as long as|so long as|provided|providing|until|while|whilst)\b",
                         re.IGNORECASE)
+# A comparative after the denial with the other side left out ("is not better
+# for you"): better than what is not said, so the plain claim is not the
+# opposite. "lower" is not here: it is the verb of "does not lower".
+_COMPARATIVE = re.compile(
+    r"\b(?:better|worse|best|worst|more|most|less|least|fewer|healthier|safer|stronger|weaker|faster|slower|"
+    r"longer|shorter|higher|greater|bigger|smaller|larger|easier|harder|quicker|sooner|earlier|younger|older|"
+    r"lighter|heavier|cheaper|richer|poorer|fitter|leaner|slimmer|thinner|smarter|sharper|deeper|calmer|"
+    r"happier|sicker|superior|inferior|further)\b", re.IGNORECASE)
 
 
 def _typed(claim) -> str:
@@ -238,6 +246,9 @@ def _gate(claim, every: bool = False) -> tuple[str | None, list[str]]:
             and no("12 a measure, quantity or limit word"):
         return None, refused
     if _CONDITION.search(text) and no("13 a condition"):
+        return None, refused
+    if _COMPARATIVE.search(after) and not _COMPARES.search(text) \
+            and no("14 a comparative with the other side left out"):
         return None, refused
     plain, why = _rewrite(text)
     if plain is None:
