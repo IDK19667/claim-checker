@@ -2062,8 +2062,8 @@
     "authority_name": "MedlinePlus",
     "authority_url": "https://medlineplus.gov/ency/article/002067.htm",
     "authority_sentence": "Eating chicken soup while you have a cold will not do you any harm, but it will not cure your cold.",
-    "read_on": "2026-12-05",
-    "plain_answer": "Chicken soup may ease cold symptoms for a short time. But studies have not shown that it helps you recover from a cold any faster. MedlinePlus, a US government health site, says it will not harm you, but it will not cure your cold.",
+    "read_on": "2026-12-06",
+    "plain_answer": "MedlinePlus, a US government health site, says eating chicken soup while you have a cold will not do you any harm, but it will not cure your cold. It says warm liquids such as soup may give you relief from your symptoms for a short time. The steam from chicken soup may open up congested noses and throats.",
     "checked_by": "the site owner",
     "served": {
       "breakdown": {
@@ -2179,7 +2179,7 @@
       "search_broadened": false,
       "search_query_used": "(chicken soup OR chicken broth) AND (common cold OR upper respiratory tract infection OR cold symptoms)",
       "share_url": "https://checkevident.com/?q=Chicken%20soup%20helps%20you%20get%20over%20a%20cold",
-      "still_open": "Large human trials are needed to prove chicken soup actively shortens a cold.",
+      "still_open": "MedlinePlus says soup may give relief from symptoms for a short time, but it will not cure a cold. The page does not mention studies.",
       "studies": [
         {
           "abstract": "Chicken soup has long been regarded as a remedy for symptomatic upper respiratory tract infections. As it is likely that the clinical similarity of the diverse infectious processes that can result in \"colds\" is due to a shared inflammatory response, an effect of chicken soup in mitigating inflammation could account for its attested benefits. To evaluate this, a traditional chicken soup was tested for its ability to inhibit neutrophil migration using the standard Boyden blindwell chemotaxis chamber assay with zymosan-activated serum and fMet-Leu-Phe as chemoattractants. Chicken soup significantly inhibited neutrophil migration and did so in a concentration-dependent manner. The activity was present in a nonparticulate component of the chicken soup. All of the vegetables present in the soup and the chicken individually had inhibitory activity, although only the chicken lacked cytotoxic activity. Interestingly, the complete soup also lacked cytotoxic activity. Commercial soups varied greatly in their inhibitory activity. The present study, therefore, suggests that chicken soup may contain a number of substances with beneficial medicinal activity. A mild anti-inflammatory effect could be one mechanism by which the soup could result in the mitigation of symptomatic upper respiratory tract infections.",
@@ -2448,13 +2448,28 @@
           "year": "1994"
         }
       ],
-      "tldr": "Chicken soup may help soothe cold symptoms like swelling, but more human trials are needed to suggest it helps with colds.",
+      "tldr": "Chicken soup will not cure your cold. Warm liquids such as soup may give you relief from your symptoms for a short time.",
       "typed": null,
       "typed_reason": null,
       "verdict": "complicated"
     },
     "snapshot_at": "2026-12-06T04:09:50+00:00",
-    "snapshot_source": "GET https://checkevident.com/?q=Chicken%20soup%20helps%20you%20get%20over%20a%20cold"
+    "snapshot_source": "GET https://checkevident.com/?q=Chicken%20soup%20helps%20you%20get%20over%20a%20cold",
+    "reading_grade": {
+      "short_answer": 2.6,
+      "plain_answer": 7.2
+    },
+    "corrected": {
+      "on": "2026-12-13",
+      "difference": "The locked answers said studies have not shown a faster recovery, that more human trials are needed, and that soup may soothe swelling. The page mentions no studies and no swelling. It says flatly that soup will not cure your cold, and that warm liquids may give relief for a short time.",
+      "fields": [
+        "plain_answer",
+        "short answer",
+        "still open",
+        "read_on"
+      ],
+      "source": "page sentences saved on 2026-12-06 in the Queue 20 library review"
+    }
   },
   {
     "claim": "Eating more fiber improves your gut health",

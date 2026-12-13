@@ -957,6 +957,26 @@ t("q21 biotin: label unchanged, date, difference and reading grades in order", s
 t("q21 biotin: with the setting on the app serves the corrected text, no search and no model call",
   as_served(_e, _r, _n), (_n, _r.get("tldr")))
 
+# Chicken soup: the page mentions no studies, no trials and no swelling. It says soup "will not cure your cold".
+_e, _text, (_r, _n) = corrected("Chicken soup helps you get over a cold")
+t("q21 chicken soup: the short answer is the page's two plain statements",
+  _e["served"]["tldr"] == "Chicken soup will not cure your cold. Warm liquids such as soup may give you relief from "
+                          "your symptoms for a short time.", _e["served"]["tldr"])
+t("q21 chicken soup: the plain answer gives the page's three sentences under its name",
+  all(x in _e["plain_answer"] for x in (
+      "MedlinePlus, a US government health site, says eating chicken soup while you have a cold will not do you any "
+      "harm, but it will not cure your cold", "may give you relief from your symptoms for a short time",
+      "The steam from chicken soup may open up congested noses and throats")), _e["plain_answer"])
+t("q21 chicken soup: still open says what the page says and that it mentions no studies",
+  _e["served"]["still_open"] == "MedlinePlus says soup may give relief from symptoms for a short time, but it will "
+                                "not cure a cold. The page does not mention studies.", _e["served"]["still_open"])
+t("q21 chicken soup: studies, trials and swelling are no longer put in the page's mouth",
+  not any(x in _text for x in ("studies have not shown", "trials", "swelling", "recover from a cold any faster")),
+  _text)
+t("q21 chicken soup: label unchanged, date, difference and reading grades in order", sound(_e, "It's complicated"))
+t("q21 chicken soup: with the setting on the app serves the corrected text, no search and no model call",
+  as_served(_e, _r, _n), (_n, _r.get("tldr")))
+
 # (end of the Queue 21 corrected entries)
 write_lib([])
 
