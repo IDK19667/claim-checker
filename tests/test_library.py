@@ -902,12 +902,14 @@ t("q21 probiotics: the short answer is one sentence under NCCIH's name, in the p
 t("q21 probiotics: the two halves are joined, so the short answer does not read as a plain yes under It's"
   " complicated", breakdown.stance(_e["served"]["tldr"], _e["claim"]) == "mixed",
   breakdown.stance(_e["served"]["tldr"], _e["claim"]))
-t("q21 probiotics: the plain answer gives the page's sentences under NCCIH's name, and says the page is about named"
-  " conditions", all(x in _e["plain_answer"] for x in (
+t("q21 probiotics: the plain answer gives the page's sentences under NCCIH's name, and ends there",
+  all(x in _e["plain_answer"] for x in (
       "NCCIH, a US health agency, says probiotics have shown promise for a variety of health purposes",
-      "preventing diarrhea linked to antibiotics", "we still do not know which probiotics are helpful and which are not",
-      "much remains to be learned about whether they are helpful and safe",
-      "named conditions, not about gut health in general")), _e["plain_answer"])
+      "preventing diarrhea linked to antibiotics", "we still do not know which probiotics are helpful and which are not"))
+  and _e["plain_answer"].endswith("It says much remains to be learned about whether they are helpful and safe."),
+  _e["plain_answer"])
+t("q21 probiotics: the plain answer no longer says what the page is not about, which nobody can check",
+  "named conditions" not in _text and "The page talks" not in _text and "gut health in general" not in _text, _text)
 t("q21 probiotics: still open is the sentence the page itself gives",
   _e["served"]["still_open"] == "NCCIH says much remains to be learned about whether probiotics are helpful and safe "
                                 "for various health conditions.", _e["served"]["still_open"])
@@ -949,14 +951,18 @@ _e, _text, (_r, _n) = corrected("Biotin makes your hair grow")
 t("q21 biotin: the short answer is the page's sentence, and says the page speaks of hair loss",
   _e["served"]["tldr"] == "MedlinePlus says there is no good scientific evidence to support using biotin for hair "
                           "loss. The page speaks of hair loss, not hair growth.", _e["served"]["tldr"])
-t("q21 biotin: the plain answer gives the three page sentences and says what the page does not say",
-  all(x in _e["plain_answer"] for x in (
-      "biotin is commonly used for hair loss, but there is no good scientific evidence to support that use",
-      "a lack of biotin can cause thinning of the hair", "can treat and prevent low blood levels of biotin",
-      "It does not say that biotin brings the hair back")), _e["plain_answer"])
-t("q21 biotin: still open no longer speaks of trials the page never mentions",
-  _e["served"]["still_open"] == "MedlinePlus says a lack of biotin can cause thinning of the hair. The page does not "
-                                "say whether taking biotin brings the hair back.", _e["served"]["still_open"])
+t("q21 biotin: the plain answer is the three saved page sentences under MedlinePlus's name, and nothing else",
+  _e["plain_answer"] == "MedlinePlus, a US government health site, says biotin is commonly used for hair loss, but "
+                        "there is no good scientific evidence to support that use. It says a lack of biotin can cause "
+                        "thinning of the hair. It also says taking biotin can treat and prevent low blood levels of "
+                        "biotin.", _e["plain_answer"])
+t("q21 biotin: the plain answer and still open no longer say what the page does not say",
+  not any(x in _e["plain_answer"] + " " + _e["served"]["still_open"] for x in (
+      "It does not say", "brings the hair back", "The page does not", "The page speaks", "not hair growth")),
+  _e["plain_answer"] + " " + _e["served"]["still_open"])
+t("q21 biotin: still open is the page's own sentence about the evidence, not trials the page never mentions",
+  _e["served"]["still_open"] == "MedlinePlus says there is no good scientific evidence to support using biotin for "
+                                "hair loss.", _e["served"]["still_open"])
 t("q21 biotin: the statements the page does not make are gone",
   not any(x in _text for x in ("helps hair growth if you lack it", "helps your hair if", "healthy people",
                                "people who have enough", "Large trials")), _text)
@@ -964,7 +970,7 @@ t("q21 biotin: label unchanged, date, difference and reading grades in order", s
 t("q21 biotin: with the setting on the app serves the corrected text, no search and no model call",
   as_served(_e, _r, _n), (_n, _r.get("tldr")))
 
-# Chicken soup: the page mentions no studies, no trials and no swelling. It says soup "will not cure your cold".
+# Chicken soup: no saved page sentence mentions studies, trials or swelling. One says soup "will not cure your cold".
 _e, _text, (_r, _n) = corrected("Chicken soup helps you get over a cold")
 t("q21 chicken soup: the short answer is the page's two statements under its name, relief first, then no cure",
   _e["served"]["tldr"] == "MedlinePlus says warm liquids such as soup may give you relief from your symptoms for a "
@@ -978,30 +984,44 @@ t("q21 chicken soup: the plain answer gives the page's three sentences under its
       "harm, but it will not cure your cold", "It says warm liquids such as soup may give you relief from your "
       "symptoms for a short time", "It also says the steam from chicken soup may open up congested noses and throats"))
   and " The steam" not in _e["plain_answer"], _e["plain_answer"])
-t("q21 chicken soup: still open says what the page says and that it mentions no studies",
-  _e["served"]["still_open"] == "MedlinePlus says soup may give relief from symptoms for a short time, but it will "
-                                "not cure a cold. The page does not mention studies.", _e["served"]["still_open"])
+t("q21 chicken soup: still open is main's own sentence again (no saved sentence says what is not known), and the"
+  " entry's note says so",
+  _e["served"]["still_open"] == "Large human trials are needed to prove chicken soup actively shortens a cold."
+  and _e["corrected"]["fields"] == ["plain_answer", "short answer", "read_on"]
+  and "Still open is the engine's own sentence from main" in _e["corrected"]["difference"],
+  (_e["served"]["still_open"], _e["corrected"]["fields"]))
+t("q21 chicken soup: still open no longer says what the page does not mention",
+  "does not mention" not in _text and "The page" not in _text, _text)
+_said = _e["served"]["tldr"] + " " + _e["plain_answer"]  # the two texts that speak under MedlinePlus's name
 t("q21 chicken soup: studies, trials and swelling are no longer put in the page's mouth",
-  not any(x in _text for x in ("studies have not shown", "trials", "swelling", "recover from a cold any faster")),
-  _text)
+  not any(x in _said for x in ("studies have not shown", "trials", "studies", "swelling",
+                               "recover from a cold any faster")), _said)
 t("q21 chicken soup: label unchanged, date, difference and reading grades in order", sound(_e, "It's complicated"))
 t("q21 chicken soup: with the setting on the app serves the corrected text, no search and no model call",
   as_served(_e, _r, _n), (_n, _r.get("tldr")))
 
-# Fiber: good bacteria and helpful acids are not on the NHS page, which says digestion and constipation only.
+# Fiber: good bacteria and helpful acids are in no saved NHS sentence. The one saved sentence says digestion and
+# constipation.
 _e, _text, (_r, _n) = corrected("Eating more fiber improves your gut health")
 t("q21 fiber: the short answer is the one NHS sentence, in the reader's spelling",
   _e["served"]["tldr"] == "The NHS says choosing foods with fiber can help with your digestion and prevent "
                           "constipation.", _e["served"]["tldr"])
-t("q21 fiber: the plain answer is that sentence, and says the page does not mention gut bacteria",
+t("q21 fiber: the plain answer is that one sentence and nothing more",
   _e["plain_answer"] == "The NHS says choosing foods with fiber can help with your digestion and prevent "
-                        "constipation. The NHS page does not mention gut bacteria.", _e["plain_answer"])
-t("q21 fiber: still open says what the page covers and what it leaves out",
-  _e["served"]["still_open"] == "The NHS page speaks of digestion and constipation. It does not use the word gut or "
-                                "mention gut bacteria.", _e["served"]["still_open"])
-t("q21 fiber: nothing in the locked text says fiber feeds bacteria or makes acids, as if the NHS had said so",
-  not any(x in _text for x in ("feeding good bacteria", "feeds the good bacteria", "helpful acids", "Studies show",
-                               "optimal dose")), _text)
+                        "constipation.", _e["plain_answer"])
+t("q21 fiber: still open is main's own sentence again (no saved sentence says what is not known), and the entry's"
+  " note says so",
+  _e["served"]["still_open"] == "We still need more clarity on the optimal dose, type, and source of fiber required "
+                                "for everyone."
+  and _e["corrected"]["fields"] == ["plain_answer", "short answer", "read_on"]
+  and "Still open is the engine's own sentence from main" in _e["corrected"]["difference"],
+  (_e["served"]["still_open"], _e["corrected"]["fields"]))
+t("q21 fiber: nothing locked says what the NHS page leaves out",
+  not any(x in _text for x in ("does not mention", "does not use the word", "The NHS page", "gut bacteria")), _text)
+_said = _e["served"]["tldr"] + " " + _e["plain_answer"]  # the two texts that speak under the NHS's name
+t("q21 fiber: nothing says fiber feeds bacteria or makes acids, as if the NHS had said so",
+  not any(x in _text for x in ("feeding good bacteria", "feeds the good bacteria", "helpful acids", "Studies show"))
+  and "optimal dose" not in _said, _text)
 t("q21 fiber: label unchanged, date, difference and reading grades in order", sound(_e, "Likely true"))
 t("q21 fiber: with the setting on the app serves the corrected text, no search and no model call",
   as_served(_e, _r, _n), (_n, _r.get("tldr")))

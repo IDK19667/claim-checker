@@ -441,7 +441,7 @@
     "authority_url": "https://www.nccih.nih.gov/health/probiotics-usefulness-and-safety",
     "authority_sentence": "A great deal of research has been done on probiotics, but much remains to be learned about whether they’re helpful and safe for various health conditions.",
     "read_on": "2026-12-06",
-    "plain_answer": "NCCIH, a US health agency, says probiotics have shown promise for a variety of health purposes, such as preventing diarrhea linked to antibiotics. But it says that in most cases we still do not know which probiotics are helpful and which are not. It says much remains to be learned about whether they are helpful and safe. The page talks about named conditions, not about gut health in general.",
+    "plain_answer": "NCCIH, a US health agency, says probiotics have shown promise for a variety of health purposes, such as preventing diarrhea linked to antibiotics. But it says that in most cases we still do not know which probiotics are helpful and which are not. It says much remains to be learned about whether they are helpful and safe.",
     "checked_by": "the site owner",
     "served": {
       "breakdown": {
@@ -892,11 +892,11 @@
     "snapshot_source": "GET https://checkevident.com/?q=Probiotics%20improve%20gut%20health",
     "reading_grade": {
       "short_answer": 9.9,
-      "plain_answer": 8.2
+      "plain_answer": 8.3
     },
     "corrected": {
       "on": "2026-12-13",
-      "difference": "The locked answers said probiotics help and that results depend heavily on the strain. The page says only that they have shown promise for named conditions, and that in most instances it is not known which probiotics are helpful. It does not speak of gut health in general.",
+      "difference": "The locked answers said probiotics help and that results depend heavily on the strain. The page says only that they have shown promise for named conditions, and that in most instances it is not known which probiotics are helpful. No saved sentence speaks of gut health in general.",
       "fields": [
         "plain_answer",
         "short answer",
@@ -1321,7 +1321,7 @@
     },
     "corrected": {
       "on": "2026-12-13",
-      "difference": "The locked answers said results vary a lot with age and health, which no sentence on the page says. They also gave the not enough strong evidence finding as NCCIH's own. On the page it belongs to two guideline groups that NCCIH reports.",
+      "difference": "The locked answers said results vary a lot with age and health, which no saved page sentence says. They also gave the not enough strong evidence finding as NCCIH's own. On the page it belongs to two guideline groups that NCCIH reports.",
       "fields": [
         "plain_answer",
         "short answer",
@@ -1337,7 +1337,7 @@
     "authority_url": "https://medlineplus.gov/druginfo/natural/313.html",
     "authority_sentence": "It is also commonly used for hair loss, brittle nails, and other conditions, but there is no good scientific evidence to support these uses.",
     "read_on": "2026-12-06",
-    "plain_answer": "MedlinePlus, a US government health site, says biotin is commonly used for hair loss, but there is no good scientific evidence to support that use. It says a lack of biotin can cause thinning of the hair, and that taking biotin can treat and prevent low blood levels of biotin. It does not say that biotin brings the hair back. The page speaks of hair loss, not hair growth.",
+    "plain_answer": "MedlinePlus, a US government health site, says biotin is commonly used for hair loss, but there is no good scientific evidence to support that use. It says a lack of biotin can cause thinning of the hair. It also says taking biotin can treat and prevent low blood levels of biotin.",
     "checked_by": "the site owner",
     "served": {
       "breakdown": {
@@ -1444,7 +1444,7 @@
       "search_broadened": false,
       "search_query_used": "(biotin OR vitamin B7 OR vitamin H) AND (hair growth OR hair loss OR alopecia OR hair thickness OR hair density)",
       "share_url": "https://checkevident.com/?q=Biotin%20makes%20your%20hair%20grow",
-      "still_open": "MedlinePlus says a lack of biotin can cause thinning of the hair. The page does not say whether taking biotin brings the hair back.",
+      "still_open": "MedlinePlus says there is no good scientific evidence to support using biotin for hair loss.",
       "studies": [
         {
           "abstract": "Combination therapy with biotin and dexpanthenol is a well-known practice in preventing and treating hair loss, however, it is not well studied. In this study, we compared the efficacy of the 6-week treatment with two brands of biotin and dexpanthenol for the treatment of diffuse hair loss. Fifty eligible patients with diffused pattern hair loss, (41 women and 9 men) were randomized in a 1:1 ratio to receive either 6 weekly injections of dexpanthenol ampoule 250 mg/2 ml and biotin ampoule 5 mg/1 ml, manufactured by Pars Behvarzan or Bayer Company. Combing test, Standard scalp photography and trichoscan assessment were performed before the first treatment session and one and 8 weeks after the last one. Patients' satisfaction and drug adverse reactions were also recorded. One and eight weeks after the last treatment session, hair fall count and total hair density significantly improved in both groups (p-value <0.01 for hair fall count and 0.04 and 0.02, for hair density in Pars and Bayer groups, respectively). There was no significant difference between the two groups in any other trichoscan parameter, except for improvement in terminal/vellus hair ratio in the Bayer group in both follow up visits, compared to the Pars group (p-value = 0.02 and 0.033 for weeks one and eight). Six-week treatment with both brands of biotin and dexpanthenol was effective and safe in people with diffused pattern hair loss.",
@@ -1620,11 +1620,11 @@
     "snapshot_source": "GET https://checkevident.com/?q=Biotin%20makes%20your%20hair%20grow",
     "reading_grade": {
       "short_answer": 6.2,
-      "plain_answer": 6.3
+      "plain_answer": 7.6
     },
     "corrected": {
       "on": "2026-12-13",
-      "difference": "The locked answers said biotin helps your hair if your body is low on it, and split the evidence by people who are low and not low. The page says neither. It says a lack of biotin can thin the hair and that there is no good scientific evidence for using biotin for hair loss. It speaks of hair loss, not hair growth.",
+      "difference": "The locked answers said biotin helps your hair if your body is low on it, and split the evidence by people who are low and not low. No saved sentence says either. The page says a lack of biotin can thin the hair and that there is no good scientific evidence for using biotin for hair loss. The saved sentences speak of hair loss, not hair growth.",
       "fields": [
         "plain_answer",
         "short answer",
@@ -2179,7 +2179,7 @@
       "search_broadened": false,
       "search_query_used": "(chicken soup OR chicken broth) AND (common cold OR upper respiratory tract infection OR cold symptoms)",
       "share_url": "https://checkevident.com/?q=Chicken%20soup%20helps%20you%20get%20over%20a%20cold",
-      "still_open": "MedlinePlus says soup may give relief from symptoms for a short time, but it will not cure a cold. The page does not mention studies.",
+      "still_open": "Large human trials are needed to prove chicken soup actively shortens a cold.",
       "studies": [
         {
           "abstract": "Chicken soup has long been regarded as a remedy for symptomatic upper respiratory tract infections. As it is likely that the clinical similarity of the diverse infectious processes that can result in \"colds\" is due to a shared inflammatory response, an effect of chicken soup in mitigating inflammation could account for its attested benefits. To evaluate this, a traditional chicken soup was tested for its ability to inhibit neutrophil migration using the standard Boyden blindwell chemotaxis chamber assay with zymosan-activated serum and fMet-Leu-Phe as chemoattractants. Chicken soup significantly inhibited neutrophil migration and did so in a concentration-dependent manner. The activity was present in a nonparticulate component of the chicken soup. All of the vegetables present in the soup and the chicken individually had inhibitory activity, although only the chicken lacked cytotoxic activity. Interestingly, the complete soup also lacked cytotoxic activity. Commercial soups varied greatly in their inhibitory activity. The present study, therefore, suggests that chicken soup may contain a number of substances with beneficial medicinal activity. A mild anti-inflammatory effect could be one mechanism by which the soup could result in the mitigation of symptomatic upper respiratory tract infections.",
@@ -2461,11 +2461,10 @@
     },
     "corrected": {
       "on": "2026-12-13",
-      "difference": "The locked answers said studies have not shown a faster recovery, that more human trials are needed, and that soup may soothe swelling. The page mentions no studies and no swelling. It says flatly that soup will not cure your cold, and that warm liquids may give relief for a short time.",
+      "difference": "The locked answers said studies have not shown a faster recovery and that soup may soothe swelling. No saved page sentence mentions studies or swelling. The page says flatly that soup will not cure your cold, and that warm liquids may give relief for a short time. Still open is the engine's own sentence from main, kept because no saved sentence says what is still not known.",
       "fields": [
         "plain_answer",
         "short answer",
-        "still open",
         "read_on"
       ],
       "source": "page sentences saved on 2026-12-06 in the Queue 20 library review"
@@ -2477,7 +2476,7 @@
     "authority_url": "https://www.nhs.uk/live-well/eat-well/digestive-health/how-to-get-more-fibre-into-your-diet/",
     "authority_sentence": "Choosing foods with fibre can also help with your digestion and prevent constipation.",
     "read_on": "2026-12-06",
-    "plain_answer": "The NHS says choosing foods with fiber can help with your digestion and prevent constipation. The NHS page does not mention gut bacteria.",
+    "plain_answer": "The NHS says choosing foods with fiber can help with your digestion and prevent constipation.",
     "checked_by": "the site owner",
     "served": {
       "breakdown": {
@@ -2600,7 +2599,7 @@
       "search_broadened": false,
       "search_query_used": "(dietary fiber OR dietary fibre OR fiber OR fibre) AND (gastrointestinal health OR gut health OR gastrointestinal microbiome OR gut microbiome OR gastrointestinal microbiota OR gut microbiota)",
       "share_url": "https://checkevident.com/?q=Eating%20more%20fiber%20improves%20your%20gut%20health",
-      "still_open": "The NHS page speaks of digestion and constipation. It does not use the word gut or mention gut bacteria.",
+      "still_open": "We still need more clarity on the optimal dose, type, and source of fiber required for everyone.",
       "studies": [
         {
           "abstract": "BACKGROUND: Dysfunction of the gut microbiota is frequently reported as a manifestation of chronic diseases, and therefore presents as a modifiable risk factor in their development. Diet is a major regulator of the gut microbiota, and certain types of dietary fiber may modify bacterial numbers and metabolism, including short-chain fatty acid (SCFA) generation.\nOBJECTIVE: A systematic review and meta-analysis were undertaken to assess the effect of dietary fiber interventions on gut microbiota composition in healthy adults.\nDESIGN: A systematic search was conducted across MEDLINE, EMBASE, CENTRAL, and CINAHL for randomized controlled trials using culture and/or molecular microbiological techniques evaluating the effect of fiber intervention on gut microbiota composition in healthy adults. Meta-analyses via a random-effects model were performed on alpha diversity, prespecified bacterial abundances including Bifidobacterium and Lactobacillus spp., and fecal SCFA concentrations comparing dietary fiber interventions with placebo/low-fiber comparators.\nRESULTS: A total of 64 studies involving 2099 participants were included. Dietary fiber intervention resulted in higher abundance of Bifidobacterium spp. (standardized mean difference (SMD): 0.64; 95% CI: 0.42, 0.86; P < 0.00001) and Lactobacillus spp. (SMD: 0.22; 0.03, 0.41; P = 0.02) as well as fecal butyrate concentration (SMD: 0.24; 0.00, 0.47; P = 0.05) compared with placebo/low-fiber comparators. Subgroup analysis revealed that fructans and galacto-oligosaccharides led to significantly greater abundance of both Bifidobacterium spp. and Lactobacillus spp. compared with comparators (P < 0.00001 and P = 0.002, respectively). No differences in effect were found between fiber intervention and comparators for α-diversity, abundances of other prespecified bacteria, or other SCFA concentrations.\nCONCLUSIONS: Dietary fiber intervention, particularly involving fructans and galacto-oligosaccharides, leads to higher fecal abundance of Bifidobacterium and Lactobacillus spp. but does not affect α-diversity. Further research is required to better understand the role of individual fiber types on the growth of microbes and the overall gut microbial community. This review was registered at PROSPERO as CRD42016053101.",
@@ -2952,15 +2951,14 @@
     "snapshot_source": "GET https://checkevident.com/?q=Eating%20more%20fiber%20improves%20your%20gut%20health",
     "reading_grade": {
       "short_answer": 8.0,
-      "plain_answer": 6.3
+      "plain_answer": 8.0
     },
     "corrected": {
       "on": "2026-12-13",
-      "difference": "The whole short answer (feeding good bacteria, producing helpful acids) and half of the plain answer were not on the NHS page. The page says only that foods with fibre can help with your digestion and prevent constipation. It does not mention gut bacteria.",
+      "difference": "The whole short answer (feeding good bacteria, producing helpful acids) and half of the plain answer are in no saved NHS sentence. The one saved sentence says that foods with fibre can help with your digestion and prevent constipation. It does not mention gut bacteria. Still open is the engine's own sentence from main, kept because no saved sentence says what is still not known.",
       "fields": [
         "plain_answer",
         "short answer",
-        "still open",
         "read_on"
       ],
       "source": "page sentences saved on 2026-12-06 in the Queue 20 library review"
