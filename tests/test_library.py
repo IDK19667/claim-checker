@@ -936,6 +936,27 @@ t("q21 melatonin: label unchanged, date, difference and reading grades in order"
 t("q21 melatonin: with the setting on the app serves the corrected text, no search and no model call",
   as_served(_e, _r, _n), (_n, _r.get("tldr")))
 
+# Biotin: the page does not say biotin helps your hair if you are low on it, and does not split the evidence by
+# people who are low and not low. It says hair loss, not hair growth.
+_e, _text, (_r, _n) = corrected("Biotin makes your hair grow")
+t("q21 biotin: the short answer is the page's sentence, and says the page speaks of hair loss",
+  _e["served"]["tldr"] == "MedlinePlus says there is no good scientific evidence to support using biotin for hair "
+                          "loss. The page speaks of hair loss, not hair growth.", _e["served"]["tldr"])
+t("q21 biotin: the plain answer gives the three page sentences and says what the page does not say",
+  all(x in _e["plain_answer"] for x in (
+      "biotin is commonly used for hair loss, but there is no good scientific evidence to support that use",
+      "a lack of biotin can cause thinning of the hair", "can treat and prevent low blood levels of biotin",
+      "It does not say that biotin brings the hair back")), _e["plain_answer"])
+t("q21 biotin: still open no longer speaks of trials the page never mentions",
+  _e["served"]["still_open"] == "MedlinePlus says a lack of biotin can cause thinning of the hair. The page does not "
+                                "say whether taking biotin brings the hair back.", _e["served"]["still_open"])
+t("q21 biotin: the statements the page does not make are gone",
+  not any(x in _text for x in ("helps hair growth if you lack it", "helps your hair if", "healthy people",
+                               "people who have enough", "Large trials")), _text)
+t("q21 biotin: label unchanged, date, difference and reading grades in order", sound(_e, "Not enough evidence"))
+t("q21 biotin: with the setting on the app serves the corrected text, no search and no model call",
+  as_served(_e, _r, _n), (_n, _r.get("tldr")))
+
 # (end of the Queue 21 corrected entries)
 write_lib([])
 

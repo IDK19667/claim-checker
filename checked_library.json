@@ -1336,8 +1336,8 @@
     "authority_name": "MedlinePlus",
     "authority_url": "https://medlineplus.gov/druginfo/natural/313.html",
     "authority_sentence": "It is also commonly used for hair loss, brittle nails, and other conditions, but there is no good scientific evidence to support these uses.",
-    "read_on": "2026-12-05",
-    "plain_answer": "Biotin helps your hair if your body is low on it. In people who have enough, studies have not shown a clear benefit. MedlinePlus, a US government health site, says there is no good proof that biotin helps hair loss.",
+    "read_on": "2026-12-06",
+    "plain_answer": "MedlinePlus, a US government health site, says biotin is commonly used for hair loss, but there is no good scientific evidence to support that use. It says a lack of biotin can cause thinning of the hair, and that taking biotin can treat and prevent low blood levels of biotin. It does not say that biotin brings the hair back. The page speaks of hair loss, not hair growth.",
     "checked_by": "the site owner",
     "served": {
       "breakdown": {
@@ -1444,7 +1444,7 @@
       "search_broadened": false,
       "search_query_used": "(biotin OR vitamin B7 OR vitamin H) AND (hair growth OR hair loss OR alopecia OR hair thickness OR hair density)",
       "share_url": "https://checkevident.com/?q=Biotin%20makes%20your%20hair%20grow",
-      "still_open": "Large trials in healthy people are still missing.",
+      "still_open": "MedlinePlus says a lack of biotin can cause thinning of the hair. The page does not say whether taking biotin brings the hair back.",
       "studies": [
         {
           "abstract": "Combination therapy with biotin and dexpanthenol is a well-known practice in preventing and treating hair loss, however, it is not well studied. In this study, we compared the efficacy of the 6-week treatment with two brands of biotin and dexpanthenol for the treatment of diffuse hair loss. Fifty eligible patients with diffused pattern hair loss, (41 women and 9 men) were randomized in a 1:1 ratio to receive either 6 weekly injections of dexpanthenol ampoule 250 mg/2 ml and biotin ampoule 5 mg/1 ml, manufactured by Pars Behvarzan or Bayer Company. Combing test, Standard scalp photography and trichoscan assessment were performed before the first treatment session and one and 8 weeks after the last one. Patients' satisfaction and drug adverse reactions were also recorded. One and eight weeks after the last treatment session, hair fall count and total hair density significantly improved in both groups (p-value <0.01 for hair fall count and 0.04 and 0.02, for hair density in Pars and Bayer groups, respectively). There was no significant difference between the two groups in any other trichoscan parameter, except for improvement in terminal/vellus hair ratio in the Bayer group in both follow up visits, compared to the Pars group (p-value = 0.02 and 0.033 for weeks one and eight). Six-week treatment with both brands of biotin and dexpanthenol was effective and safe in people with diffused pattern hair loss.",
@@ -1611,13 +1611,28 @@
           "year": "2024"
         }
       ],
-      "tldr": "Biotin helps hair growth if you lack it, but studies in healthy people show no clear benefit.",
+      "tldr": "MedlinePlus says there is no good scientific evidence to support using biotin for hair loss. The page speaks of hair loss, not hair growth.",
       "typed": null,
       "typed_reason": null,
       "verdict": "insufficient"
     },
     "snapshot_at": "2026-12-06T04:09:47+00:00",
-    "snapshot_source": "GET https://checkevident.com/?q=Biotin%20makes%20your%20hair%20grow"
+    "snapshot_source": "GET https://checkevident.com/?q=Biotin%20makes%20your%20hair%20grow",
+    "reading_grade": {
+      "short_answer": 6.2,
+      "plain_answer": 6.3
+    },
+    "corrected": {
+      "on": "2026-12-13",
+      "difference": "The locked answers said biotin helps your hair if your body is low on it, and split the evidence by people who are low and not low. The page says neither. It says a lack of biotin can thin the hair and that there is no good scientific evidence for using biotin for hair loss. It speaks of hair loss, not hair growth.",
+      "fields": [
+        "plain_answer",
+        "short answer",
+        "still open",
+        "read_on"
+      ],
+      "source": "page sentences saved on 2026-12-06 in the Queue 20 library review"
+    }
   },
   {
     "claim": "Raw milk is healthier than pasteurized milk",
