@@ -895,9 +895,13 @@ t("q21 magnesium: with the setting on the app serves the corrected text, no sear
 # Probiotics: the page says "have shown promise" for named conditions and "we still don't know which probiotics are
 # helpful", where the locked answers said probiotics "help" and that results "depend heavily on the strain".
 _e, _text, (_r, _n) = corrected("Probiotics improve gut health")
-t("q21 probiotics: the short answer is no firmer than the page (shown promise, not yet known which help)",
-  _e["served"]["tldr"] == "Probiotics have shown promise for a variety of health purposes. In most cases it is not "
-                          "yet known which probiotics help and which do not.", _e["served"]["tldr"])
+t("q21 probiotics: the short answer is one sentence under NCCIH's name, in the page's words (a variety of health"
+  " purposes, in most cases unknown which help)",
+  _e["served"]["tldr"] == "NCCIH says probiotics have shown promise for a variety of health purposes, but in most "
+                          "cases it is unknown which probiotics help and which do not.", _e["served"]["tldr"])
+t("q21 probiotics: the two halves are joined, so the short answer does not read as a plain yes under It's"
+  " complicated", breakdown.stance(_e["served"]["tldr"], _e["claim"]) == "mixed",
+  breakdown.stance(_e["served"]["tldr"], _e["claim"]))
 t("q21 probiotics: the plain answer gives the page's sentences under NCCIH's name, and says the page is about named"
   " conditions", all(x in _e["plain_answer"] for x in (
       "NCCIH, a US health agency, says probiotics have shown promise for a variety of health purposes",

@@ -883,7 +883,7 @@
           "year": "2024"
         }
       ],
-      "tldr": "Probiotics have shown promise for a variety of health purposes. In most cases it is not yet known which probiotics help and which do not.",
+      "tldr": "NCCIH says probiotics have shown promise for a variety of health purposes, but in most cases it is unknown which probiotics help and which do not.",
       "typed": null,
       "typed_reason": null,
       "verdict": "complicated"
@@ -891,7 +891,7 @@
     "snapshot_at": "2026-12-06T04:09:43+00:00",
     "snapshot_source": "GET https://checkevident.com/?q=Probiotics%20improve%20gut%20health",
     "reading_grade": {
-      "short_answer": 4.3,
+      "short_answer": 9.9,
       "plain_answer": 8.2
     },
     "corrected": {
