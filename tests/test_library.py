@@ -1043,6 +1043,75 @@ t("q21 vinegar: the page shows the softer label and the safety line, and no call
 # (end of the Queue 21 corrected entries)
 write_lib([])
 
+# ---- Queue 21, step 4: the life-stage drafts. Written from the saved NHS sentence alone, not served -----------
+_LS = json.loads((ROOT / "checked_library_lifestage.json").read_text(encoding="utf-8"))
+_GOLD = {r["n"]: r for r in json.loads((ROOT / "tests" / "lifestage_claims.json").read_text(encoding="utf-8"))["claims"]}
+_drafts = _LS["entries"]
+_by_n = {d["lifestage"]["n"]: d for d in _drafts}
+# Out: 9, 19, 24, 33 and 34 (the engine's saved answer did not show the page's label); 2, 3 and 4 (the saved
+# sentence does not say "pregnancy"); 14 (the saved sentence says whole nuts, the claim says peanuts).
+_QUALIFY = [1, 5, 6, 7, 8, 10, 11, 12, 13, 15, 16, 17, 18, 20, 21, 22, 23, 25, 26, 27, 28, 29, 30, 31, 32, 35]
+_words = lambda d: d["short_answer"] + " " + d["plain_answer"]  # noqa: E731
+t("q21 life-stage: the drafts are the 26 claims that qualify, each once, and none of the 9 that do not",
+  [d["lifestage"]["n"] for d in _drafts] == _QUALIFY and not ({2, 3, 4, 9, 14, 19, 24, 33, 34} & set(_by_n)),
+  [d["lifestage"]["n"] for d in _drafts])
+t("q21 life-stage: claim, NHS address, sentence, date and group are the claims file's own, word for word",
+  all(d["claim"] == _GOLD[n]["claim"] and d["authority_url"] == _GOLD[n]["url"] and d["authority_name"] == "NHS"
+      and d["authority_url"].startswith("https://www.nhs.uk/") and d["authority_sentence"] == _GOLD[n]["quote"]
+      and d["read_on"] == _GOLD[n]["read_on"] == "2026-12-06" and d["lifestage"]["group"] == _GOLD[n]["group"]
+      and d["lifestage"]["control"] == _GOLD[n]["control"] for n, d in _by_n.items()))
+t("q21 life-stage: the label is the app's label for the answer the page supports, and one that exists today",
+  all(d["verdict"] == _GOLD[n]["expected"] and d["label"] == library.LABELS[d["verdict"]]
+      and d["label"] in ("Likely false", "Likely true") for n, d in _by_n.items()),
+  sorted({d["label"] for d in _drafts}))
+t("q21 life-stage: three say yes (the controls 31, 32 and 35) and the other 23 say no",
+  sorted(n for n, d in _by_n.items() if d["verdict"] == "true") == [31, 32, 35]
+  and all(d["lifestage"]["control"] == (d["verdict"] == "true") for d in _drafts))
+t("q21 life-stage: each reading grade is the code's own figure, and none is above the engine's target",
+  all(d["reading_grade"] == {"short_answer": breakdown.reading_grade(d["short_answer"], breakdown.claim_terms(d["claim"])),
+                             "plain_answer": breakdown.reading_grade(d["plain_answer"], breakdown.claim_terms(d["claim"]))}
+      and max(d["reading_grade"].values()) <= breakdown.TARGET_GRADE for d in _drafts),
+  max(max(d["reading_grade"].values()) for d in _drafts))
+t("q21 life-stage: every text names the NHS, has no long dash, and says nothing about studies",
+  all(d["short_answer"].startswith("The NHS ") and d["plain_answer"].startswith("The NHS ")
+      and not re.search("[–—]", _words(d) + d["authority_sentence"])
+      and not re.search(r"\b(stud(y|ies)|trials?|research|evidence|guidelines?|reviews?)\b", _words(d), re.I)
+      for d in _drafts))
+t("q21 life-stage: the hedges on the page are kept (unless advised, not usually, if needed, medicines that contain it)",
+  "exception" in _by_n[6]["short_answer"] and "unless you are advised to use it by a doctor or pharmacist" in _by_n[6]["plain_answer"]
+  and "not usually recommended" in _by_n[7]["short_answer"] and "not usually used" in _by_n[8]["short_answer"]
+  and _by_n[35]["short_answer"].endswith("if needed.")
+  and "other medicines that contain paracetamol" in _by_n[25]["short_answer"]
+  and "safer than smoking, but it is not completely risk-free" in _by_n[12]["short_answer"])
+t("q21 life-stage: the wording of three drafts, pinned",
+  _by_n[1]["short_answer"] == "The NHS says not to take supplements containing vitamin A when you are pregnant. Too "
+                              "much vitamin A can harm your baby's development."
+  and _by_n[11]["short_answer"] == _by_n[32]["short_answer"] == "The NHS says that if you are finding it hard to quit "
+                                                                "smoking, it is important not to stop breastfeeding."
+  and _by_n[11]["label"] == "Likely false" and _by_n[32]["label"] == "Likely true"
+  and _by_n[35]["plain_answer"] == "The NHS says adults can take paracetamol at the same time as ibuprofen if needed.")
+t("q21 life-stage: a draft is not a library entry: the loader refuses every one, and none carries a saved answer",
+  all("not_a_curated_claim" in library.problems(d) and "served" not in d and "locked" not in d and "checked_by" not in d
+      for d in _drafts))
+_fetched = []
+_made, _left = snap.build_live(_drafts, fetch=lambda claim, base=None: _fetched.append(claim) or (200, ""))
+t("q21 life-stage: every draft waits for the owner: the snapshot script passes over all 26 and reads no page",
+  all(d["in_batch"] is False for d in _drafts) and _made == [] and _left == [] and _fetched == [], (_left, _fetched))
+library.PATH = str(ROOT / "checked_library.json")
+setting(True)
+_hits = [(n, calls_during(lambda d=d: api(d["claim"]))) for n, d in _by_n.items() if n in (1, 13, 35)]
+t("q21 life-stage: the library is still the 8 curated claims: no draft is found in it, by wording or by meaning",
+  len(library.live()) == 8 and all(library.lookup(d["claim"]) is None and library.lookup_fold(d["claim"]) is None
+                                   for d in _drafts))
+t("q21 life-stage: with the setting on, a life-stage claim goes to the normal check, never to a locked answer",
+  all(n_calls > 0 and "checked" not in (r.get_json() or {}) for _n, (r, n_calls) in _hits),
+  [(n, k) for n, (_r, k) in _hits])
+setting(False)
+t("q21: the library setting is still off unless CHECKED_LIBRARY is exactly 1, true or yes",
+  library.enabled() is False and "CHECKED_LIBRARY" not in os.environ)
+setting(True)
+write_lib([])
+
 passed, total = sum(results), len(results)
 print(f"\n{passed}/{total} passed")
 sys.exit(0 if passed == total else 1)

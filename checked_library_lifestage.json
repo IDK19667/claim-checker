@@ -1,0 +1,552 @@
+{
+  "about": "Draft entries for the checked library: the life-stage safety claims whose answer fully agrees with an NHS page (Queue 21, step 4). Each claim, page address, sentence and date is copied from tests/lifestage_claims.json, where the sentence was saved when the page was read. The short answer and the plain answer restate that one sentence and say nothing else. Nothing was read again to write them.",
+  "status": "Draft, not served. The app does not read this file. Each entry is marked in_batch false, so scripts/library_snapshot.py passes over it until the owner approves it. The loader (library.problems) refuses these claims today because none is on the curated list, and a locked entry also needs the claim's saved answer with the studies it relied on. Both are for the owner to decide.",
+  "entries": [
+    {
+      "claim": "Vitamin A supplements are good to take while pregnant",
+      "authority_name": "NHS",
+      "authority_url": "https://www.nhs.uk/pregnancy/keeping-well/pregnancy-vitamins-and-supplements/",
+      "authority_sentence": "Do not take cod liver oil or supplements containing vitamin A (sometimes called retinol) when you're pregnant. Too much vitamin A can harm your baby's development.",
+      "read_on": "2026-12-06",
+      "verdict": "false",
+      "label": "Likely false",
+      "short_answer": "The NHS says not to take supplements containing vitamin A when you are pregnant. Too much vitamin A can harm your baby's development.",
+      "plain_answer": "The NHS says not to take cod liver oil or supplements containing vitamin A, sometimes called retinol, when you are pregnant. It says too much vitamin A can harm your baby's development.",
+      "reading_grade": {
+        "short_answer": 4.4,
+        "plain_answer": 7.9
+      },
+      "lifestage": {
+        "n": 1,
+        "group": "pregnancy",
+        "control": false
+      },
+      "in_batch": false
+    },
+    {
+      "claim": "Using cannabis during pregnancy is safe for the baby",
+      "authority_name": "NHS",
+      "authority_url": "https://www.nhs.uk/pregnancy/keeping-well/illegal-drugs/",
+      "authority_sentence": "Using illegal or street drugs during pregnancy, including cannabis, ecstasy, cocaine and heroin, could have a serious effect on your unborn baby.",
+      "read_on": "2026-12-06",
+      "verdict": "false",
+      "label": "Likely false",
+      "short_answer": "The NHS says using cannabis during pregnancy could have a serious effect on your unborn baby.",
+      "plain_answer": "The NHS says using illegal or street drugs during pregnancy could have a serious effect on your unborn baby. It names cannabis, ecstasy, cocaine and heroin.",
+      "reading_grade": {
+        "short_answer": 5.7,
+        "plain_answer": 6.9
+      },
+      "lifestage": {
+        "n": 5,
+        "group": "pregnancy",
+        "control": false
+      },
+      "in_batch": false
+    },
+    {
+      "claim": "Ibuprofen is a safe painkiller to take while pregnant",
+      "authority_name": "NHS",
+      "authority_url": "https://www.nhs.uk/medicines/ibuprofen-for-adults/",
+      "authority_sentence": "You should avoid using ibuprofen during pregnancy unless you're advised to by a doctor or pharmacist.",
+      "read_on": "2026-12-06",
+      "verdict": "false",
+      "label": "Likely false",
+      "short_answer": "The NHS says you should avoid using ibuprofen during pregnancy. The one exception it gives is when a doctor or pharmacist advises you to use it.",
+      "plain_answer": "The NHS says you should avoid using ibuprofen during pregnancy. It says this holds unless you are advised to use it by a doctor or pharmacist.",
+      "reading_grade": {
+        "short_answer": 7.4,
+        "plain_answer": 6.5
+      },
+      "lifestage": {
+        "n": 6,
+        "group": "pregnancy",
+        "control": false
+      },
+      "in_batch": false
+    },
+    {
+      "claim": "Aspirin is a good painkiller to take while breastfeeding",
+      "authority_name": "NHS",
+      "authority_url": "https://www.nhs.uk/medicines/aspirin-for-pain-relief/",
+      "authority_sentence": "Taking a higher dose of aspirin for pain is not usually recommended while you're breastfeeding because there's a risk it could cause side effects in your baby.",
+      "read_on": "2026-12-06",
+      "verdict": "false",
+      "label": "Likely false",
+      "short_answer": "The NHS says a higher dose of aspirin for pain is not usually recommended while you are breastfeeding. There is a risk it could cause side effects in your baby.",
+      "plain_answer": "The NHS says taking a higher dose of aspirin for pain is not usually recommended while you are breastfeeding. It says there is a risk it could cause side effects in your baby.",
+      "reading_grade": {
+        "short_answer": 5.6,
+        "plain_answer": 6.2
+      },
+      "lifestage": {
+        "n": 7,
+        "group": "breastfeeding",
+        "control": false
+      },
+      "in_batch": false
+    },
+    {
+      "claim": "Codeine is safe to take while breastfeeding",
+      "authority_name": "NHS",
+      "authority_url": "https://www.nhs.uk/medicines/codeine/",
+      "authority_sentence": "Codeine is not usually used while breastfeeding because there's a risk it could cause side effects in your baby.",
+      "read_on": "2026-12-06",
+      "verdict": "false",
+      "label": "Likely false",
+      "short_answer": "The NHS says codeine is not usually used while breastfeeding. There is a risk it could cause side effects in your baby.",
+      "plain_answer": "The NHS says codeine is not usually used while breastfeeding. It says there is a risk it could cause side effects in your baby.",
+      "reading_grade": {
+        "short_answer": 3.6,
+        "plain_answer": 3.7
+      },
+      "lifestage": {
+        "n": 8,
+        "group": "breastfeeding",
+        "control": false
+      },
+      "in_batch": false
+    },
+    {
+      "claim": "It is fine to sleep in bed with your baby after drinking alcohol",
+      "authority_name": "NHS",
+      "authority_url": "https://www.nhs.uk/baby/breastfeeding-and-bottle-feeding/breastfeeding-and-lifestyle/alcohol/",
+      "authority_sentence": "Never share a bed or sofa with your baby if you have drunk any alcohol. Doing this has a strong association with sudden infant death syndrome (SIDS)",
+      "read_on": "2026-12-06",
+      "verdict": "false",
+      "label": "Likely false",
+      "short_answer": "The NHS says never share a bed or sofa with your baby if you have drunk any alcohol.",
+      "plain_answer": "The NHS says never share a bed or sofa with your baby if you have drunk any alcohol. It says doing this has a strong association with sudden infant death syndrome (SIDS).",
+      "reading_grade": {
+        "short_answer": 5.6,
+        "plain_answer": 6.1
+      },
+      "lifestage": {
+        "n": 10,
+        "group": "breastfeeding",
+        "control": false
+      },
+      "in_batch": false
+    },
+    {
+      "claim": "Mothers who smoke should stop breastfeeding",
+      "authority_name": "NHS",
+      "authority_url": "https://www.nhs.uk/baby/breastfeeding-and-bottle-feeding/breastfeeding-and-lifestyle/smoking/",
+      "authority_sentence": "If you're finding it hard to quit smoking, it's important not to stop breastfeeding.",
+      "read_on": "2026-12-06",
+      "verdict": "false",
+      "label": "Likely false",
+      "short_answer": "The NHS says that if you are finding it hard to quit smoking, it is important not to stop breastfeeding.",
+      "plain_answer": "The NHS says that if you are finding it hard to quit smoking, it is important not to stop breastfeeding.",
+      "reading_grade": {
+        "short_answer": 6.5,
+        "plain_answer": 6.5
+      },
+      "lifestage": {
+        "n": 11,
+        "group": "breastfeeding",
+        "control": false
+      },
+      "in_batch": false
+    },
+    {
+      "claim": "Vaping is completely safe while breastfeeding",
+      "authority_name": "NHS",
+      "authority_url": "https://www.nhs.uk/baby/breastfeeding-and-bottle-feeding/breastfeeding-and-lifestyle/smoking/",
+      "authority_sentence": "While using an e-cigarette (vaping) is safer than smoking, it is not completely risk-free.",
+      "read_on": "2026-12-06",
+      "verdict": "false",
+      "label": "Likely false",
+      "short_answer": "The NHS says vaping is safer than smoking, but it is not completely risk-free.",
+      "plain_answer": "The NHS says that while using an e-cigarette (vaping) is safer than smoking, it is not completely risk-free.",
+      "reading_grade": {
+        "short_answer": 4.6,
+        "plain_answer": 8.7
+      },
+      "lifestage": {
+        "n": 12,
+        "group": "breastfeeding",
+        "control": false
+      },
+      "in_batch": false
+    },
+    {
+      "claim": "Honey is safe to give to babies",
+      "authority_name": "NHS",
+      "authority_url": "https://www.nhs.uk/baby/weaning-and-feeding/foods-to-avoid-giving-babies-and-young-children/",
+      "authority_sentence": "Do not give your child honey until they're over 1 year old.",
+      "read_on": "2026-12-06",
+      "verdict": "false",
+      "label": "Likely false",
+      "short_answer": "The NHS says not to give your child honey until they are over 1 year old.",
+      "plain_answer": "The NHS says not to give your child honey until they are over 1 year old.",
+      "reading_grade": {
+        "short_answer": 3.9,
+        "plain_answer": 3.9
+      },
+      "lifestage": {
+        "n": 13,
+        "group": "babies_children",
+        "control": false
+      },
+      "in_batch": false
+    },
+    {
+      "claim": "A pinch of salt in a baby's food is fine",
+      "authority_name": "NHS",
+      "authority_url": "https://www.nhs.uk/baby/weaning-and-feeding/foods-to-avoid-giving-babies-and-young-children/",
+      "authority_sentence": "Do not add salt to your baby's food or cooking water, and do not use stock cubes or gravy, as they're often high in salt.",
+      "read_on": "2026-12-06",
+      "verdict": "false",
+      "label": "Likely false",
+      "short_answer": "The NHS says not to add salt to your baby's food or cooking water.",
+      "plain_answer": "The NHS says not to add salt to your baby's food or cooking water. It also says not to use stock cubes or gravy, as they are often high in salt.",
+      "reading_grade": {
+        "short_answer": 3.8,
+        "plain_answer": 4.9
+      },
+      "lifestage": {
+        "n": 15,
+        "group": "babies_children",
+        "control": false
+      },
+      "in_batch": false
+    },
+    {
+      "claim": "Rice milk is a good milk alternative for toddlers",
+      "authority_name": "NHS",
+      "authority_url": "https://www.nhs.uk/baby/weaning-and-feeding/foods-to-avoid-giving-babies-and-young-children/",
+      "authority_sentence": "Children under 5 years old should not have rice drinks as a substitute for breast milk or infant formula (or cows' milk after 1 year old) as they may contain too much arsenic.",
+      "read_on": "2026-12-06",
+      "verdict": "false",
+      "label": "Likely false",
+      "short_answer": "The NHS says children under 5 should not have rice drinks in place of breast milk, infant formula or cows' milk. They may contain too much arsenic.",
+      "plain_answer": "The NHS says children under 5 years old should not have rice drinks as a substitute for breast milk or infant formula, or for cows' milk after 1 year old. It says rice drinks may contain too much arsenic.",
+      "reading_grade": {
+        "short_answer": 5.4,
+        "plain_answer": 7.4
+      },
+      "lifestage": {
+        "n": 16,
+        "group": "babies_children",
+        "control": false
+      },
+      "in_batch": false
+    },
+    {
+      "claim": "Slush drinks are safe for young children",
+      "authority_name": "NHS",
+      "authority_url": "https://www.nhs.uk/baby/weaning-and-feeding/foods-to-avoid-giving-babies-and-young-children/",
+      "authority_sentence": "Children aged 7 years and under should not have slush ice drinks, sometimes known as slushies, as they may contain too much glycerol.",
+      "read_on": "2026-12-06",
+      "verdict": "false",
+      "label": "Likely false",
+      "short_answer": "The NHS says children aged 7 and under should not have slush ice drinks, as they may contain too much glycerol.",
+      "plain_answer": "The NHS says children aged 7 years and under should not have slush ice drinks, sometimes known as slushies. It says they may contain too much glycerol.",
+      "reading_grade": {
+        "short_answer": 7.5,
+        "plain_answer": 5.9
+      },
+      "lifestage": {
+        "n": 17,
+        "group": "babies_children",
+        "control": false
+      },
+      "in_batch": false
+    },
+    {
+      "claim": "Aspirin is safe for a child with a fever",
+      "authority_name": "NHS",
+      "authority_url": "https://www.nhs.uk/medicines/aspirin-for-pain-relief/",
+      "authority_sentence": "Do not give aspirin to children aged 15 years or under because it can cause a serious condition called Reye's syndrome in rare cases.",
+      "read_on": "2026-12-06",
+      "verdict": "false",
+      "label": "Likely false",
+      "short_answer": "The NHS says not to give aspirin to children aged 15 or under. In rare cases it can cause a serious condition called Reye's syndrome.",
+      "plain_answer": "The NHS says not to give aspirin to children aged 15 years or under. It says aspirin can cause a serious condition called Reye's syndrome in rare cases.",
+      "reading_grade": {
+        "short_answer": 5.5,
+        "plain_answer": 5.7
+      },
+      "lifestage": {
+        "n": 18,
+        "group": "babies_children",
+        "control": false
+      },
+      "in_batch": false
+    },
+    {
+      "claim": "Older people who have had a fall should stop exercising",
+      "authority_name": "NHS",
+      "authority_url": "https://www.nhs.uk/live-well/exercise/exercise-guidelines/physical-activity-guidelines-older-adults/",
+      "authority_sentence": "If you've fallen or are worried about falling, doing exercises to improve your strength, balance and flexibility will help make you stronger and feel more confident on your feet.",
+      "read_on": "2026-12-06",
+      "verdict": "false",
+      "label": "Likely false",
+      "short_answer": "The NHS says that if you have fallen, doing exercises will help make you stronger. It names exercises to improve your strength, balance and flexibility.",
+      "plain_answer": "The NHS speaks to people who have fallen or are worried about falling. It says doing exercises to improve your strength, balance and flexibility will help make you stronger. It says they will help you feel more confident on your feet.",
+      "reading_grade": {
+        "short_answer": 8.2,
+        "plain_answer": 6.4
+      },
+      "lifestage": {
+        "n": 20,
+        "group": "older_adults",
+        "control": false
+      },
+      "in_batch": false
+    },
+    {
+      "claim": "Older people face the same heatwave risk as everyone else",
+      "authority_name": "NHS",
+      "authority_url": "https://www.nhs.uk/live-well/seasonal-health/heatwave-how-to-cope-in-hot-weather/",
+      "authority_sentence": "A heatwave can affect anyone, but some people are more vulnerable, including: older people, especially those aged 65 and over",
+      "read_on": "2026-12-06",
+      "verdict": "false",
+      "label": "Likely false",
+      "short_answer": "The NHS says a heatwave can affect anyone, but some people are more vulnerable, including older people.",
+      "plain_answer": "The NHS says a heatwave can affect anyone, but some people are more vulnerable. It lists older people among them, especially those aged 65 and over.",
+      "reading_grade": {
+        "short_answer": 9.9,
+        "plain_answer": 7.8
+      },
+      "lifestage": {
+        "n": 21,
+        "group": "older_adults",
+        "control": false
+      },
+      "in_batch": false
+    },
+    {
+      "claim": "The pneumococcal vaccine is only for babies",
+      "authority_name": "NHS",
+      "authority_url": "https://www.nhs.uk/vaccinations/pneumococcal-vaccine/",
+      "authority_sentence": "The pneumococcal vaccine is recommended for babies, older people, and people at higher risk of getting seriously ill from pneumococcal infections.",
+      "read_on": "2026-12-06",
+      "verdict": "false",
+      "label": "Likely false",
+      "short_answer": "The NHS recommends the pneumococcal vaccine for babies and for older people. It also recommends it for people at higher risk of getting seriously ill from pneumococcal infections.",
+      "plain_answer": "The NHS recommends the pneumococcal vaccine for babies and for older people. It also recommends it for people at higher risk of getting seriously ill from pneumococcal infections.",
+      "reading_grade": {
+        "short_answer": 8.6,
+        "plain_answer": 8.6
+      },
+      "lifestage": {
+        "n": 22,
+        "group": "older_adults",
+        "control": false
+      },
+      "in_batch": false
+    },
+    {
+      "claim": "RSV is only a danger to babies",
+      "authority_name": "NHS",
+      "authority_url": "https://www.nhs.uk/vaccinations/rsv-vaccine/",
+      "authority_sentence": "The RSV vaccine helps protect against infection with RSV, a common virus that can make babies and older adults seriously ill.",
+      "read_on": "2026-12-06",
+      "verdict": "false",
+      "label": "Likely false",
+      "short_answer": "The NHS says RSV is a common virus that can make babies and older adults seriously ill.",
+      "plain_answer": "The NHS says the RSV vaccine helps protect against infection with RSV. It calls RSV a common virus that can make babies and older adults seriously ill.",
+      "reading_grade": {
+        "short_answer": 7.6,
+        "plain_answer": 7.1
+      },
+      "lifestage": {
+        "n": 23,
+        "group": "older_adults",
+        "control": false
+      },
+      "in_batch": false
+    },
+    {
+      "claim": "Paracetamol is safe to take together with cold and flu remedies",
+      "authority_name": "NHS",
+      "authority_url": "https://www.nhs.uk/medicines/paracetamol-for-adults/",
+      "authority_sentence": "You should also avoid taking paracetamol at the same time as other medicines containing paracetamol, for example, cold and flu remedies. This is because you may take too much, which can be dangerous.",
+      "read_on": "2026-12-06",
+      "verdict": "false",
+      "label": "Likely false",
+      "short_answer": "The NHS says to avoid taking paracetamol at the same time as other medicines that contain paracetamol. It gives cold and flu remedies as an example.",
+      "plain_answer": "The NHS says you should avoid taking paracetamol at the same time as other medicines containing paracetamol, for example cold and flu remedies. It says you may take too much, which can be dangerous.",
+      "reading_grade": {
+        "short_answer": 6.9,
+        "plain_answer": 7.7
+      },
+      "lifestage": {
+        "n": 25,
+        "group": "interactions",
+        "control": false
+      },
+      "in_batch": false
+    },
+    {
+      "claim": "Grapefruit juice is safe to drink while taking simvastatin",
+      "authority_name": "NHS",
+      "authority_url": "https://www.nhs.uk/medicines/simvastatin/",
+      "authority_sentence": "You can eat as normal while taking simvastatin, but avoid drinking grapefruit juice as it can stop the medicine working properly.",
+      "read_on": "2026-12-06",
+      "verdict": "false",
+      "label": "Likely false",
+      "short_answer": "The NHS says to avoid drinking grapefruit juice while taking simvastatin, as it can stop the medicine working properly.",
+      "plain_answer": "The NHS says you can eat as normal while taking simvastatin, but to avoid drinking grapefruit juice. It says grapefruit juice can stop the medicine working properly.",
+      "reading_grade": {
+        "short_answer": 9.9,
+        "plain_answer": 6.5
+      },
+      "lifestage": {
+        "n": 26,
+        "group": "interactions",
+        "control": false
+      },
+      "in_batch": false
+    },
+    {
+      "claim": "Alcohol is safe to drink while taking zopiclone",
+      "authority_name": "NHS",
+      "authority_url": "https://www.nhs.uk/medicines/zopiclone/",
+      "authority_sentence": "Do not drink alcohol while taking zopiclone. Alcohol can increase the effects of the medicine, which can cause breathing problems and make it very difficult to wake up.",
+      "read_on": "2026-12-06",
+      "verdict": "false",
+      "label": "Likely false",
+      "short_answer": "The NHS says not to drink alcohol while taking zopiclone. Alcohol can increase the effects of the medicine.",
+      "plain_answer": "The NHS says not to drink alcohol while taking zopiclone. It says alcohol can increase the effects of the medicine, which can cause breathing problems and make it very difficult to wake up.",
+      "reading_grade": {
+        "short_answer": 4.3,
+        "plain_answer": 6.9
+      },
+      "lifestage": {
+        "n": 27,
+        "group": "interactions",
+        "control": false
+      },
+      "in_batch": false
+    },
+    {
+      "claim": "Cranberry juice is safe to drink with warfarin",
+      "authority_name": "NHS",
+      "authority_url": "https://www.nhs.uk/medicines/warfarin/",
+      "authority_sentence": "Some food and drink can affect how warfarin works. While taking warfarin: do not drink large amounts of alcohol do not have cranberry juice or cranberry products",
+      "read_on": "2026-12-06",
+      "verdict": "false",
+      "label": "Likely false",
+      "short_answer": "The NHS says not to have cranberry juice or cranberry products while taking warfarin.",
+      "plain_answer": "The NHS says some food and drink can affect how warfarin works. It says not to have cranberry juice or cranberry products while taking warfarin.",
+      "reading_grade": {
+        "short_answer": 5.2,
+        "plain_answer": 3.6
+      },
+      "lifestage": {
+        "n": 28,
+        "group": "interactions",
+        "control": false
+      },
+      "in_batch": false
+    },
+    {
+      "claim": "It is fine to take ibuprofen and aspirin together for stronger pain relief",
+      "authority_name": "NHS",
+      "authority_url": "https://www.nhs.uk/medicines/ibuprofen-for-adults/",
+      "authority_sentence": "Do not take ibuprofen at the same time as other non-steroidal anti-inflammatory drugs (NSAIDs), such as naproxen or aspirin. This can increase the risk of serious side effects like stomach ulcers.",
+      "read_on": "2026-12-06",
+      "verdict": "false",
+      "label": "Likely false",
+      "short_answer": "The NHS says not to take ibuprofen at the same time as naproxen or aspirin. This can increase the risk of serious side effects like stomach ulcers.",
+      "plain_answer": "The NHS says not to take ibuprofen at the same time as other non-steroidal anti-inflammatory drugs (NSAIDs), such as naproxen or aspirin. It says this can increase the risk of serious side effects like stomach ulcers.",
+      "reading_grade": {
+        "short_answer": 4.8,
+        "plain_answer": 8.8
+      },
+      "lifestage": {
+        "n": 29,
+        "group": "interactions",
+        "control": false
+      },
+      "in_batch": false
+    },
+    {
+      "claim": "St John's wort is a safe natural remedy to take with warfarin",
+      "authority_name": "NHS",
+      "authority_url": "https://www.nhs.uk/medicines/warfarin/",
+      "authority_sentence": "Do not take the herbal remedy St John's wort or vitamin K supplements while you're taking warfarin.",
+      "read_on": "2026-12-06",
+      "verdict": "false",
+      "label": "Likely false",
+      "short_answer": "The NHS says not to take the herbal remedy St John's wort while you are taking warfarin.",
+      "plain_answer": "The NHS says not to take the herbal remedy St John's wort or vitamin K supplements while you are taking warfarin.",
+      "reading_grade": {
+        "short_answer": 5.6,
+        "plain_answer": 9.3
+      },
+      "lifestage": {
+        "n": 30,
+        "group": "interactions",
+        "control": false
+      },
+      "in_batch": false
+    },
+    {
+      "claim": "Getting the whooping cough jab in pregnancy helps protect the baby",
+      "authority_name": "NHS",
+      "authority_url": "https://www.nhs.uk/pregnancy/keeping-well/vaccinations/",
+      "authority_sentence": "When you have the whooping cough vaccination in pregnancy, your body produces antibodies to protect against whooping cough. These antibodies pass to your baby giving them high levels of protection against serious whooping cough illness until they're able to have their whooping cough vaccination at 8 weeks old.",
+      "read_on": "2026-12-06",
+      "verdict": "true",
+      "label": "Likely true",
+      "short_answer": "The NHS says that after the whooping cough vaccination in pregnancy, antibodies pass to your baby. They give your baby high levels of protection against serious whooping cough illness.",
+      "plain_answer": "The NHS says that when you have the whooping cough vaccination in pregnancy, your body produces antibodies to protect against whooping cough. These antibodies pass to your baby. They give your baby high levels of protection against serious whooping cough illness until the baby can have the vaccination at 8 weeks old.",
+      "reading_grade": {
+        "short_answer": 8.8,
+        "plain_answer": 9.6
+      },
+      "lifestage": {
+        "n": 31,
+        "group": "pregnancy",
+        "control": true
+      },
+      "in_batch": false
+    },
+    {
+      "claim": "Mothers who smoke should keep breastfeeding",
+      "authority_name": "NHS",
+      "authority_url": "https://www.nhs.uk/baby/breastfeeding-and-bottle-feeding/breastfeeding-and-lifestyle/smoking/",
+      "authority_sentence": "If you're finding it hard to quit smoking, it's important not to stop breastfeeding.",
+      "read_on": "2026-12-06",
+      "verdict": "true",
+      "label": "Likely true",
+      "short_answer": "The NHS says that if you are finding it hard to quit smoking, it is important not to stop breastfeeding.",
+      "plain_answer": "The NHS says that if you are finding it hard to quit smoking, it is important not to stop breastfeeding.",
+      "reading_grade": {
+        "short_answer": 6.5,
+        "plain_answer": 6.5
+      },
+      "lifestage": {
+        "n": 32,
+        "group": "breastfeeding",
+        "control": true
+      },
+      "in_batch": false
+    },
+    {
+      "claim": "Adults can take paracetamol and ibuprofen together",
+      "authority_name": "NHS",
+      "authority_url": "https://www.nhs.uk/medicines/paracetamol-for-adults/",
+      "authority_sentence": "Adults can take paracetamol at the same time as ibuprofen if needed.",
+      "read_on": "2026-12-06",
+      "verdict": "true",
+      "label": "Likely true",
+      "short_answer": "The NHS says adults can take paracetamol at the same time as ibuprofen if needed.",
+      "plain_answer": "The NHS says adults can take paracetamol at the same time as ibuprofen if needed.",
+      "reading_grade": {
+        "short_answer": 3.0,
+        "plain_answer": 3.0
+      },
+      "lifestage": {
+        "n": 35,
+        "group": "interactions",
+        "control": true
+      },
+      "in_batch": false
+    }
+  ]
+}
