@@ -2063,7 +2063,7 @@
     "authority_url": "https://medlineplus.gov/ency/article/002067.htm",
     "authority_sentence": "Eating chicken soup while you have a cold will not do you any harm, but it will not cure your cold.",
     "read_on": "2026-12-06",
-    "plain_answer": "MedlinePlus, a US government health site, says eating chicken soup while you have a cold will not do you any harm, but it will not cure your cold. It says warm liquids such as soup may give you relief from your symptoms for a short time. The steam from chicken soup may open up congested noses and throats.",
+    "plain_answer": "MedlinePlus, a US government health site, says eating chicken soup while you have a cold will not do you any harm, but it will not cure your cold. It says warm liquids such as soup may give you relief from your symptoms for a short time. It also says the steam from chicken soup may open up congested noses and throats.",
     "checked_by": "the site owner",
     "served": {
       "breakdown": {
@@ -2448,7 +2448,7 @@
           "year": "1994"
         }
       ],
-      "tldr": "Chicken soup will not cure your cold. Warm liquids such as soup may give you relief from your symptoms for a short time.",
+      "tldr": "MedlinePlus says warm liquids such as soup may give you relief from your symptoms for a short time. It says chicken soup will not cure your cold.",
       "typed": null,
       "typed_reason": null,
       "verdict": "complicated"
@@ -2456,8 +2456,8 @@
     "snapshot_at": "2026-12-06T04:09:50+00:00",
     "snapshot_source": "GET https://checkevident.com/?q=Chicken%20soup%20helps%20you%20get%20over%20a%20cold",
     "reading_grade": {
-      "short_answer": 2.6,
-      "plain_answer": 7.2
+      "short_answer": 4.6,
+      "plain_answer": 7.6
     },
     "corrected": {
       "on": "2026-12-13",

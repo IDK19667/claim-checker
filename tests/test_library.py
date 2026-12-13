@@ -962,14 +962,18 @@ t("q21 biotin: with the setting on the app serves the corrected text, no search 
 
 # Chicken soup: the page mentions no studies, no trials and no swelling. It says soup "will not cure your cold".
 _e, _text, (_r, _n) = corrected("Chicken soup helps you get over a cold")
-t("q21 chicken soup: the short answer is the page's two plain statements",
-  _e["served"]["tldr"] == "Chicken soup will not cure your cold. Warm liquids such as soup may give you relief from "
-                          "your symptoms for a short time.", _e["served"]["tldr"])
+t("q21 chicken soup: the short answer is the page's two statements under its name, relief first, then no cure",
+  _e["served"]["tldr"] == "MedlinePlus says warm liquids such as soup may give you relief from your symptoms for a "
+                          "short time. It says chicken soup will not cure your cold.", _e["served"]["tldr"])
+t("q21 chicken soup: the short answer does not open with a plain no under It's complicated",
+  not _e["served"]["tldr"].startswith("Chicken soup will not cure")
+  and breakdown.stance(_e["served"]["tldr"], _e["claim"]) == "mixed", breakdown.stance(_e["served"]["tldr"], _e["claim"]))
 t("q21 chicken soup: the plain answer gives the page's three sentences under its name",
   all(x in _e["plain_answer"] for x in (
       "MedlinePlus, a US government health site, says eating chicken soup while you have a cold will not do you any "
-      "harm, but it will not cure your cold", "may give you relief from your symptoms for a short time",
-      "The steam from chicken soup may open up congested noses and throats")), _e["plain_answer"])
+      "harm, but it will not cure your cold", "It says warm liquids such as soup may give you relief from your "
+      "symptoms for a short time", "It also says the steam from chicken soup may open up congested noses and throats"))
+  and " The steam" not in _e["plain_answer"], _e["plain_answer"])
 t("q21 chicken soup: still open says what the page says and that it mentions no studies",
   _e["served"]["still_open"] == "MedlinePlus says soup may give relief from symptoms for a short time, but it will "
                                 "not cure a cold. The page does not mention studies.", _e["served"]["still_open"])
