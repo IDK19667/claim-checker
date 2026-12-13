@@ -19,6 +19,10 @@ import json
 STUDIES = [{"pmid": "71", "title": "A randomised trial", "journal": "J", "year": "2020", "authors": ["A B"],
             "abstract": "METHODS: 300 adults were randomised. RESULTS: No difference.",
             "publication_types": ["Randomized Controlled Trial"], "url": "https://pubmed.ncbi.nlm.nih.gov/71/"}]
+# The same trial with its comparison group named: the low-certainty cap lets
+# a "true" that rests on it stand, so a test can see a "Likely true".
+STRONG = [dict(STUDIES[0], abstract="METHODS: 300 adults were randomised to the treatment or to placebo. "
+                                    "RESULTS: No difference between the groups.")]
 
 # Wordings that deny something where a wrong "Likely true" could hurt. The
 # test says which of them the gate must refuse; the record holds them all.
@@ -69,8 +73,15 @@ class Fakes:
     call is recorded with the claim it was made for."""
 
     def __init__(self):
+        self.reset()
+
+    def reset(self):
+        """Nothing recorded, and the engine as it starts: "false" on the
+        weak trial, every claim understood as typed, nothing failing."""
         self.label, self.tldr, self.answers = "false", ENGINE["false"], {}
         self.terms, self.searched, self.weighed, self.fail = [], [], [], None
+        self.studies, self.cited, self.meant = STUDIES, None, {}
+        return self
 
     def say(self, label, tldr=None):
         self.label, self.tldr = label, tldr or ENGINE[label]
@@ -83,11 +94,11 @@ class Fakes:
 
         def terms(claim):
             self.terms.append(claim)
-            return ("(thing) AND (help)", "", claim)
+            return ("(thing) AND (help)", "", self.meant.get(claim, claim))
 
         def search(q, max_results=8, surrogate=""):
             self.searched.append(q)
-            return (copy.deepcopy(STUDIES), q, False)
+            return (copy.deepcopy(self.studies), q, False)
 
         def weigh(claim, studies, query="", surrogate="", retractions=None):
             self.weighed.append(claim)
@@ -98,7 +109,8 @@ class Fakes:
             label, tldr = self.answers.get(claim, (self.label, self.tldr))
             return {"verdict": label, "tldr": tldr, "explanation": "The trial found this (Study 1).",
                     "still_open": "Whether longer trials agree.",
-                    "cited_studies": ["71"] if label != "insufficient" else [], "breakdown": None}
+                    "cited_studies": (["71"] if label != "insufficient" else []) if self.cited is None
+                    else list(self.cited), "breakdown": None}
 
         pubmed.search_with_fallback = search
         verdict.extract_search_terms = terms

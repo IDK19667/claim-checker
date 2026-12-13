@@ -34,6 +34,7 @@ import db
 import evidence
 import haikusearch
 import library
+import mirror
 import og
 import pubmed
 import nextsteps
@@ -2071,6 +2072,48 @@ def _reporting(fn, *args, **kwargs):
     return step.result()
 
 
+class _MirrorOff(Exception):
+    """
+    A claim worded with "not" was being answered from its plain claim
+    (mirror.py) and cannot be after all. The check starts again on the claim
+    as typed, with the mirror off. charged: this check has already been
+    counted against the reader's rate limit, and is not counted twice.
+    """
+
+    def __init__(self, why, charged=False):
+        super().__init__(why)
+        self.charged = charged
+
+
+def _mirrored(asked, plain, row, base_url, cached_at=None, broadened=False, typed=None, reason=None):
+    """
+    The page for a claim worded with "not" (asked), made from the answer to
+    its plain claim (plain, and row as a saved answer is read). The plain
+    claim's page is built first, without its safety line, because the label
+    that is mirrored is the one a reader of that page sees, after every
+    display step. Then the mirrored row (mirror.row_for) goes through every
+    display step again, as the row of the claim as typed: its own safety
+    lines, its own caps. A label can only get weaker there.
+
+    Returns the page and the row to save for the claim as typed, or None
+    when the plain claim's answer cannot be mirrored.
+    """
+    seen = copy.deepcopy(row)
+    shown = _check_response(
+        plain, seen["search_query"], seen["verdict"], seen["tldr"], seen["explanation"],
+        seen["cited_studies"], seen["studies"], base_url, cached_at=cached_at, broadened=broadened,
+        still_open=seen.get("still_open", ""), breakdown=seen.get("breakdown"), bare=True)
+    made = mirror.row_for(asked, row, shown)
+    if made is None:
+        return None
+    out = copy.deepcopy(made)
+    page = _check_response(
+        asked, out["search_query"], out["verdict"], out["tldr"], out["explanation"],
+        out["cited_studies"], out["studies"], base_url, cached_at=cached_at, broadened=broadened,
+        still_open=out["still_open"], breakdown=out["breakdown"], typed=typed, typed_reason=reason)
+    return page, made
+
+
 def _run_check_stages(claim: str, client_ip: str, base_url: str):
     """
     Yields stage dicts. Terminal stages are "done" (with "result") and
@@ -2078,7 +2121,22 @@ def _run_check_stages(claim: str, client_ip: str, base_url: str):
 
     Everything request-bound (ip, base_url) is passed in: when streamed,
     this generator runs after the request context has ended.
+
+    A claim worded with "not" that passes the gate (mirror.plain_of) is
+    answered from one check of its plain claim. When that cannot be done
+    after the plain claim was looked up or checked, the claim is checked as
+    typed, as it always was.
     """
+    try:
+        yield from _check_stages(claim, client_ip, base_url)
+    except _MirrorOff as off:
+        app.logger.warning("The mirror is off for this check, the claim is checked as typed: %s", off)
+        yield from _check_stages(claim, client_ip, base_url, mirror_on=False, charged=off.charged)
+
+
+def _check_stages(claim: str, client_ip: str, base_url: str, mirror_on=True, charged=False):
+    """The stages of one check (_run_check_stages). mirror_on False: the
+    claim is checked as typed. charged: the rate limit has been counted."""
     if not claim:
         yield {"stage": "error", "status": 400, "error": "Type a health claim to check."}
         return
@@ -2086,6 +2144,10 @@ def _run_check_stages(claim: str, client_ip: str, base_url: str):
         yield {"stage": "error", "status": 400,
                "error": f"That's a long one. Trim the claim to under {MAX_CLAIM_CHARS} characters."}
         return
+    # Set only for a claim worded with "not" that is answered from its plain
+    # claim (below, before the cache is read): `asked` is the claim as typed,
+    # and `note` what the page says about a spelling fixed in it.
+    asked, note = None, (None, None)
 
     # 0. The checked library, only when the setting is on and the claim has a
     #    live entry: its saved answer, before the cache and never regenerated.
@@ -2111,10 +2173,27 @@ def _run_check_stages(claim: str, client_ip: str, base_url: str):
         _log_check_safe(entry["claim"], result["verdict"], result["explanation"], result["studies"], cached=True)
         return {"stage": "done", "result": result}
 
+    def turned(plain, row, cached_at=None, broadened=False):
+        """The page and the row for the claim as typed, made from its plain
+        claim's answer. When there is none to make, the check starts again
+        on the claim as typed (_MirrorOff)."""
+        built = _mirrored(asked, plain, row, base_url, cached_at, broadened, *note)
+        if built is None:
+            raise _MirrorOff("the plain claim's answer cannot be mirrored", charged)
+        return built
+
     def from_cache(cached, typed=None, reason=None, saved_as=None):
         # A saved answer found under another wording is shown, shared and
         # logged under the wording it was saved with, never the typed one.
         shown = saved_as or claim
+        if asked:
+            # The saved answer is the plain claim's: the reader gets its
+            # mirror, under the claim as typed, and the one log line is for
+            # that claim.
+            page, made = turned(shown, cached, cached["cached_at"])
+            _keep_mirrored(asked, made)
+            _log_check_safe(asked, made["verdict"], made["explanation"], made["studies"], cached=True)
+            return {"stage": "done", "result": page}
         _log_check_safe(shown, cached["verdict"], cached["explanation"], cached["studies"], cached=True)
         return {"stage": "done", "result": _check_response(
             shown, cached["search_query"], cached["verdict"], cached["tldr"], cached["explanation"],
@@ -2150,6 +2229,15 @@ def _run_check_stages(claim: str, client_ip: str, base_url: str):
             return from_cache(*stale[0])
         return ev
 
+    # A claim worded with "not" that passes the gate is answered from its
+    # plain claim: from here on `claim` is the plain claim, which is looked
+    # up, searched and weighed exactly as if it had been typed, once. The
+    # claim as typed is never sent to the model or to PubMed, and its own
+    # saved row is not read: it is a copy made from the plain claim's.
+    plain = mirror.plain_of(claim) if mirror_on else None
+    if plain:
+        asked, claim = claim, plain
+
     # 1. Cache first: a repeat of a recent claim costs nothing and is
     #    never rate-limited. Viral claims get checked by many people.
     cached = current(db.get_cached_verdict(claim, VERDICT_CACHE_HOURS), claim)
@@ -2176,10 +2264,12 @@ def _run_check_stages(claim: str, client_ip: str, base_url: str):
         typed, reason, claim = claim, "wording", same
 
     # 2. Rate limit only the checks that will actually hit the AI provider.
-    allowed, message, retry_after = ratelimit.check(f"ip:{client_ip}")
-    if not allowed:
-        yield or_saved({"stage": "error", "status": 429, "error": message, "retry_after": retry_after})
-        return
+    if not charged:
+        allowed, message, retry_after = ratelimit.check(f"ip:{client_ip}")
+        if not allowed:
+            yield or_saved({"stage": "error", "status": 429, "error": message, "retry_after": retry_after})
+            return
+        charged = True
 
     # 3. The real thing, stage by stage.
     try:
@@ -2240,8 +2330,11 @@ def _run_check_stages(claim: str, client_ip: str, base_url: str):
             return
         # With the optional Haiku search on, the engine's query may not be the
         # search that runs, so the live log says only "Searching PubMed".
+        # For a claim answered from its plain claim the page keeps the words
+        # the reader typed: the plain claim is never sent as the claim shown.
         yield {"stage": "query", "query": None if haikusearch.enabled() else search_query,
-               "claim": claim if typed else None, "typed_reason": reason}
+               "claim": (asked if note[0] else None) if asked else (claim if typed else None),
+               "typed_reason": note[1] if asked else reason}
         chosen = None
         if haikusearch.enabled():
             # Optional, off by default: Haiku writes the searches and picks the
@@ -2284,6 +2377,8 @@ def _run_check_stages(claim: str, client_ip: str, base_url: str):
                                            retractions=settle)
             settle()
         retraction_check = settled[0]
+    except _MirrorOff:
+        raise
     except RuntimeError as e:
         # Missing/misconfigured API key: the operator's problem, not the
         # reader's. The detail goes to the log; the page says what to do.
@@ -2338,6 +2433,36 @@ def _run_check_stages(claim: str, client_ip: str, base_url: str):
     # no study shows next steps, which list the saved claims, this one
     # included, so there the writes come first as before.
     shows_saved = not (studies and display.relied_pmids(result["cited_studies"], studies))
+    if asked:
+        # The plain claim's answer is saved under its own key as any fresh
+        # answer is, without a log line. The reader gets its mirror, saved
+        # under the claim as typed, and the one log line is for that claim.
+        if shows_saved:
+            _save_and_log(claim, shown_query, result, studies, log=False)
+        # The row as a saved answer is read back, so a later check served
+        # from the plain claim's saved row makes the same page.
+        fresh = json.loads(json.dumps({
+            "search_query": shown_query, "verdict": result["verdict"], "tldr": result["tldr"],
+            "explanation": result["explanation"], "still_open": result.get("still_open", ""),
+            "breakdown": result.get("breakdown") or None, "cited_studies": result["cited_studies"],
+            "studies": _without_references(studies)}))
+        try:
+            response, made = turned(claim, fresh, broadened=broadened)
+        except _MirrorOff:
+            if not shows_saved:
+                _save_and_log(claim, shown_query, result, studies, log=False)
+            raise
+        if retraction_check:
+            response["retraction_check"] = retraction_check
+        if shows_saved:
+            _save_and_log(asked, shown_query, made, made["studies"])
+        try:
+            yield {"stage": "done", "result": response}
+        finally:
+            if not shows_saved:
+                _save_and_log(claim, shown_query, result, studies, log=False)
+                _save_and_log(asked, shown_query, made, made["studies"])
+        return
     if shows_saved:
         _save_and_log(claim, shown_query, result, studies)
     else:
@@ -2390,6 +2515,20 @@ def _save_and_log(claim, query_used, result, studies, log=True):
         _log_check_safe(claim, result["verdict"], result["explanation"], studies)
     except Exception as e:  # noqa: BLE001
         app.logger.warning("Could not log check: %s", e)
+
+
+def _keep_mirrored(asked, made):
+    """The saved row of a claim worded with "not", when its answer was made
+    from its plain claim's saved row: written only when there is none or it
+    says something else (its verdict or its short answer). No log line."""
+    try:
+        have = db.get_cached_by_key(db.normalize_claim(asked))
+    except Exception as e:  # noqa: BLE001
+        app.logger.warning("Could not read a saved answer: %s", type(e).__name__)
+        return
+    if have and have["verdict"] == made["verdict"] and have["tldr"] == made["tldr"]:
+        return
+    _save_and_log(asked, made["search_query"], made, made["studies"], log=False)
 
 
 def _steady(claim: str, studies: list) -> dict | None:

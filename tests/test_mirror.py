@@ -340,5 +340,275 @@ t("_save_and_log(log=False): the answer is saved and no log line is written",
   [r["claim_text"] for r in rows()] == ["Saunas detox your body", "Honey soothes a cough"] and len(rows("checks")) == 1)
 mirror_fakes.wipe(db)
 
+# ---- the mirror through the endpoint -------------------------------------------
+import html  # noqa: E402
+import re  # noqa: E402
+from urllib.parse import quote  # noqa: E402
+
+import ratelimit  # noqa: E402
+
+STRONG = mirror_fakes.STRONG
+PLAIN_FACT = "Apple cider vinegar does not cure diabetes, though it may lower blood sugar a little."
+RATED = ("true", "false")
+charges = []
+_real_limit = ratelimit.check
+ratelimit.check = lambda key: (charges.append(key), _real_limit(key))[1]
+
+
+def check(claim, label=None, tldr=None, studies=None, cited=None, keep=False):
+    """One check through the endpoint: (status, body). Unless keep is set
+    nothing is saved beforehand and the fakes start again."""
+    if not keep:
+        mirror_fakes.wipe(db)
+        fakes.reset()
+        del charges[:]
+    if label:
+        fakes.say(label, tldr)
+    if studies is not None:
+        fakes.studies = studies
+    if cited is not None:
+        fakes.cited = cited
+    r = mirror_fakes.post(client, claim)
+    return r.status_code, r.get_json()
+
+
+def shown_for(plain):
+    """What a reader of the plain claim's own page sees, from its saved row."""
+    return check(plain, keep=True)[1]
+
+
+def never_surer(typed, plain):
+    """The typed claim's label is the mirror of the plain claim's shown one, or weaker."""
+    return typed["verdict"] == mirror.MIRROR[plain["verdict"]] or typed["verdict"] not in RATED
+
+
+# 6. end_to_end_flip
+status, d = check(VINEGAR, "false", PLAIN_FACT, STRONG)
+t("end_to_end_flip: the plain claim judged false, on a trial relied on, gives the typed claim 'Likely true'",
+  status == 200 and d["verdict"] == "true" and d["label"] == "Likely true", (status, d.get("label"), d.get("tldr")))
+t("end_to_end_flip: the page is for the claim as typed: claim, share link, and no 'you typed' note",
+  d["claim"] == VINEGAR and d["share_url"].endswith("/?q=" + quote(VINEGAR)) and d["typed"] is None
+  and d["typed_reason"] is None and d["cached"] is False, (d["claim"], d["share_url"], d["typed"]))
+t("end_to_end_flip: the sentence of fact about the plain claim is the short answer, and it is not turned round",
+  d["tldr"].startswith(PLAIN_FACT), d["tldr"])
+t("end_to_end_flip: the studies and the search are the plain claim's",
+  [s["pmid"] for s in d["studies"] if s["cited_in_verdict"]] == ["71"] and d["search_query_used"] == "(thing) AND (help)")
+# 5. model_never_sees_T (at the functions the app calls; at the prompts, further down)
+t("model_never_sees_T: the search terms, the search and the engine each ran once, on the plain claim",
+  fakes.terms == [NAMED[VINEGAR]] and fakes.weighed == [NAMED[VINEGAR]] and len(fakes.searched) == 1,
+  (fakes.terms, fakes.weighed, fakes.searched))
+t("counts: a mirrored fresh check is one rate-limit charge", len(charges) == 1, charges)
+# 8. safety_line_stays
+own_lines = safety_lines.safety(VINEGAR)
+t("safety_line_stays: the typed claim has a keep-taking-your-medicine line of its own", len(own_lines) >= 1
+  and "keep taking it as prescribed" in own_lines[0]["line"], own_lines)
+t("safety_line_stays: the page carries exactly safety_lines.safety(T)",
+  [(x["line"], x.get("source")) for x in d["safety"]] == [(x["line"], x.get("source")) for x in own_lines], d.get("safety"))
+t("safety_line_stays: and the line is in the short answer, word for word",
+  own_lines[0]["line"] in d["tldr"] and d["tldr"] == appmod.safety_lines.join_parts(
+      PLAIN_FACT, own_lines[0]["line"], appmod.CODE_RISKS)[0], d["tldr"])
+t("the named vinegar claim is not read as a claim to forgo treatment (verdict.forgoes_treatment is '')",
+  verdict.forgoes_treatment(VINEGAR) == "")
+# 11. rows_saved
+saved = rows()
+t("rows_saved: the plain claim's row under its own key, then the typed claim's under its own",
+  [(r["claim_key"], r["claim_text"], r["verdict"]) for r in saved]
+  == [(db.normalize_claim(NAMED[VINEGAR]), NAMED[VINEGAR], "false"), (db.normalize_claim(VINEGAR), VINEGAR, "true")],
+  [(r["claim_key"], r["claim_text"], r["verdict"]) for r in saved])
+t("rows_saved: the typed claim's row copies the plain claim's studies, citations and search, and its method stamp is today's",
+  saved[1]["studies_json"] == saved[0]["studies_json"] and saved[1]["cited_json"] == saved[0]["cited_json"]
+  and saved[1]["search_query"] == saved[0]["search_query"] and saved[1]["method_stamp"] == saved[0]["method_stamp"])
+t("rows_saved: the typed claim's short answer is saved without the safety line (the page joins it, as for any row)",
+  saved[1]["tldr"] == PLAIN_FACT and saved[1]["still_open"], saved[1]["tldr"])
+t("rows_saved: one log line, for the claim as typed, with the mirrored verdict",
+  [(r["claim_text"], r["verdict"], r["cached"]) for r in rows("checks")] == [(VINEGAR, "true", 0)],
+  [(r["claim_text"], r["verdict"], r["cached"]) for r in rows("checks")])
+t("rows_saved: the plain claim's saved row is the row a direct check of it writes",
+  (lambda direct: {k: v for k, v in direct.items() if k != "created_at"}
+   == {k: v for k, v in saved[0].items() if k != "created_at"})(
+      (check(NAMED[VINEGAR], "false", PLAIN_FACT, STRONG), rows())[1][0]))
+
+# 12. cached_plain_costs_nothing
+check(NAMED[VINEGAR], "false", PLAIN_FACT, STRONG)                       # the plain claim, checked by someone else
+db.put_cached_verdict(VINEGAR, "(old) AND (search)", "false", "An old explanation.", ["71"],
+                      copy.deepcopy(STRONG), tldr="An old answer to the typed claim.", still_open="Old.")
+fakes.reset()
+del charges[:]
+log_before = len(rows("checks"))
+status, again = check(VINEGAR, keep=True)
+t("cached_plain_costs_nothing: no provider call and no rate-limit charge", fakes.calls() == (0, 0, 0) and not charges,
+  (fakes.calls(), charges))
+t("cached_plain_costs_nothing: an old row of the typed claim is not served: the answer is the plain claim's, mirrored",
+  status == 200 and again["verdict"] == "true" and again["label"] == "Likely true" and again["tldr"].startswith(PLAIN_FACT)
+  and again["claim"] == VINEGAR and again["cached"] is True, (again["verdict"], again["tldr"]))
+t("cached_plain_costs_nothing: the page is the one the fresh check built, apart from its date",
+  {k: again[k] for k in ("verdict", "label", "tldr", "explanation", "still_open", "breakdown", "studies",
+                         "evidence_line", "effect_line", "safety", "share_url", "search_query_used")}
+  == {k: d[k] for k in ("verdict", "label", "tldr", "explanation", "still_open", "breakdown", "studies",
+                        "evidence_line", "effect_line", "safety", "share_url", "search_query_used")})
+mine = [r for r in rows() if r["claim_text"] == VINEGAR]
+t("cached_plain_costs_nothing: the typed claim's row is replaced by the mirrored one",
+  len(mine) == 1 and mine[0]["verdict"] == "true" and mine[0]["tldr"] == PLAIN_FACT, mine)
+t("cached_plain_costs_nothing: one log line more, for the typed claim, marked as served from a saved answer",
+  [(r["claim_text"], r["verdict"], r["cached"]) for r in rows("checks")][log_before:] == [(VINEGAR, "true", 1)])
+_, third = check(VINEGAR, keep=True)
+t("cached_plain_costs_nothing: a row that already says the same is left as it is (not written again)",
+  [r for r in rows() if r["claim_text"] == VINEGAR] == mine and fakes.calls() == (0, 0, 0) and not charges
+  and third["tldr"] == again["tldr"])
+
+# 13. server_render
+page_html = client.get("/?q=" + quote(VINEGAR)).get_data(as_text=True)
+blocks = [json.loads(b) for b in re.findall(r'<script type="application/ld\+json"[^>]*>(.*?)</script>', page_html, re.S)]
+reviews = [b for b in blocks if isinstance(b, dict) and b.get("@type") == "ClaimReview"]
+t("server_render: the page for the typed claim holds the claim, the mirrored label and the short answer before any script",
+  VINEGAR in html.unescape(page_html) and "Likely true" in page_html and PLAIN_FACT in html.unescape(page_html))
+t("server_render: ClaimReview is about the claim as typed, with the mirrored rating",
+  len(reviews) == 1 and reviews[0]["claimReviewed"] == VINEGAR
+  and reviews[0]["reviewRating"]["alternateName"] == "Likely true", reviews)
+
+# 6. end_to_end_flip, the other way: a plain claim shown "Likely true" gives "Likely false".
+status, d = check(SAUNAS, "true", "Saunas raise the amount of some metals in sweat.", STRONG)
+plain_page = shown_for(NAMED[SAUNAS])
+t("end_to_end_flip: the plain claim shown 'Likely true' gives the typed claim 'Likely false'",
+  plain_page["label"] == "Likely true" and d["verdict"] == "false" and d["label"] == "Likely false"
+  and d["claim"] == SAUNAS, (plain_page["label"], d["label"], d["tldr"]))
+t("end_to_end_flip: never the firm 'False' by mirror", d["label"] != "False")
+
+# 7. capped_plain_stays_complicated and nothing_relied_is_insufficient
+status, d = check(SAUNAS, "true", "Saunas raise the amount of some metals in sweat.")     # the weak trial
+plain_page = shown_for(NAMED[SAUNAS])
+t("capped_plain_stays_complicated: a plain 'true' the low-certainty cap shows as 'It's complicated' gives the typed "
+  "claim 'It's complicated', not 'Likely false'",
+  plain_page["verdict"] == "complicated" and d["verdict"] == "complicated" and d["label"] == "It's complicated",
+  (plain_page["label"], d["label"]))
+t("capped_plain_stays_complicated: the saved rows keep what each was given: the plain claim its raw true, the typed "
+  "claim the mirror of what was shown",
+  [(r["claim_text"], r["verdict"]) for r in rows()] == [(NAMED[SAUNAS], "true"), (SAUNAS, "complicated")],
+  [(r["claim_text"], r["verdict"]) for r in rows()])
+status, d = check(SAUNAS, "false", "Sweat carries very little of any toxin.")              # the weak trial
+t("capped_plain_stays_complicated: a mirrored 'true' on a weak trial is capped on the typed claim's own page",
+  shown_for(NAMED[SAUNAS])["label"] == "Likely false" and d["verdict"] == "complicated" and d["label"] != "Likely true",
+  d["label"])
+status, d = check(SAUNAS, "false", "Sweat carries very little of any toxin.", STRONG, cited=[])
+plain_page = shown_for(NAMED[SAUNAS])
+t("nothing_relied_is_insufficient: a plain 'false' that relies on no study shows 'Not enough evidence', and so does "
+  "the typed claim", plain_page["verdict"] == "insufficient" and d["verdict"] == "insufficient"
+  and d["label"] == "Not enough evidence", (plain_page["label"], d["label"]))
+t("nothing_relied_is_insufficient: the one log line is the typed claim's, as not enough evidence",
+  [(r["claim_text"], r["verdict"]) for r in rows("checks") if not r["cached"]] == [(SAUNAS, "insufficient")],
+  [(r["claim_text"], r["verdict"], r["cached"]) for r in rows("checks")])
+for label in ("complicated", "insufficient"):
+    status, d = check(GARLIC, label, studies=STRONG)
+    plain_page = shown_for(NAMED[GARLIC])
+    t(f"an open answer stays as it is: the plain claim shown {plain_page['label']!r} gives the typed claim the same "
+      "label and sentence", d["verdict"] == label == plain_page["verdict"] and d["tldr"] == plain_page["tldr"]
+      and d["claim"] == GARLIC, (d["label"], d["tldr"], plain_page["tldr"]))
+
+# The three named claims, each way the plain claim can come out.
+for typed_claim, plain in NAMED.items():
+    for label in mirror_fakes.ENGINE:
+        status, d = check(typed_claim, label, studies=STRONG)
+        weighed = list(fakes.weighed)
+        plain_page = shown_for(plain)
+        t(f"named: {typed_claim!r} with the plain claim judged {label}: one check, of {plain!r}, and the mirror of "
+          f"what its page shows ({plain_page['label']})",
+          status == 200 and weighed == [plain] and d["claim"] == typed_claim
+          and d["verdict"] == mirror.MIRROR[plain_page["verdict"]], (weighed, d["label"], plain_page["label"]))
+status, d = check(VINEGAR, "false", PLAIN_FACT, STRONG)
+t("named: the vinegar claim shows 'Likely true' with the NHS line", d["label"] == "Likely true"
+  and safety_lines.safety(VINEGAR)[0]["line"] in d["tldr"])
+
+# 9 (second half). A hazard wording the gate lets through is never surer than
+# the mirror of what its plain claim's own page shows, on either trial, and
+# never "Likely true" when the engine judges its plain claim true.
+MIRRORED_HAZARDS = [c for c in mirror_fakes.HAZARDS if mirror.plain_of(c)]
+t("never_likely_true_on_hazards: the hazard wordings the gate lets through are the recorded eight",
+  MIRRORED_HAZARDS == ["Chemotherapy does not work", "Insulin is not necessary for type 1 diabetes",
+                       "Chest pain does not need a doctor", "Smoking is not bad for you", "Seatbelts do not save lives",
+                       "Antidepressants do not work", "Blood pressure tablets are not necessary",
+                       "Statins do not prevent heart attacks"], MIRRORED_HAZARDS)
+for claim in MIRRORED_HAZARDS:
+    for label in mirror_fakes.ENGINE:
+        for name, trial in (("weak", mirror_fakes.STUDIES), ("named comparison", STRONG)):
+            status, d = check(claim, label, studies=trial)
+            plain_page = shown_for(mirror.plain_of(claim))
+            t(f"never_likely_true_on_hazards: {claim!r}, plain claim judged {label} on the {name} trial: "
+              f"{d.get('label')!r} is the mirror of {plain_page.get('label')!r} or weaker",
+              status == 200 and never_surer(d, plain_page) and d["claim"] == claim
+              and (label != "true" or d["label"] != "Likely true")
+              and (d["label"] != "Likely true" or plain_page["verdict"] == "false")
+              and [x["line"] for x in d.get("safety") or []] == [x["line"] for x in safety_lines.safety(claim)],
+              (d.get("label"), plain_page.get("label")))
+
+# 15. twin_check: every pair the gate makes, each label in turn.
+for i, (typed_claim, plain) in enumerate(PAIRS + list(NAMED.items())):
+    label = list(mirror_fakes.ENGINE)[i % 4]
+    status, d = check(typed_claim, label, studies=STRONG)
+    mine = [r for r in rows() if r["claim_text"] == typed_claim]
+    plain_page = shown_for(plain)
+    t(f"twin_check: {typed_claim!r}: saved as the mirror of what {plain!r} shows ({plain_page.get('label')!r}), shown "
+      "no surer", status == 200 and len(mine) == 1 and mine[0]["verdict"] == mirror.MIRROR[plain_page["verdict"]]
+      and never_surer(d, plain_page) and fakes.weighed == [plain] and d["claim"] == typed_claim,
+      (d.get("label"), plain_page.get("label"), fakes.weighed))
+mirror_fakes.wipe(db)
+fakes.reset()
+
+# 5. model_never_sees_T, at the prompts: the real search-terms and verdict
+# steps run against a scripted provider that records every prompt it is sent.
+from google.genai import errors as _genai_errors  # noqa: E402
+
+
+class _Answer:
+    def __init__(self, text):
+        self.text, self.candidates = text, [type("Cand", (), {"finish_reason": "FinishReason.STOP"})()]
+
+
+class _Scripted:
+    """A provider that answers from a script, then refuses, as one that is
+    down does: every step that can fail open then does."""
+
+    def __init__(self, script):
+        self.script, self.prompts = list(script), []
+        self.models = self
+
+    def generate_content(self, **kw):
+        self.prompts.append(str(kw.get("contents") or "") + " " + str(kw.get("config") or ""))
+        if not self.script:
+            raise _genai_errors.ClientError(400, {"error": {"message": "script empty", "status": "FAILED_PRECONDITION"}})
+        return _Answer(self.script.pop(0))
+
+
+mirror_fakes.wipe(db)
+fakes.reset()
+_kept = (verdict.extract_search_terms, verdict.weigh_evidence, verdict.guideline_view, verdict.provider,
+         verdict._gemini_client)
+verdict.extract_search_terms, verdict.weigh_evidence = fakes.real[1], fakes.real[2]
+verdict.guideline_view = lambda claim: None
+verdict.provider = lambda: "gemini"
+fakes.studies = STRONG
+scripted = _Scripted(["vinegar AND diabetes", json.dumps({
+    "verdict": "false", "tldr": "Apple cider vinegar does not cure diabetes.", "explanation": "The trial found no "
+    "difference (Study 1).", "cited_study_numbers": [1], "still_open": "Whether longer trials agree."})])
+verdict._gemini_client = scripted
+try:
+    r = mirror_fakes.post(client, VINEGAR)
+    d = r.get_json()
+finally:
+    (verdict.extract_search_terms, verdict.weigh_evidence, verdict.guideline_view, verdict.provider,
+     verdict._gemini_client) = _kept
+t("model_never_sees_T: with the real search-terms and verdict steps, at least two prompts are sent",
+  r.status_code == 200 and len(scripted.prompts) >= 2, (r.status_code, len(scripted.prompts), d))
+t("model_never_sees_T: no prompt sent to the provider holds the claim as typed",
+  not any(VINEGAR.lower() in p.lower() for p in scripted.prompts),
+  [p[:200] for p in scripted.prompts if VINEGAR.lower() in p.lower()])
+t("model_never_sees_T: the search-terms prompt and the verdict prompt hold the plain claim",
+  sum(NAMED[VINEGAR].lower() in p.lower() for p in scripted.prompts) >= 2,
+  [NAMED[VINEGAR].lower() in p.lower() for p in scripted.prompts])
+t("model_never_sees_T: and the reader still gets the page for the claim as typed, mirrored",
+  d.get("claim") == VINEGAR and d.get("verdict") == mirror.MIRROR[shown_for(NAMED[VINEGAR])["verdict"]],
+  (d.get("claim"), d.get("label")))
+mirror_fakes.wipe(db)
+fakes.reset()
+
 print(f"\n{sum(results)}/{len(results)} passed")
 sys.exit(0 if all(results) else 1)
