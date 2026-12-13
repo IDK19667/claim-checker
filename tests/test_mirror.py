@@ -103,6 +103,15 @@ for claim, plain in (("Garlic does not lower blood pressure", "Garlic lowers blo
                      ("Ginger does not settle the stomach", "Ginger settles the stomach")):
     t(f"gate line 14 (a comparative with the other side left out) leaves {claim!r} mirrored",
       mirror.plain_of(claim) == plain, (mirror.plain_of(claim), mirror.refusal(claim)))
+# Line 15 refuses a second negative on the word denied, and leaves its neighbours alone.
+for claim, plain in (("Turmeric is not anti-inflammatory", "Turmeric is anti-inflammatory"),
+                     ("Dandruff is not contagious", "Dandruff is contagious"),
+                     ("Insomnia is not inherited", "Insomnia is inherited"),
+                     ("Gluten is not inflammatory", "Gluten is inflammatory"),
+                     ("Tea is not important for hydration", "Tea is important for hydration"),
+                     ("Sea moss is not a superfood", "Sea moss is a superfood")):
+    t(f"gate line 15 (a second negative on the word denied) leaves {claim!r} mirrored",
+      mirror.plain_of(claim) == plain, (mirror.plain_of(claim), mirror.refusal(claim)))
 
 # The rewrites of the design's table, one each (not from the recorded table).
 REWRITES = [
@@ -220,6 +229,20 @@ REFUSED = [
     ("Standing desks do not make you live longer", "14 "),
     ("Cold water does not burn fewer calories", "14 "),
     ("Organic food is not superior", "14 "),
+    # Not a clean opposite: a second negative on the word denied.
+    ("Sugar is not harmless", "15 "),
+    ("Fluoride is not non-toxic", "15 "),
+    ("Honey is not free of sugar", "15 "),
+    ("Coffee is not useless for focus", "15 "),
+    ("Fasting is not ineffective for weight loss", "15 "),
+    ("Yoga is not pointless", "15 "),
+    ("Sweeteners are not risk-free", "15 "),
+    ("Stress is not unrelated to ulcers", "15 "),
+    ("Homeopathy is not disproven", "15 "),
+    ("Fibre is not indigestible", "15 "),
+    ("Vitamin C does not lack benefits", "15 "),
+    ("Detox teas are not a useless fad", "15 "),
+    ("Acupuncture is not nonsense", "15 "),
 ]
 for claim, line in REFUSED:
     why = mirror.refusal(claim)

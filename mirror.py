@@ -101,6 +101,21 @@ _COMPARATIVE = re.compile(
     r"longer|shorter|higher|greater|bigger|smaller|larger|easier|harder|quicker|sooner|earlier|younger|older|"
     r"lighter|heavier|cheaper|richer|poorer|fitter|leaner|slimmer|thinner|smarter|sharper|deeper|calmer|"
     r"happier|sicker|superior|inferior|further)\b", re.IGNORECASE)
+# A second negative on the word denied ("is not harmless", "is not non-toxic",
+# "is not ineffective", "does not lack"): the plain claim is itself a negative
+# claim. The word is the first after the denial, an article aside. After
+# "is not" it is a word made negative by its start or its end; words in "un"
+# that are not negatives (under, unit, unique, universal, until) are kept out.
+_NEGATIVE_WORD = re.compile(
+    r"\s+(?:(?:a|an|the)\s+)?(?:un(?!der|it|ion|ique|ivers|iform|isex|cle|til|less)[a-z]{3,}|non-?[a-z]{3,}"
+    r"|[a-z]{3,}less|[a-z]+-free|free\s+(?:of|from)"
+    r"|in(?:effective|effectual|efficient|adequate|sufficient|accurate|correct|capable|active|appropriate|"
+    r"complete|conclusive|consistent|curable|digestible|essential|frequent|advisable|edible|significant|valid|"
+    r"visible|soluble)|ir(?:relevant|reversible|regular|rational|responsible)|il(?:legal|logical|legitimate)"
+    r"|im(?:possible|probable|practical|perfect|pure|balanced|mature)"
+    r"|dis(?:proven|proved|credited|honest|similar|advantageous)|mis(?:taken|leading)|devoid|absent)\b",
+    re.IGNORECASE)
+_LACKS = re.compile(r"\s+(?:lack|lacks|lacking)\b", re.IGNORECASE)
 
 
 def _typed(claim) -> str:
@@ -249,6 +264,9 @@ def _gate(claim, every: bool = False) -> tuple[str | None, list[str]]:
         return None, refused
     if _COMPARATIVE.search(after) and not _COMPARES.search(text) \
             and no("14 a comparative with the other side left out"):
+        return None, refused
+    if found and (found.group("be") and _NEGATIVE_WORD.match(text, found.end())
+                  or _LACKS.match(text, found.end())) and no("15 a second negative on the word denied"):
         return None, refused
     plain, why = _rewrite(text)
     if plain is None:
