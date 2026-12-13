@@ -973,8 +973,8 @@ t("stale_plain_row_mirrored: when the out-of-date answer cannot be mirrored the 
   and fakes.weighed == [NAMED[SAUNAS]] and len(charges) == 1, (r.status_code, r.get_json(), fakes.weighed))
 
 # late_fallback_runs_T_as_today: when the plain claim's answer cannot be
-# mirrored after its check, the claim is checked as typed. Each of the eight
-# hazard wordings the gate lets through then gets the response recorded on
+# mirrored after its check, the claim is checked as typed. Each of the two
+# hazard wordings the gate still lets through then gets the response recorded on
 # main, byte for byte. One thing can differ, and only on an answer that
 # relied on no study: its list of saved claims near this one now holds the
 # plain claim, whose answer was saved a moment before, as it would if
