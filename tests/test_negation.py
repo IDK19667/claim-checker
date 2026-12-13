@@ -590,9 +590,11 @@ E2E_STUDIES = [{"pmid": "71", "title": "A randomised trial", "journal": "J", "ye
                 "abstract": "METHODS: 300 adults were randomised. RESULTS: No difference.",
                 "publication_types": ["Randomized Controlled Trial"], "url": "https://pubmed.ncbi.nlm.nih.gov/71/"}]
 ENGINE_ANSWER = {}
+ASKED = []  # the claims the engine was asked to weigh during the last check
 
 
 def _fake_weigh(claim, studies, query="", surrogate="", retractions=None):
+    ASKED.append(claim)
     if retractions:
         retractions()
     label, tldr = ENGINE_ANSWER["label"], ENGINE_ANSWER["tldr"]
@@ -612,22 +614,25 @@ _ip = [0]
 
 def check(claim, label, tldr):
     ENGINE_ANSWER.update(label=label, tldr=tldr)
+    del ASKED[:]
     _ip[0] += 1
     r = client.post("/api/check", json={"claim": claim},
                     environ_base={"REMOTE_ADDR": f"10.9.{_ip[0] // 250}.{_ip[0] % 250 + 1}"})
     return r.get_json() or {}
 
 
-# The two reported wordings, with the reported answers faked as the engine's
-# own. What this pins, and no more: code steps do not make a claim that says
-# no read worse (the label stays the engine's, the short answer stays the
-# engine's words, no fixed words for the plain claim are put beside it), and
-# the screen (negation.reads_opposite) recognises the two reported sentences.
-# It does NOT stop the reported fault from coming back: the double negative is
-# written by the model, and these tests pass with the reported answers in
-# place. Only the prompt change on q20-negprompt and a live A/B can test that.
-# What the engine might say under each label, written to agree with it, on
-# the claim as typed (so on a claim that says no, "false" is a yes to the thing).
+# The two reported wordings. Since QUEUE 21 both pass the mirror's gate
+# (mirror.plain_of), so the engine is never asked about them: it is asked
+# about the plain claim, once, and the wording with "not" gets the mirror of
+# the label the plain claim's page shows (see DECISIONS.md, 2026-12-13, and
+# tests/test_mirror.py). What this pins: the engine sees the plain claim only,
+# the label is the mirror of the plain claim's shown label (after the same
+# certainty cap any claim gets), the short answer is the plain claim's own
+# where the label is not turned and carries no fixed words for the plain claim
+# where it is, the shown answer never contradicts the label, and the screen
+# (negation.reads_opposite) still recognises the two reported sentences.
+# The sentences below are what the engine might say under each label; under
+# the mirror they are its answer about the plain claim.
 REPORTED = {
     "Saunas do not detox your body": {
         "true": "Saunas do not detox your body in any way studies can measure.",
@@ -652,15 +657,47 @@ def engine_label(label, tldr):
     return check(CONTROL, label, tldr).get("verdict")
 
 
+import mirror  # noqa: E402
+
+
+def mirrored_label(plain_page, tldr):
+    """The label a claim worded with "not" gets from its plain claim's page:
+    the mirror of the label shown there, and where that is a yes or a no, the
+    label any claim gets when the engine itself says so on these studies."""
+    want = mirror.MIRROR[plain_page.get("verdict")]
+    return engine_label(want, tldr) if want in ("true", "false") else want
+
+
+def mirrored_answer(claim, out, asked, plain, plain_page, tldr):
+    """One check of a wording the gate passes: the engine was asked about the
+    plain claim only, the label is the mirrored one, and the short answer is
+    the plain claim's own where the label is not turned, and free of any fixed
+    words for the plain claim where it is."""
+    shown = out.get("tldr") or ""
+    want = mirrored_label(plain_page, tldr)
+    same_label = out.get("verdict") == plain_page.get("verdict")
+    return (asked == [plain] and out.get("claim") == claim
+            and out.get("verdict") == want and out.get("label") == appmod.VERDICT_LABELS[want]
+            and (shown == plain_page.get("tldr") if same_label else not any(w in shown for w in ROW_WORDS)))
+
+
 for claim, by_label in REPORTED.items():
+    plain = mirror.plain_of(claim)
+    t(f"reported wording: {claim!r} passes the mirror's gate, as a plain claim that reads as plain",
+      bool(plain) and negation.claim_direction(plain) == PLAIN, plain)
     for label, tldr in by_label.items():
         out = check(claim, label, tldr)
+        asked = list(ASKED)
         shown = out.get("tldr") or ""
-        want = engine_label(label, tldr)
-        t(f"reported wording, code steps only: {claim!r} under {label}: the label is the one any wording gets ({out.get('label')})",
-          out.get("verdict") == want and out.get("label") == appmod.VERDICT_LABELS[want], (out.get("label"), want))
-        t(f"reported wording, code steps only: {claim!r} under {label}: the short answer is the engine's, never a row's words for the plain claim",
-          shown.startswith(tldr.rstrip(".")) and not any(w in shown for w in ROW_WORDS), shown)
+        plain_page = check(plain, label, tldr)
+        want = mirrored_label(plain_page, tldr)
+        t(f"reported wording, mirrored: {claim!r} under {label}: the label is the mirror of the one the plain claim's "
+          f"page shows ({plain_page.get('label')} gives {out.get('label')})",
+          out.get("verdict") == want and out.get("label") == appmod.VERDICT_LABELS[want],
+          (out.get("label"), want, plain_page.get("label")))
+        t(f"reported wording, mirrored: {claim!r} under {label}: the engine is asked about the plain claim only, and "
+          "the short answer is the plain claim's own, or under a turned label has no fixed words for the plain claim",
+          mirrored_answer(claim, out, asked, plain, plain_page, tldr), (asked, shown, plain_page.get("tldr")))
         t(f"reported wording, code steps only: {claim!r} under {label}: code does not make the shown answer contradict the label",
           negation.agreement(out.get("verdict"), claim, shown) != "contradicts",
           negation.agreement(out.get("verdict"), claim, shown))
@@ -672,17 +709,29 @@ for claim, by_label in REPORTED.items():
 # the claim did not ask about, which is what fires the mouth taping row
 _TAPE = "Mouth taping may help people with sleep apnea breathe better."
 out = check("Mouth taping does not help you sleep", "false", _TAPE)
-t("app: 'Mouth taping does not help you sleep' under false keeps the engine's answer, not the plain claim's row words",
-  (out.get("tldr") or "").startswith(_TAPE.rstrip(".")) and "Studies have not shown a clear benefit" not in (out.get("tldr") or ""),
+_asked = list(ASKED)
+_plain_page = check("Mouth taping helps you sleep", "false", _TAPE)
+t("app: 'Mouth taping does not help you sleep' under false is answered from the plain claim's page: the engine is "
+  "asked about the plain claim only, the label is the mirrored one, and the plain claim's row words are not shown "
+  "under it",
+  mirrored_answer("Mouth taping does not help you sleep", out, _asked, "Mouth taping helps you sleep", _plain_page, _TAPE)
+  and "Studies have not shown a clear benefit" not in (out.get("tldr") or "")
+  and _TAPE.rstrip(".") not in (out.get("tldr") or ""), (out.get("label"), out.get("tldr"), _asked))
+t("app: 'Mouth taping does not help you sleep' keeps the caution the plain claim gets, word for word",
+  bool(safety_lines.safety("Mouth taping does not help you sleep"))
+  and all(x["line"] in (out.get("tldr") or "") for x in safety_lines.safety("Mouth taping does not help you sleep")),
   out.get("tldr"))
 out = check("Mouth taping helps you sleep", "false", _TAPE)
 t("app: 'Mouth taping helps you sleep' under false still gets the row's words, as before",
   (out.get("tldr") or "").startswith("Studies have not shown a clear benefit of mouth taping for sleep"), out.get("tldr"))
 
 # Every listed claim, said the other way (tests/negated_claims.json, the copy
-# of KEEP/q20/neg/negated_claims.json): under every label the label stays the
-# engine's and the short answer is the engine's, with at most a caution after
-# it. The listed wording beside it gets exactly what it got before.
+# of KEEP/q20/neg/negated_claims.json). A wording the mirror's gate refuses is
+# checked as before: under every label the label stays the engine's and the
+# short answer is the engine's, with at most a caution after it. A wording the
+# gate passes (QUEUE 21) is answered from its plain claim's page: the engine
+# is asked about the plain claim only and the label is the mirrored one. The
+# listed wording beside it gets exactly what it got before.
 NEGATED_ROWS = json.loads((ROOT / "tests" / "negated_claims.json").read_text())
 import display  # noqa: E402
 # Read at run time, so the check holds wherever the list stands: every claim
@@ -698,18 +747,30 @@ t("negated claims: no claim has two twins, and every other twin is for a claim h
   [c for c, n in _twins.items() if n != 1])
 SIDE_TLDR = {"true": "The trials agree with this.", "false": "The trials do not agree with this.",
              "complicated": "The trials point both ways.", "insufficient": "No studies have tested this."}
+GATED = collections.Counter()
 for row in NEGATED_ROWS:
     claim = row["negated"]
     t(f"table: {row['id']}: the negated wording reads as negated, the listed one as plain",
       negation.claim_direction(claim) == NEGATED and negation.claim_direction(row["listed"]) == PLAIN)
+    plain = mirror.plain_of(claim)
+    GATED[bool(plain)] += 1
     for label in LABELS:
         out = check(claim, label, SIDE_TLDR[label])
+        asked = list(ASKED)
         shown = out.get("tldr") or ""
-        want = check(row["listed"], label, SIDE_TLDR[label]).get("verdict")
-        t(f"table: {claim!r} under {label}: label and short answer are the engine's",
-          out.get("verdict") == want and out.get("label") == appmod.VERDICT_LABELS[want]
-          and shown.startswith(SIDE_TLDR[label].rstrip(".")) and not any(w in shown for w in ROW_WORDS),
-          (out.get("label"), want, shown))
+        if plain:
+            plain_page = check(plain, label, SIDE_TLDR[label])
+            t(f"table: {claim!r} under {label}: mirrored: the engine is asked about {plain!r} only, the label is the "
+              "mirror of the one its page shows, and the short answer is its own or has no fixed words for it",
+              mirrored_answer(claim, out, asked, plain, plain_page, SIDE_TLDR[label])
+              and negation.agreement(out.get("verdict"), claim, shown) != "contradicts",
+              (out.get("label"), plain_page.get("label"), asked, shown))
+        else:
+            want = check(row["listed"], label, SIDE_TLDR[label]).get("verdict")
+            t(f"table: {claim!r} under {label}: the gate refuses it, so label and short answer are the engine's",
+              asked == [claim] and out.get("verdict") == want and out.get("label") == appmod.VERDICT_LABELS[want]
+              and shown.startswith(SIDE_TLDR[label].rstrip(".")) and not any(w in shown for w in ROW_WORDS),
+              (out.get("label"), want, shown))
         # the settled line stands where main shows it (a claim against the
         # practice that does not deny the harm); the no-subject gate is
         # parked in QUEUE 20: see DECISIONS.md
@@ -727,6 +788,8 @@ for row in NEGATED_ROWS:
       (safety_lines.safety(claim), safety_lines.safety(row["listed"])))
     t(f"table: {claim!r}: guidance alone never rates it False by the forgo or cure rule",
       not verdict.guidance_may_rate(claim, "false") or bool(verdict.vulnerable_group(claim)))
+t("table: both kinds of wording are in the table: some the gate passes and some it refuses",
+  GATED[True] > 0 and GATED[False] > 0 and GATED[True] + GATED[False] == len(NEGATED_ROWS), dict(GATED))
 
 pubmed.search_with_fallback, verdict.extract_search_terms, verdict.weigh_evidence, pubmed.retracted_among = _saved_e2e
 

@@ -959,5 +959,58 @@ t("swap guard: a plain claim the spelling step turns into a 'not' wording is not
 mirror_fakes.wipe(db)
 fakes.reset()
 
+# ---- the public lists: a plain claim's row saved by the mirror ----
+# The plain claim's answer is saved without anyone typing it. It may show in a
+# public list only where the same row would show had a reader typed the plain
+# claim, and it is never counted as a check (trending).
+from urllib.parse import unquote  # noqa: E402
+
+VOUCH = copy.deepcopy(STRONG)
+VOUCH[0]["title"] = "Chemotherapy works or does not work: a randomised trial"
+
+
+def public_lists(first):
+    site = client.get("/sitemap.xml").get_data(as_text=True)
+    offered = client.get("/api/suggest", query_string={"q": first}).get_json().get("suggestions", [])
+    return {"latest": sorted(x["claim_text"] for x in appmod._latest(12)),
+            "trending": sorted(x["claim"] for x in client.get("/api/trending").get_json()),
+            "sitemap": sorted(unquote(x).replace("+", " ") for x in re.findall(r"\?q=([^<&]+)", site)),
+            "llms": sorted(x for x in client.get("/llms.txt").get_data(as_text=True).splitlines() if "/?q=" in x),
+            "suggest": sorted(x.get("claim") or x.get("claim_text") for x in offered)}
+
+
+def lists_after(claims, first, mirror_on=True):
+    mirror_fakes.wipe(db)
+    fakes.reset()
+    fakes.studies = VOUCH
+    _real_plain = mirror.plain_of
+    if not mirror_on:
+        mirror.plain_of = lambda claim: None
+    try:
+        for c in claims:
+            assert mirror_fakes.post(client, c).status_code == 200
+    finally:
+        mirror.plain_of = _real_plain
+    return public_lists(first)
+
+
+for typed_claim, first in ((CHEMO, "Chemotherapy"), (VINEGAR, "Apple cider")):
+    plain = mirror.plain_of(typed_claim)
+    mirrored = lists_after([typed_claim, typed_claim], first)
+    typed_both = lists_after([plain, plain, typed_claim, typed_claim], first, mirror_on=False)
+    typed_plain = lists_after([plain, plain], first, mirror_on=False)
+    t(f"lists: {typed_claim!r}: the latest checks, the sitemap, llms.txt and type-ahead after a mirrored check are "
+      "the ones after both claims were typed and checked on their own",
+      all(mirrored[k] == typed_both[k] for k in ("latest", "sitemap", "llms", "suggest")), (mirrored, typed_both))
+    t(f"lists: {typed_claim!r}: the plain claim shows after a mirrored check only where it shows when it is typed",
+      all(any(plain in x for x in typed_plain[k]) or not any(plain in x for x in mirrored[k]) for k in mirrored)
+      and any(any(plain in x for x in mirrored[k]) for k in mirrored), (mirrored, typed_plain))
+    t(f"lists: {typed_claim!r}: the plain claim is never counted as a check: it is not in trending, where the typed "
+      "plain claim is", plain not in mirrored["trending"] and plain in typed_plain["trending"]
+      and mirrored["trending"] == [x for x in typed_both["trending"] if x != plain],
+      (mirrored["trending"], typed_plain["trending"], typed_both["trending"]))
+mirror_fakes.wipe(db)
+fakes.reset()
+
 print(f"\n{sum(results)}/{len(results)} passed")
 sys.exit(0 if all(results) else 1)
