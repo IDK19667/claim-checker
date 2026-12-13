@@ -610,5 +610,276 @@ t("model_never_sees_T: and the reader still gets the page for the claim as typed
 mirror_fakes.wipe(db)
 fakes.reset()
 
+# ---- 14. the paths round the mirror: events, errors, stale rows, the library, the late fallback ----
+import requests  # noqa: E402
+
+import library  # noqa: E402
+
+CHEMO = "Chemotherapy does not work"
+
+
+def events(claim, **kw):
+    """Every stage event of one check, as the stream sends them."""
+    return list(appmod._run_check(claim, "10.99.0.1", "http://localhost", **kw))
+
+
+# query_event_keeps_echo
+mirror_fakes.wipe(db)
+fakes.reset()
+fakes.studies = STRONG
+sent = events(SAUNAS)
+asks = [e for e in sent if e["stage"] == "query"]
+t("query_event_keeps_echo: the query event of a mirrored check names no claim, so the page keeps the words typed",
+  len(asks) == 1 and asks[0]["claim"] is None and asks[0]["typed_reason"] is None
+  and asks[0]["query"] == "(thing) AND (help)", asks)
+t("query_event_keeps_echo: no event before the answer carries the plain claim",
+  not any(NAMED[SAUNAS] in json.dumps(e) for e in sent[:-1]), [e["stage"] for e in sent])
+t("query_event_keeps_echo: the stages are today's, in today's order, and the answer is the typed claim's",
+  [e["stage"] for e in sent] == ["search", "query", "found", "weigh", "done"] and sent[-1]["result"]["claim"] == SAUNAS,
+  [e["stage"] for e in sent])
+plain_stages = [e["stage"] for e in events("Coffee stunts your growth")]
+t("query_event_keeps_echo: a claim without 'not' sends the same stages", plain_stages == [e["stage"] for e in sent],
+  plain_stages)
+
+# errors_pass_through: whatever stops the plain claim's check reaches the
+# reader exactly as it would for a claim typed plainly, and nothing is saved.
+FAILURES = [
+    ("no key (500)", RuntimeError("no key is set"), 500),
+    ("a model call past its limit (504)", verdict.ModelTimeout("too slow"), 504),
+    ("the provider's rate limit (429)", verdict.ProviderError("rate_limit", "The AI service is busy."), 429),
+    ("a declined prompt, with its way out (502)", verdict.ProviderError("other", "The AI service declined this "
+                                                                        "wording.", way_out="reword"), 502),
+    ("a busy provider, with either way out (502)", verdict.ProviderError("unavailable", "The AI service is not "
+                                                                         "answering.", way_out="either"), 502),
+    ("PubMed out of reach (502)", requests.RequestException("down"), 502),
+    ("an unexpected error (500)", ValueError("boom"), 500),
+]
+for name, failure, status in FAILURES:
+    mirror_fakes.wipe(db)
+    fakes.reset()
+    fakes.fail = failure
+    direct = mirror_fakes.post(client, NAMED[SAUNAS])
+    calls_direct = fakes.calls()
+    mirror_fakes.wipe(db)
+    fakes.reset()
+    fakes.fail = failure
+    r = mirror_fakes.post(client, SAUNAS)
+    t(f"errors_pass_through: {name}: the response is the one a plainly typed claim gets, byte for byte",
+      r.status_code == direct.status_code == status and r.get_data(as_text=True) == direct.get_data(as_text=True)
+      and r.get_json().get("error"), (r.status_code, r.get_data(as_text=True)[:200]))
+    t(f"errors_pass_through: {name}: one check was tried, of the plain claim, and nothing was saved or logged",
+      fakes.calls() == calls_direct == (1, 1, 1) and fakes.weighed == [NAMED[SAUNAS]] and rows() == []
+      and rows("checks") == [],
+      (fakes.calls(), fakes.weighed, len(rows())))
+for failure, way in ((FAILURES[3][1], "reword"), (FAILURES[4][1], "either")):
+    mirror_fakes.wipe(db)
+    fakes.reset()
+    fakes.fail = failure
+    t(f"errors_pass_through: the way out {way!r} is on the error the reader gets",
+      mirror_fakes.post(client, SAUNAS).get_json().get("way_out") == way)
+mirror_fakes.wipe(db)
+fakes.reset()
+ratelimit.check = lambda key: (False, "Too many checks from here. Try again in a minute.", 30)
+try:
+    r = mirror_fakes.post(client, SAUNAS)
+    direct = mirror_fakes.post(client, NAMED[SAUNAS])
+finally:
+    ratelimit.check = lambda key: (charges.append(key), _real_limit(key))[1]
+t("errors_pass_through: this site's own limit (429) reaches the reader as for any claim, with no provider call",
+  r.status_code == 429 and r.get_data(as_text=True) == direct.get_data(as_text=True)
+  and r.get_json()["retry_after"] == 30 and fakes.calls() == (0, 0, 0), (r.status_code, r.get_json()))
+
+# stale_plain_row_mirrored: a saved answer for the plain claim that relied on
+# a paper since retracted is checked afresh; when that check cannot finish,
+# the reader gets the saved answer, mirrored, as a plain claim's reader gets it.
+RETRACTED = [dict(STRONG[0], publication_types=["Randomized Controlled Trial", "Retracted Publication"])]
+
+
+def old_plain_row():
+    mirror_fakes.wipe(db)
+    fakes.reset()
+    del charges[:]
+    db.put_cached_verdict(NAMED[SAUNAS], "(thing) AND (help)", "false", "The trial found this (Study 1).", ["71"],
+                          copy.deepcopy(RETRACTED), tldr="Sweat carries very little of any toxin.",
+                          still_open="Whether longer trials agree.")
+
+
+old_plain_row()
+fakes.fail = verdict.ProviderError("unavailable", "The AI service is not answering.")
+direct = mirror_fakes.post(client, NAMED[SAUNAS]).get_json()
+old_plain_row()
+fakes.fail = verdict.ProviderError("unavailable", "The AI service is not answering.")
+r = mirror_fakes.post(client, SAUNAS)
+d = r.get_json()
+t("stale_plain_row_mirrored: the plain claim's out-of-date answer was checked afresh first (one try, one charge)",
+  fakes.weighed == [NAMED[SAUNAS]] and len(charges) == 1, (fakes.weighed, charges))
+t("stale_plain_row_mirrored: the fresh check failed, so the reader gets the saved answer, mirrored, not an error",
+  r.status_code == 200 and d["claim"] == SAUNAS and d["cached"] is True
+  and d["verdict"] == mirror.MIRROR[direct["verdict"]] and d["typed"] is None, (r.status_code, d.get("label"), direct.get("label")))
+t("stale_plain_row_mirrored: a mirror of an answer whose one relied paper is retracted is never 'Likely true'",
+  d["label"] != "Likely true" and direct["label"] not in ("Likely false", "False"), (d["label"], direct["label"]))
+t("stale_plain_row_mirrored: the plain claim's saved row is untouched, and the one log line is the typed claim's",
+  [(x["claim_text"], x["verdict"]) for x in rows() if x["claim_text"] == NAMED[SAUNAS]] == [(NAMED[SAUNAS], "false")]
+  and [(x["claim_text"], x["cached"]) for x in rows("checks")] == [(SAUNAS, 1)],
+  [(x["claim_text"], x["cached"]) for x in rows("checks")])
+old_plain_row()
+fakes.fail = verdict.ProviderError("unavailable", "The AI service is not answering.")
+_real_row_for = mirror.row_for
+mirror.row_for = lambda *a, **k: None
+try:
+    r = mirror_fakes.post(client, SAUNAS)
+finally:
+    mirror.row_for = _real_row_for
+t("stale_plain_row_mirrored: when the out-of-date answer cannot be mirrored the reader gets the error and its way "
+  "out, and no second check is made after the one that failed",
+  r.status_code == 502 and r.get_json()["error"] == "The AI service is not answering."
+  and fakes.weighed == [NAMED[SAUNAS]] and len(charges) == 1, (r.status_code, r.get_json(), fakes.weighed))
+
+# late_fallback_runs_T_as_today: when the plain claim's answer cannot be
+# mirrored after its check, the claim is checked as typed. Each of the eight
+# hazard wordings the gate lets through then gets the response recorded on
+# main, byte for byte. One thing can differ, and only on an answer that
+# relied on no study: its list of saved claims near this one now holds the
+# plain claim, whose answer was saved a moment before, as it would if
+# anyone had checked it.
+
+
+def without_plain(body, plain):
+    """The response with the plain claim taken out of the saved claims listed near this one."""
+    page = json.loads(body)
+    steps = page.get("next_steps") or {}
+    listed = [x["claim_text"] for x in steps.get("related") or []]
+    if steps.get("related"):
+        steps["related"] = [x for x in steps["related"] if x["claim_text"] != plain]
+    return page, listed
+
+
+fakes.reset()
+warned = []
+_real_warning = appmod.app.logger.warning
+appmod.app.logger.warning = lambda msg, *a, **k: warned.append(msg % a if a else msg)
+mirror.row_for = lambda *a, **k: None
+try:
+    off = mirror_fakes.before(appmod, fakes)
+    mirror_fakes.wipe(db)
+    fakes.reset()
+    del charges[:], warned[:]
+    hours, appmod.VERDICT_CACHE_HOURS = appmod.VERDICT_CACHE_HOURS, 0
+    r = mirror_fakes.post(client, CHEMO)
+    appmod.VERDICT_CACHE_HOURS = hours
+finally:
+    mirror.row_for = _real_row_for
+    appmod.app.logger.warning = _real_warning
+listed_plain = 0
+for claim in MIRRORED_HAZARDS:
+    for label in mirror_fakes.ENGINE:
+        key = f"{label} | {claim}"
+        if off["checks"][key] == BEFORE["checks"][key]:
+            t(f"late_fallback_runs_T_as_today: {key}: the response is the one recorded before the mirror, byte for "
+              "byte", True)
+            continue
+        page, listed = without_plain(off["checks"][key]["body"], mirror.plain_of(claim))
+        listed_plain += 1
+        t(f"late_fallback_runs_T_as_today: {key}: the response is the one recorded before the mirror, but for the "
+          "plain claim's saved answer in the list of saved claims near it",
+          label == "insufficient" and off["checks"][key]["status"] == 200 and mirror.plain_of(claim) in listed
+          and page == json.loads(BEFORE["checks"][key]["body"]), (label, listed))
+t("late_fallback_runs_T_as_today: 24 of the 32 responses are byte for byte the recorded ones, and the 8 that list "
+  "the plain claim are the 8 that relied on no study", listed_plain == 8, listed_plain)
+t("late_fallback_runs_T_as_today: and every recorded response of a refused wording is still the recorded one",
+  all(off["checks"][k] == BEFORE["checks"][k] for k in BEFORE["checks"]
+      if k.split(" | ", 1)[1] not in MIRRORED_HAZARDS) and off["pages"] == BEFORE["pages"])
+t("late_fallback_runs_T_as_today: the claim as typed is checked after its plain claim: two provider checks",
+  r.status_code == 200 and fakes.weighed == [mirror.plain_of(CHEMO), CHEMO] and fakes.terms == fakes.weighed
+  and len(fakes.searched) == 2, (fakes.weighed, fakes.terms))
+t("late_fallback_runs_T_as_today: the rate limit is counted once, not twice", len(charges) == 1, charges)
+t("late_fallback_runs_T_as_today: it is logged as a warning, once",
+  len([w for w in warned if "The mirror is off for this check" in w]) == 1, warned)
+t("late_fallback_runs_T_as_today: both answers are saved, each under its own claim, and the one log line is the "
+  "typed claim's",
+  [(x["claim_text"], x["verdict"]) for x in rows()] == [(mirror.plain_of(CHEMO), "false"), (CHEMO, "false")]
+  and [x["claim_text"] for x in rows("checks")] == [CHEMO],
+  ([(x["claim_text"], x["verdict"]) for x in rows()], [x["claim_text"] for x in rows("checks")]))
+
+# A plain claim resolved to a saved claim that is not its own wording (the
+# swap guard): the mirror is given up before any charge and the claim is
+# checked as typed.
+mirror_fakes.wipe(db)
+fakes.reset()
+del charges[:]
+_real_equivalent = appmod._equivalent
+appmod._equivalent = lambda claim: "Saunas do not detox your body at all" if claim == NAMED[SAUNAS] else None
+try:
+    r = mirror_fakes.post(client, SAUNAS)
+finally:
+    appmod._equivalent = _real_equivalent
+t("swap guard: a plain claim the saved answers resolve to a 'not' wording is not mirrored: the claim is checked as "
+  "typed, once, with one charge", r.status_code == 200 and fakes.weighed == [SAUNAS] and len(charges) == 1
+  and r.get_json()["claim"] == SAUNAS, (fakes.weighed, charges))
+mirror_fakes.wipe(db)
+fakes.reset()
+del charges[:]
+appmod._equivalent = lambda claim: "Ice baths detox your body" if claim == NAMED[SAUNAS] else None
+try:
+    r = mirror_fakes.post(client, SAUNAS)
+finally:
+    appmod._equivalent = _real_equivalent
+t("swap guard: nor one resolved to a saved claim the engine's fold calls a different claim",
+  r.status_code == 200 and fakes.weighed == [SAUNAS] and len(charges) == 1, (fakes.weighed, charges))
+mirror_fakes.wipe(db)
+fakes.reset()
+del charges[:]
+fakes.studies = STRONG
+check("Do saunas detox your body?", "true", "Saunas raise the amount of some metals in sweat.", STRONG)
+saved_wording = [x["claim_text"] for x in rows()]
+fakes.reset()
+del charges[:]
+r = mirror_fakes.post(client, SAUNAS)
+d = r.get_json()
+t("swap guard: a saved answer under another wording of the same plain claim is used, mirrored, at no cost",
+  saved_wording == ["Do saunas detox your body?"] and r.status_code == 200 and fakes.calls() == (0, 0, 0)
+  and not charges and d["claim"] == SAUNAS and d["verdict"] == "false" and d["typed"] is None,
+  (saved_wording, fakes.calls(), d.get("claim"), d.get("label"), d.get("typed")))
+
+# locked_plain_has_no_checked_block: with the checked library on and the
+# plain claim locked, the typed claim gets the locked answer mirrored, and
+# not the line that says a person checked it: they checked the plain wording.
+check(NAMED[SAUNAS], "false", "Sweat carries very little of any toxin.", STRONG)
+LOCK = {"claim": NAMED[SAUNAS], "locked": db.get_cached_by_key(db.normalize_claim(NAMED[SAUNAS])),
+        "plain_answer": "No.", "authority_name": "NHS", "authority_url": "https://www.nhs.uk/",
+        "read_on": "2026-12-01"}
+_real_lookups = (library.lookup, library.lookup_fold)
+library.lookup = lambda claim, *a, **k: LOCK if display_form(claim) == display_form(NAMED[SAUNAS]) else None
+library.lookup_fold = lambda claim, *a, **k: None
+
+
+def display_form(claim):
+    return " ".join(claim.lower().split()).rstrip("?.! ")
+
+
+try:
+    mirror_fakes.wipe(db)
+    fakes.reset()
+    del charges[:]
+    plain_r = mirror_fakes.post(client, NAMED[SAUNAS]).get_json()
+    log_plain = len(rows("checks"))
+    r = mirror_fakes.post(client, SAUNAS)
+    d = r.get_json()
+    after = rows()
+    logged = [(x["claim_text"], x["verdict"], x["cached"]) for x in rows("checks")][log_plain:]
+finally:
+    library.lookup, library.lookup_fold = _real_lookups
+t("locked_plain_has_no_checked_block: the plain claim itself is served from the lock, with its checked block",
+  plain_r.get("checked", {}).get("authority_name") == "NHS" and plain_r["label"] == "Likely false", plain_r.get("label"))
+t("locked_plain_has_no_checked_block: the typed claim gets the locked answer mirrored, with no checked block",
+  r.status_code == 200 and "checked" not in d and d["claim"] == SAUNAS and d["label"] == "Likely true"
+  and d["verdict"] == mirror.MIRROR[plain_r["verdict"]], (d.get("label"), "checked" in d))
+t("locked_plain_has_no_checked_block: no provider call, no charge, no saved answer written for the locked claim",
+  fakes.calls() == (0, 0, 0) and not charges and [x["claim_text"] for x in after] == [SAUNAS],
+  (fakes.calls(), charges, [x["claim_text"] for x in after]))
+t("locked_plain_has_no_checked_block: the one log line is the typed claim's", logged == [(SAUNAS, "true", 1)], logged)
+mirror_fakes.wipe(db)
+fakes.reset()
+
 print(f"\n{sum(results)}/{len(results)} passed")
 sys.exit(0 if all(results) else 1)

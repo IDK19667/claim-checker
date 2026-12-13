@@ -35,6 +35,7 @@ import evidence
 import haikusearch
 import library
 import mirror
+import negation
 import og
 import pubmed
 import nextsteps
@@ -2165,6 +2166,22 @@ def _check_stages(claim: str, client_ip: str, base_url: str, mirror_on=True, cha
     def locked(entry, typed=None, reason=None):
         """The stage that serves a locked answer for a claim the engine itself resolved to one, or None when
         it cannot be built (the check then goes on as for any claim)."""
+        if asked:
+            # The checked answer is the plain claim's. The reader gets its
+            # mirror under the claim as typed, without the checked block: a
+            # person checked the plain claim's wording, not this one.
+            try:
+                row = library.row(entry)
+                same_claim(row["claim_text"])
+                page, made = turned(row["claim_text"], row, row["cached_at"])
+            except _MirrorOff:
+                raise
+            except Exception as e:  # noqa: BLE001
+                app.logger.warning("Checked answer for %r not served, checking as usual: %s", entry["claim"], type(e).__name__)
+                return None
+            _keep_mirrored(asked, made)
+            _log_check_safe(asked, made["verdict"], made["explanation"], made["studies"], cached=True)
+            return {"stage": "done", "result": page}
         try:
             result = _locked_result(entry, base_url, typed, reason)
         except Exception as e:  # noqa: BLE001
@@ -2181,6 +2198,18 @@ def _check_stages(claim: str, client_ip: str, base_url: str, mirror_on=True, cha
         if built is None:
             raise _MirrorOff("the plain claim's answer cannot be mirrored", charged)
         return built
+
+    def same_claim(other, wording=False):
+        """While a plain claim stands in for a claim worded with "not", it
+        may be swapped for another wording or spelling of itself only if
+        that is still a plain claim, and for a wording only if the engine's
+        fold calls the two the same claim. Otherwise the mirror would be of
+        some other claim: the check starts again on the claim as typed."""
+        if not asked:
+            return
+        if negation.claim_direction(other) != negation.PLAIN or (
+                wording and db.claim_fold(other) != db.claim_fold(claim)):
+            raise _MirrorOff("the plain claim was resolved to a claim that is not its own wording", charged)
 
     def from_cache(cached, typed=None, reason=None, saved_as=None):
         # A saved answer found under another wording is shown, shared and
@@ -2226,7 +2255,13 @@ def _check_stages(claim: str, client_ip: str, base_url: str, mirror_on=True, cha
         if stale:
             app.logger.warning("A fresh check of an out-of-date saved answer did not finish "
                                "(%s); the saved answer is shown", ev.get("status"))
-            return from_cache(*stale[0])
+            try:
+                return from_cache(*stale[0])
+            except _MirrorOff:
+                # The out-of-date answer is the plain claim's and cannot be
+                # mirrored: the reader gets the error and its way out, not
+                # a second check after one that just failed.
+                return ev
         return ev
 
     # A claim worded with "not" that passes the gate is answered from its
@@ -2237,6 +2272,12 @@ def _check_stages(claim: str, client_ip: str, base_url: str, mirror_on=True, cha
     plain = mirror.plain_of(claim) if mirror_on else None
     if plain:
         asked, claim = claim, plain
+        # The plain claim's own checked answer, as when it is typed (0 and 0b).
+        entry = library.lookup(claim) or library.lookup_fold(claim)
+        stage = locked(entry) if entry else None
+        if stage:
+            yield stage
+            return
 
     # 1. Cache first: a repeat of a recent claim costs nothing and is
     #    never rate-limited. Viral claims get checked by many people.
@@ -2251,6 +2292,7 @@ def _check_stages(claim: str, client_ip: str, base_url: str, mirror_on=True, cha
     typed, reason = None, None
     same = _equivalent(claim)
     if same:
+        same_claim(same, wording=True)
         # The engine folded the wording into a claim: if that claim is locked, the lock answers.
         entry = library.lookup(same)
         stage = locked(entry, claim, "wording") if entry else None
@@ -2294,6 +2336,7 @@ def _check_stages(claim: str, client_ip: str, base_url: str, mirror_on=True, cha
             # the verdict, the code's own checks, the cache and the share
             # link. A correctly spelled check of it may already be cached.
             # The note says what the reader typed, and that it was spelling.
+            same_claim(understood)
             typed, reason, claim = typed or claim, "spelling", understood
             entry = library.lookup(claim)
             stage = locked(entry, typed, reason) if entry else None
@@ -2306,6 +2349,7 @@ def _check_stages(claim: str, client_ip: str, base_url: str, mirror_on=True, cha
                 return
             same = _equivalent(claim)
             if same:
+                same_claim(same, wording=True)
                 entry = library.lookup(same)
                 stage = locked(entry, typed, reason) if entry else None
                 if stage:
