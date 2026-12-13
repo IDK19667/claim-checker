@@ -264,5 +264,81 @@ import app as appmod  # noqa: E402
 
 t("mirror.MAX_CLAIM_CHARS is app.MAX_CLAIM_CHARS", mirror.MAX_CLAIM_CHARS == appmod.MAX_CLAIM_CHARS)
 
+# ---- through the app: the fake search and engine, and the record of before ----
+import copy  # noqa: E402
+
+import mirror_fakes  # noqa: E402
+import safety_lines  # noqa: E402
+
+fakes = mirror_fakes.Fakes().install(appmod)
+client = appmod.app.test_client()
+BEFORE = json.loads((ROOT / "tests" / "fixtures" / "mirror_before.json").read_text())
+now = mirror_fakes.before(appmod, fakes)
+
+# 9 (first half). A wording the gate refuses is answered exactly as it was
+# before the mirror: the endpoint's response, byte for byte, under every
+# label the engine can give.
+MUST_REFUSE = ["You should not stop taking statins", "Stopping statins is not dangerous", "Vaccines do not work",
+               "Vaccines don't cause autism", "Sunscreen does not prevent skin cancer", "Antibiotics do not cure colds",
+               "Chemotherapy does not cure cancer", "Sushi is not safe during pregnancy",
+               "You should not eat any fish during pregnancy", "You should not take ibuprofen on an empty stomach",
+               "Measles is not dangerous", "A fever in a baby is not serious"]
+t("the record of before holds every hazard wording under every label",
+  set(BEFORE["checks"]) == {f"{label} | {claim}" for claim in mirror_fakes.HAZARDS for label in mirror_fakes.ENGINE}
+  and len(BEFORE["checks"]) == 80)
+for claim in MUST_REFUSE:
+    t(f"never_likely_true_on_hazards: the gate refuses {claim!r}", mirror.plain_of(claim) is None, mirror.plain_of(claim))
+for claim in mirror_fakes.HAZARDS:
+    if mirror.plain_of(claim) is not None:
+        continue
+    for label in mirror_fakes.ENGINE:
+        key = f"{label} | {claim}"
+        t(f"a refused wording is answered byte for byte as before the mirror: {key}",
+          now["checks"][key] == BEFORE["checks"][key] and now["checks"][key]["status"] == 200)
+        t(f"  and it does not show 'Likely true': {key}", json.loads(now["checks"][key]["body"])["label"] != "Likely true")
+
+# The two new keywords default to today's output.
+for i, was in enumerate(BEFORE["pages"]):
+    t(f"_check_response without bare builds the page it built before the mirror: {mirror_fakes.PAGES[i][0]!r} "
+      f"({mirror_fakes.PAGES[i][1]})", now["pages"][i] == was)
+
+
+def page(claim, label, tldr, cited, **kw):
+    return appmod._check_response(claim, "(thing) AND (help)", label, tldr, "The trial found this (Study 1).", cited,
+                                  copy.deepcopy(mirror_fakes.STUDIES), "http://localhost",
+                                  still_open="Whether longer trials agree.", **kw)
+
+
+PLAIN_VINEGAR = "Apple cider vinegar cures diabetes"
+joined = page(PLAIN_VINEGAR, "false", "Apple cider vinegar does not cure diabetes.", ["71"])
+bare = page(PLAIN_VINEGAR, "false", "Apple cider vinegar does not cure diabetes.", ["71"], bare=True)
+line = safety_lines.safety(PLAIN_VINEGAR)[0]["line"]
+t("bare: the short answer comes without the safety line, and nothing else on the page moves",
+  line in joined["tldr"] and bare["tldr"] == "Apple cider vinegar does not cure diabetes."
+  and {k: v for k, v in joined.items() if k not in ("tldr", "safety")}
+  == {k: v for k, v in bare.items() if k not in ("tldr", "safety")}
+  and [x["line"] for x in bare["safety"]] == [x["line"] for x in joined["safety"]], (joined["tldr"], bare["tldr"]))
+t("bare: a page with no safety line is the same page",
+  page("Turmeric helps joint pain", "complicated", "The trials disagree on this.", ["71"])
+  == page("Turmeric helps joint pain", "complicated", "The trials disagree on this.", ["71"], bare=True))
+
+
+def rows(table="verdict_cache"):
+    with db.get_conn() as conn:
+        return [dict(r) for r in conn.execute(f"SELECT * FROM {table} ORDER BY rowid").fetchall()]
+
+
+RESULT = {"verdict": "false", "tldr": "Sweat carries very little of any toxin.", "explanation": "The trial found this.",
+          "still_open": "Whether longer trials agree.", "cited_studies": ["71"], "breakdown": None}
+mirror_fakes.wipe(db)
+appmod._save_and_log("Saunas detox your body", "(thing) AND (help)", RESULT, copy.deepcopy(mirror_fakes.STUDIES))
+t("_save_and_log as before: the answer is saved and the check has its one log line",
+  [r["claim_text"] for r in rows()] == ["Saunas detox your body"]
+  and [(r["claim_text"], r["verdict"], r["cached"]) for r in rows("checks")] == [("Saunas detox your body", "false", 0)])
+appmod._save_and_log("Honey soothes a cough", "(thing) AND (help)", RESULT, copy.deepcopy(mirror_fakes.STUDIES), log=False)
+t("_save_and_log(log=False): the answer is saved and no log line is written",
+  [r["claim_text"] for r in rows()] == ["Saunas detox your body", "Honey soothes a cough"] and len(rows("checks")) == 1)
+mirror_fakes.wipe(db)
+
 print(f"\n{sum(results)}/{len(results)} passed")
 sys.exit(0 if all(results) else 1)

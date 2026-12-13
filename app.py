@@ -1622,7 +1622,9 @@ def _locked_result(entry, base_url, typed=None, typed_reason=None):
 
 def _check_response(claim, search_query, verdict_value, tldr, explanation, cited_studies, studies,
                     base_url, cached_at=None, broadened=False, still_open="", breakdown=None,
-                    typed=None, typed_reason=None):
+                    typed=None, typed_reason=None, bare=False):
+    # bare: the short answer without the safety line joined to it, for the
+    # one caller that reads the answer rather than shows it (_mirrored).
     # A study classified off topic is never relied on. A fresh check already
     # leaves such studies out of its cited list (verdict.py, the relevance
     # gate); an old or odd saved record may not, so the page drops them here
@@ -1854,7 +1856,7 @@ def _check_response(claim, search_query, verdict_value, tldr, explanation, cited
     # sentence travels with the line ("replaces"), so a surface too small to
     # hold the line whole (the shared image) shows the answer as it was,
     # never less warning (q18 A6).
-    if safety:
+    if safety and not bare:
         tldr, replaced = safety_lines.join_parts(tldr, safety[0]["line"], CODE_RISKS)
         if replaced:
             safety[0]["replaces"] = replaced
@@ -2364,9 +2366,12 @@ def _without_references(studies):
             for s in studies or []]
 
 
-def _save_and_log(claim, query_used, result, studies):
+def _save_and_log(claim, query_used, result, studies, log=True):
     """Save a fresh answer and log the check. A write that fails is logged
-    and never reaches the reader, who may already have the answer."""
+    and never reaches the reader, who may already have the answer.
+    log=False saves the answer without a line in the check log: the answer
+    to a plain claim that was checked for a "not" wording of it, whose own
+    line is the one the check writes."""
     studies = _without_references(studies)
     if library.lookup(claim):
         # With the setting on, the engine never writes a saved answer for a claim live in the library.
@@ -2379,6 +2384,8 @@ def _save_and_log(claim, query_used, result, studies):
                                   breakdown=result.get("breakdown"), method_stamp=verdict.METHOD_STAMP)
         except Exception as e:  # noqa: BLE001 — sqlite or Turso; the answer is already out
             app.logger.warning("Could not save a fresh answer: %s", e)
+    if not log:
+        return
     try:
         _log_check_safe(claim, result["verdict"], result["explanation"], studies)
     except Exception as e:  # noqa: BLE001
