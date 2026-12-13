@@ -72,6 +72,11 @@ _COMPARES = re.compile(r"\bthan\b|\bas\b.{1,60}\bas\b|\bversus\b|\bvs\b", re.IGN
 _ADVICE = re.compile(r"\b(?:should|must|need to|needs to|ought to|have to|has to|had better|advised to)\b"
                      r"|\b(?:should|must)n" + _A + r"t\b", re.IGNORECASE)
 _JOINED = re.compile(r"\b(?:and|or|but)\b|[;,]", re.IGNORECASE)
+# A need denied ("is not necessary", "does not need a doctor"). A wrong "Likely
+# true" beside such a claim, or beside one that names a medicine, could lead a
+# reader to skip care, so both keep the path they have today.
+_NEED = re.compile(r"\b(?:need|needs|needed|necessary|require|requires|required|essential|have to|has to)\b",
+                   re.IGNORECASE)
 
 
 def _typed(claim) -> str:
@@ -210,6 +215,9 @@ def _gate(claim, every: bool = False) -> tuple[str | None, list[str]]:
             or negation._NO_LATER.search(negation._normal(text)) or _NEVER.search(text)):
         if no("10 frame, soft denial or never"):
             return None, refused
+    after = text[found.end():] if found else ""
+    if (verdict._FORGO_NAMES.search(text) or _NEED.search(after)) and no("11 names a medicine, or denies a need"):
+        return None, refused
     plain, why = _rewrite(text)
     if plain is None:
         refused.append("10 " + why)

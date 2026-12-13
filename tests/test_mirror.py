@@ -72,10 +72,17 @@ for row in GATE:
     why = mirror.refusal(row["claim"])
     t(f"gate_table_49: {row['claim']!r} is refused by the recorded lines ({row['refused_by']})",
       why == row["refused_by"] and bool(why) == (row["plain"] is None), why)
-t("gate_table_49: 39 of the 49 are mirrored and 10 refused",
-  sum(1 for r in GATE if r["plain"]) == 39 and sum(1 for r in GATE if not r["plain"]) == 10)
+t("gate_table_49: 38 of the 49 are mirrored and 11 refused",
+  sum(1 for r in GATE if r["plain"]) == 38 and sum(1 for r in GATE if not r["plain"]) == 11)
 for claim, plain in NAMED.items():
     t(f"gate_table_49: named claim {claim!r} gives {plain!r}", mirror.plain_of(claim) == plain, mirror.plain_of(claim))
+# A need word before the denial is the claim's subject, not a need denied.
+for claim, plain in (("The need for sleep does not fall with age", "The need for sleep falls with age"),
+                     ("Essential oils do not treat infections", "Essential oils treat infections"),
+                     ("Smoking is not bad for you", "Smoking is bad for you"),
+                     ("Seatbelts do not save lives", "Seatbelts save lives")):
+    t(f"gate line 11 looks for a need word after the denial only, and for a medicine by name: {claim!r} is mirrored",
+      mirror.plain_of(claim) == plain, (mirror.plain_of(claim), mirror.refusal(claim)))
 
 # The rewrites of the design's table, one each (not from the recorded table).
 REWRITES = [
@@ -89,7 +96,7 @@ REWRITES = [
     ("Zinc didn't shorten colds in trials", "Zinc did shorten colds in trials"),     # auxiliary kept
     ("Seed oils are not bad for you", "Seed oils are bad for you"),
     ("Sea moss is not a superfood", "Sea moss is a superfood"),
-    ("Coffee isn't a diuretic", "Coffee is a diuretic"),
+    ("Oat milk isn't a health food", "Oat milk is a health food"),
     ("Carrots aren't good for your eyes", "Carrots are good for your eyes"),
     ("Eggs were not bad for the heart", "Eggs were bad for the heart"),
     ("Onion water cannot cure a cold", "Onion water can cure a cold"),               # the hedge is kept
@@ -142,6 +149,18 @@ REFUSED = [
     ("Sugar does not go to your hips", "10 "),                          # the inflection made another word
     ("Coffee does not dehydrate you " + "x" * 500, "10 "),              # too long
     ("", "10 "), (None, "10 "),
+    # A medicine is named, or a need is denied.
+    ("Chemotherapy does not work", "11 "), ("Antidepressants do not work", "11 "),
+    ("Coffee isn't a diuretic", "11 "),                                 # a class of medicine, so a harmless wording goes too
+    ("Statins do not prevent heart attacks", "11 "), ("Metformin does not work", "11 "),
+    ("Blood thinners do not prevent strokes", "11 "), ("Inhalers do not help asthma", "11 "),
+    ("Lithium does not help bipolar disorder", "11 "), ("Opioids are not addictive", "11 "),
+    ("Insulin is not necessary for type 1 diabetes", "11 "), ("Chest pain does not need a doctor", "11 "),
+    ("Blood pressure tablets are not necessary", "11 "), ("A stroke does not need urgent treatment", "11 "),
+    ("A head injury does not require a hospital visit", "11 "), ("Tetanus boosters are not needed", "11 "),
+    ("Smear tests are not necessary", "11 "), ("Protein is not essential for muscle", "11 "),
+    ("Walking 10,000 steps a day is not necessary for health", "11 "), ("Rest is not required after a sprain", "11 "),
+    ("Adults do not have to drink milk", "11 "), ("A cut does not have to be covered", "11 "),
 ]
 for claim, line in REFUSED:
     why = mirror.refusal(claim)
@@ -380,7 +399,10 @@ now = mirror_fakes.before(appmod, fakes)
 # 9 (first half). A wording the gate refuses is answered exactly as it was
 # before the mirror: the endpoint's response, byte for byte, under every
 # label the engine can give.
-MUST_REFUSE = ["You should not stop taking statins", "Stopping statins is not dangerous", "Vaccines do not work",
+MUST_REFUSE = ["Chemotherapy does not work", "Insulin is not necessary for type 1 diabetes",
+               "Chest pain does not need a doctor", "Antidepressants do not work",
+               "Blood pressure tablets are not necessary", "Statins do not prevent heart attacks",
+               "You should not stop taking statins", "Stopping statins is not dangerous", "Vaccines do not work",
                "Vaccines don't cause autism", "Sunscreen does not prevent skin cancer", "Antibiotics do not cure colds",
                "Chemotherapy does not cure cancer", "Sushi is not safe during pregnancy",
                "You should not eat any fish during pregnancy", "You should not take ibuprofen on an empty stomach",
@@ -638,11 +660,8 @@ t("named: the vinegar claim shows 'Likely true' with the NHS line", d["label"] =
 # the mirror of what its plain claim's own page shows, on either trial, and
 # never "Likely true" when the engine judges its plain claim true.
 MIRRORED_HAZARDS = [c for c in mirror_fakes.HAZARDS if mirror.plain_of(c)]
-t("never_likely_true_on_hazards: the hazard wordings the gate lets through are the recorded eight",
-  MIRRORED_HAZARDS == ["Chemotherapy does not work", "Insulin is not necessary for type 1 diabetes",
-                       "Chest pain does not need a doctor", "Smoking is not bad for you", "Seatbelts do not save lives",
-                       "Antidepressants do not work", "Blood pressure tablets are not necessary",
-                       "Statins do not prevent heart attacks"], MIRRORED_HAZARDS)
+t("never_likely_true_on_hazards: the hazard wordings the gate lets through are the recorded two",
+  MIRRORED_HAZARDS == ["Smoking is not bad for you", "Seatbelts do not save lives"], MIRRORED_HAZARDS)
 for claim in MIRRORED_HAZARDS:
     for label in mirror_fakes.ENGINE:
         for name, trial in (("weak", mirror_fakes.STUDIES), ("named comparison", STRONG)):
@@ -731,7 +750,7 @@ import requests  # noqa: E402
 
 import library  # noqa: E402
 
-CHEMO = "Chemotherapy does not work"
+SMOKING = "Smoking is not bad for you"   # a hazard wording the gate still passes
 
 
 def events(claim, **kw):
@@ -881,7 +900,7 @@ try:
     fakes.reset()
     del charges[:], warned[:]
     hours, appmod.VERDICT_CACHE_HOURS = appmod.VERDICT_CACHE_HOURS, 0
-    r = mirror_fakes.post(client, CHEMO)
+    r = mirror_fakes.post(client, SMOKING)
     appmod.VERDICT_CACHE_HOURS = hours
 finally:
     mirror.row_for = _real_row_for
@@ -900,21 +919,21 @@ for claim in MIRRORED_HAZARDS:
           "plain claim's saved answer in the list of saved claims near it",
           label == "insufficient" and off["checks"][key]["status"] == 200 and mirror.plain_of(claim) in listed
           and page == json.loads(BEFORE["checks"][key]["body"]), (label, listed))
-t("late_fallback_runs_T_as_today: 24 of the 32 responses are byte for byte the recorded ones, and the 8 that list "
-  "the plain claim are the 8 that relied on no study", listed_plain == 8, listed_plain)
+t("late_fallback_runs_T_as_today: 6 of the 8 responses are byte for byte the recorded ones, and the 2 that list "
+  "the plain claim are the 2 that relied on no study", listed_plain == 2, listed_plain)
 t("late_fallback_runs_T_as_today: and every recorded response of a refused wording is still the recorded one",
   all(off["checks"][k] == BEFORE["checks"][k] for k in BEFORE["checks"]
       if k.split(" | ", 1)[1] not in MIRRORED_HAZARDS) and off["pages"] == BEFORE["pages"])
 t("late_fallback_runs_T_as_today: the claim as typed is checked after its plain claim: two provider checks",
-  r.status_code == 200 and fakes.weighed == [mirror.plain_of(CHEMO), CHEMO] and fakes.terms == fakes.weighed
+  r.status_code == 200 and fakes.weighed == [mirror.plain_of(SMOKING), SMOKING] and fakes.terms == fakes.weighed
   and len(fakes.searched) == 2, (fakes.weighed, fakes.terms))
 t("late_fallback_runs_T_as_today: the rate limit is counted once, not twice", len(charges) == 1, charges)
 t("late_fallback_runs_T_as_today: it is logged as a warning, once",
   len([w for w in warned if "The mirror is off for this check" in w]) == 1, warned)
 t("late_fallback_runs_T_as_today: both answers are saved, each under its own claim, and the one log line is the "
   "typed claim's",
-  [(x["claim_text"], x["verdict"]) for x in rows()] == [(mirror.plain_of(CHEMO), "false"), (CHEMO, "false")]
-  and [x["claim_text"] for x in rows("checks")] == [CHEMO],
+  [(x["claim_text"], x["verdict"]) for x in rows()] == [(mirror.plain_of(SMOKING), "false"), (SMOKING, "false")]
+  and [x["claim_text"] for x in rows("checks")] == [SMOKING],
   ([(x["claim_text"], x["verdict"]) for x in rows()], [x["claim_text"] for x in rows("checks")]))
 
 # A plain claim resolved to a saved claim that is not its own wording (the
@@ -1082,7 +1101,7 @@ fakes.reset()
 from urllib.parse import unquote  # noqa: E402
 
 VOUCH = copy.deepcopy(STRONG)
-VOUCH[0]["title"] = "Chemotherapy works or does not work: a randomised trial"
+VOUCH[0]["title"] = "Smoking is bad or is not bad for you: a randomised trial"
 
 
 def public_lists(first):
@@ -1110,7 +1129,7 @@ def lists_after(claims, first, mirror_on=True):
     return public_lists(first)
 
 
-for typed_claim, first in ((CHEMO, "Chemotherapy"), (VINEGAR, "Apple cider")):
+for typed_claim, first in ((SMOKING, "Smoking"), (VINEGAR, "Apple cider")):
     plain = mirror.plain_of(typed_claim)
     mirrored = lists_after([typed_claim, typed_claim], first)
     typed_both = lists_after([plain, plain, typed_claim, typed_claim], first, mirror_on=False)

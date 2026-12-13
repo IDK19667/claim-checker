@@ -22,7 +22,8 @@
    "plain": null,
    "refused_by": [
     "8 advice or no subject",
-    "9 joined, or a second verb, after the denial"
+    "9 joined, or a second verb, after the denial",
+    "11 names a medicine, or denies a need"
    ]
   },
   {
@@ -194,8 +195,10 @@
    "id": "walking-10-000-steps-a-day-is-necessary-for-health",
    "claim": "Walking 10,000 steps a day is not necessary for health",
    "listed": "Walking 10,000 steps a day is necessary for health",
-   "plain": "Walking 10,000 steps a day is necessary for health",
-   "refused_by": []
+   "plain": null,
+   "refused_by": [
+    "11 names a medicine, or denies a need"
+   ]
   },
   {
    "id": "detox-teas-cleanse-your-body",
