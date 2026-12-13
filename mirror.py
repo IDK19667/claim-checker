@@ -262,6 +262,143 @@ def _takes_side(text: str) -> bool:
     return bool(_CLAIM_WORD.search(text or "") or _SIDE.search(text or ""))
 
 
+# ---- a short answer that leans on the claim it was written for ----------------
+# The plain claim's short answer was written to the plain claim. Three kinds
+# of words in it answer the QUESTION and not the matter, so beside the typed
+# claim they read the wrong way round.
+_STOP_AT = r"(?=\s*(?:[.,;:!?)]|$))"
+_SAYS = r"(?:(?:well|so|in short|in brief|short answer|the short answer is|the answer is)\s*[,:]?\s+)?"
+# 1. An opener. A yes or a no, plain or hedged, opens an answer to the plain
+# claim; a neutral one ("partly", "it depends") reads the same either way.
+_YES_NO = (r"(?:yes|yep|yeah|yup|no|nope|nah|not really|not quite|not exactly|not necessarily|not at all|"
+           r"(?:very |most |quite |almost certainly |almost )?(?:probably|likely|unlikely|certainly|definitely)"
+           r"(?: not| so| yes| no)?|mostly(?: yes| no| not)?|largely(?: yes| no| not)?|"
+           r"absolutely(?: not)?|of course(?: not)?|sadly(?: not| no)?|indeed|correct|right|wrong)")
+_NEITHER = (r"(?:partly|partially|in part|maybe|perhaps|possibly|it depends|that depends|sort of|kind of|somewhat|"
+            r"sometimes|to a degree|up to a point|it varies|unclear|not clear|not sure|hard to say)")
+_OPENS = r"^\s*" + _SAYS + r"(?:%s)\s*(?:[.,:;!]+\s*|\s-\s+|$)"
+_POLAR_OPENER = re.compile(_OPENS % _YES_NO, re.IGNORECASE)
+_ANY_OPENER = re.compile(_OPENS % (_YES_NO + "|" + _NEITHER), re.IGNORECASE)
+# What an opener leaves when the sentence only went on from it ("Yes, but
+# only a little"): not an answer by itself.
+_GOES_ON = re.compile(r"^(?:but|and|though|although|however|so|or|yet|because|since|while|whereas|except|unless|"
+                      r"only|at least|at most|just|even|if|when|as)\b", re.IGNORECASE)
+# 2. A pointer: "this" or "that" standing for the claim, with no noun of its
+# own ("this trial" names a thing; "this is" and "found this." point).
+_NO_NOUN = (r"(?=\s*(?:[.,;:!?)]|$)|\s+(?:is|isn't|was|wasn't|does|doesn't|did|didn't|has|hasn't|had|can|cannot|"
+            r"can't|will|won't|would|may|might|could|should|holds?|held|stands?|stood|works?|worked|checks?|seems?|"
+            r"appears?|looks?|remains?|happens?|to|in|on|at|for|by|from|with|as|so|but|and|or|either|too|yet|up|"
+            r"out|well|directly|clearly|fully|much|more|less|only|not)\b)")
+_POINTS = re.compile(r"\bthis\b" + _NO_NOUN + r"|(?:^|[.!?]\s+)that\b" + _NO_NOUN + r"|\bthat" + _STOP_AT
+                     + r"|\b(?:idea|belief|notion|statement|assertion|theory)\b", re.IGNORECASE)
+# 3. Words that lean to one side of the claim without saying what was found:
+# a verb left out ("it does", "it doesn't"), a yes or no anywhere, backing or
+# finding "it", and "is so", "holds up", "the opposite".
+_SO = r"\s+(?:so(?=\s*(?:[.,;:!?)]|$)|\s+(?:in|for|but|and|or|only|when|if)\b)|the case\b)"
+_LEANS = re.compile(
+    r"\b(?:it|they|that|this)\s+(?:(?:does|do|did|is|are|was|were|can|could|will|would|has|have|may|might)"
+    r"(?:\s+not|n't)?|cannot|can't|won't)(?:\s+so)?" + _STOP_AT
+    + r"|\b(?:yes|no)" + _STOP_AT
+    + r"|\b(?:back(?:s|ed)?|support(?:s|ed)?|confirm(?:s|ed)?|contradict(?:s|ed)?|refut(?:e|es|ed)|"
+    r"bears?|bore|borne|agree(?:s|d)?\s+with|disagree(?:s|d)?\s+with|"
+    r"point(?:s|ed)?\s+(?:to|towards|toward|against)|(?:go|goes|went)\s+against|"
+    r"evidence\s+(?:for|against|behind)|against|behind|favou?r(?:s|ed)?)\s+"
+    r"(?:it\b|this\b" + _NO_NOUN + r"|that" + _STOP_AT + r")"
+    + r"|\b(?:find|finds|found|show(?:s|ed|n)?|suggest(?:s|ed)?|prov(?:e|es|ed|en))\s+"
+    r"(?:it" + _STOP_AT + r"|it\s+to\s+be\b|this\b" + _NO_NOUN + r"|that" + _STOP_AT + r")"
+    + r"|\b(?:it|this|that)\s+(?:holds|held|stands|stood|checks|checked)\b"
+    + r"|\b(?:holds?|held|stands?|stood|checks?|checked|bears?|borne)\s+(?:up|out)\b"
+    + r"|\b(?:to be|is|are|was|were|not|isn't|wasn't)" + _SO
+    + r"|\bthe\s+(?:opposite|reverse|other way|contrary)\b|\b(?:either|other)\s+way\s+round\b",
+    re.IGNORECASE)
+# The words of a claim that carry nothing of what it is about.
+_EMPTY = frozenset(
+    "a an the of in on at to for from by with about into over under and or but if so than then as that this these "
+    "those it its they them their you your yours we our us i my me he she his her him one ones do does did done "
+    "doing is are was were be been being am can cannot could will would shall should may might must has have had "
+    "having not no nor never there here what which who whom whose when where why how all any some each every both "
+    "either neither more most less least much many few very too also just only even still really actually".split())
+
+
+def _stem(word: str) -> str:
+    low = word.lower()
+    for end in ("ing", "ies", "ed", "es", "s", "e", "y"):
+        if low.endswith(end) and len(low) - len(end) >= 3:
+            return low[:-len(end)]
+    return low
+
+
+def _content(text: str) -> set:
+    """The words of a sentence that say what it is about, each cut to a stem."""
+    text = _ANY_NOT.sub(" ", _DENIAL.sub(" ", _typed(text)))
+    return {_stem(w) for w in re.findall(r"[A-Za-z]{3,}", text) if w.lower() not in _EMPTY}
+
+
+def _names(asked: str, sentence: str) -> bool:
+    """The sentence names something the typed claim is about: one word of
+    the claim, or a word that starts as one does ("sleep", "sleeping")."""
+    mine, theirs = _content(asked), _content(sentence)
+    for a in mine:
+        for b in theirs:
+            short, long = sorted((a, b), key=len)
+            if a == b or (len(short) >= 4 and long.startswith(short)) or (len(short) >= 5 and a[:5] == b[:5]):
+                return True
+    return False
+
+
+def _without_opener(short: str, opener) -> str:
+    """The short answer with its openers taken off, however many, and the
+    capital put back ("No. Not really: trials found nothing" gives "Trials
+    found nothing")."""
+    rest = short
+    while True:
+        m = opener.match(rest)
+        if not m or not m.end():
+            break
+        rest = rest[m.end():]
+    rest = rest.strip()
+    return rest[:1].upper() + rest[1:]
+
+
+def short_answer(stamp: str, short: str, asked: str, studies) -> str:
+    """
+    The short answer shown beside `stamp` for the typed claim `asked`, from
+    the plain claim's own short answer `short`.
+
+    Beside a turned label ("true" or "false") a sentence is kept only when it
+    stands on its own: any opener is taken off, and what is left must not
+    take a side on "the claim", must not point at the claim or lean on it,
+    must name something the claim is about, and must not argue with the
+    label. Anything else gives the fixed sentence for the label.
+
+    Beside an open label the plain claim's sentence reads the same under
+    either wording unless it leans: a yes or no opener is taken off (a
+    neutral one stays), and a side word or leaning words give the fixed
+    sentence. A pointer that takes no side ("no trial has tested this") stays.
+    """
+    short = str(short or "").strip()
+    fixed = fixed_sentence(stamp, studies)
+    if not short:
+        return fixed
+    if stamp in ("true", "false"):
+        if _takes_side(short):
+            return fixed
+        rest = _without_opener(short, _ANY_OPENER)
+        if (not rest or _GOES_ON.match(rest) or _POINTS.search(rest) or _LEANS.search(rest)
+                or not _names(asked, rest) or breakdown.stamp_conflict(stamp, rest, "", asked) is not None):
+            return fixed
+        return rest
+    if short in (verdict.THIN_TLDR, verdict.UNTESTED_TLDR, verdict.NO_STUDIES_TLDR):
+        return short   # code's own, and it takes no side
+    # Code's own "point towards yes" is a yes to the plain claim.
+    if short == verdict.LOW_CERTAINTY_TLDR or _SIDE.search(short):
+        return fixed
+    rest = _without_opener(short, _POLAR_OPENER)
+    if not rest or (rest != short and _GOES_ON.match(rest)) or _LEANS.search(rest):
+        return fixed
+    return rest
+
+
 def row_for(asked: str, plain_row: dict, shown_plain: dict) -> dict | None:
     """
     The answer saved for `asked` (the claim as typed, a "not" wording), made
@@ -273,9 +410,11 @@ def row_for(asked: str, plain_row: dict, shown_plain: dict) -> dict | None:
 
     The sentences were written about the plain claim. A sentence of fact
     reads the same under either wording; one that takes a side on "the claim"
-    does not, so it goes, and a short answer that would turn round is replaced
-    by a fixed sentence. None when the answer cannot be mirrored (the caller
-    then checks the typed claim as it always was).
+    does not, so it goes from the explanation and the deeper layer. The short
+    answer is the plain claim's own only where it stands on its own beside
+    the typed claim's label (short_answer); otherwise it is a fixed sentence.
+    None when the answer cannot be mirrored (the caller then checks the typed
+    claim as it always was).
     """
     shown_plain = shown_plain or {}
     seen = shown_plain.get("verdict")
@@ -288,16 +427,7 @@ def row_for(asked: str, plain_row: dict, shown_plain: dict) -> dict | None:
     if any(short.endswith(line) for line in verdict._GUIDE_DOCTORS):
         return None
     studies = plain_row.get("studies") or []
-    if stamp in ("true", "false"):
-        turns = (not short or _takes_side(short)
-                 or breakdown.stamp_conflict(stamp, short, "", asked) is not None)
-    else:
-        # Code's own "point towards yes" is a yes to the plain claim.
-        turns = (not short or short == verdict.LOW_CERTAINTY_TLDR
-                 or (bool(_SIDE.search(short))
-                     and short not in (verdict.THIN_TLDR, verdict.UNTESTED_TLDR, verdict.NO_STUDIES_TLDR)))
-    if turns:
-        short = fixed_sentence(stamp, studies)
+    short = short_answer(stamp, short, asked, studies)
     explanation = str(plain_row.get("explanation") or "")
     # A page that shows no deeper layer for the plain claim (an answer resting
     # on no study) shows none for the typed one.

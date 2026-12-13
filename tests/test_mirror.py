@@ -260,6 +260,108 @@ for stamp, sentence in (("true", mirror.SAME_WAY), ("false", mirror.OTHER_WAY), 
 t("claim_words_replaced: the fixed sentences never take a side word themselves, so no later pass replaces them again",
   not any(mirror._SIDE.search(x) for x in (mirror.SAME_WAY, mirror.OTHER_WAY, mirror.NO_PLAIN_ANSWER)))
 
+# ---- 10b. beside_a_turned_label: the short answer never reads the other way ---
+# The plain claim's short answer was written to the plain claim. Beside the
+# typed claim's turned label a yes or no opener, a pointer at "this" or a
+# sentence about nothing the claim names would read backwards (the grade of
+# 79fd176, fix 1). Each row: the label the plain claim shows, its short
+# answer, and exactly what the typed claim shows.
+SLEEP = "Magnesium does not help you sleep"
+BESIDE_TURNED = [
+    # the grader's two
+    ("false", "No. Trials did not find that magnesium helps you sleep.", "Trials did not find that magnesium helps you sleep."),
+    ("false", "The trials did not find this.", mirror.SAME_WAY),
+    # an opener goes, and the sentence of fact after it stays
+    ("true", "Yes. Trials found that magnesium helps you sleep.", "Trials found that magnesium helps you sleep."),
+    ("false", "No, magnesium does not help you sleep.", "Magnesium does not help you sleep."),
+    ("false", "Not really: trials found no effect on sleep.", "Trials found no effect on sleep."),
+    ("true", "Yes, magnesium helps you sleep a little.", "Magnesium helps you sleep a little."),
+    ("false", "Probably not. Magnesium did not improve sleep in two small trials.",
+     "Magnesium did not improve sleep in two small trials."),
+    ("false", "Unlikely. Sleep did not change with magnesium.", "Sleep did not change with magnesium."),
+    ("true", "Likely. Sleep improved with magnesium in most trials.", "Sleep improved with magnesium in most trials."),
+    ("false", "The answer is no. Magnesium made no difference to sleep in trials.",
+     "Magnesium made no difference to sleep in trials."),
+    ("false", "Well, no: magnesium made no difference to sleep in trials.", "Magnesium made no difference to sleep in trials."),
+    ("false", "No. Not really. Trials found no effect on sleep.", "Trials found no effect on sleep."),
+    # nothing stands once the opener is gone
+    ("true", "Yes.", mirror.OTHER_WAY),
+    ("false", "No", mirror.SAME_WAY),
+    ("true", "Yes, but only a little.", mirror.OTHER_WAY),
+    ("false", "Probably not.", mirror.SAME_WAY),
+    # a pointer at the claim, or words that lean on it
+    ("true", "The trials found this to be so.", mirror.OTHER_WAY),
+    ("false", "It does not.", mirror.SAME_WAY),
+    ("true", "It does, by a few minutes.", mirror.OTHER_WAY),
+    ("true", "This holds up in trials.", mirror.OTHER_WAY),
+    ("true", "Trials back this.", mirror.OTHER_WAY),
+    ("false", "Trials on sleep do not support it.", mirror.SAME_WAY),
+    ("true", "Sleep trials suggest that is the case.", mirror.OTHER_WAY),
+    ("false", "That is not what sleep trials found.", mirror.SAME_WAY),
+    ("false", "Sleep trials do not bear this out.", mirror.SAME_WAY),
+    ("true", "Magnesium helps sleep, and trials confirm it.", mirror.OTHER_WAY),
+    ("false", "The opposite: magnesium made no difference to sleep.", mirror.SAME_WAY),
+    ("false", "This idea has no support in sleep trials.", mirror.SAME_WAY),
+    ("false", "Sleep trials say no.", mirror.SAME_WAY),
+    # a sentence that names nothing the claim is about
+    ("false", "Trials found no benefit.", mirror.SAME_WAY),
+    ("true", "Three trials found a small effect.", mirror.OTHER_WAY),
+    # a sentence of fact that stands on its own is kept, word for word
+    ("false", "Magnesium did not improve sleep in the trial.", "Magnesium did not improve sleep in the trial."),
+    ("false", "Magnesium did not help sleep in this trial.", "Magnesium did not help sleep in this trial."),
+    ("true", "Trials show it helps sleep a little.", "Trials show it helps sleep a little."),
+    ("false", "The effect on sleep is so small that it does not matter.",
+     "The effect on sleep is so small that it does not matter."),
+    ("false", "No effect on sleep was found.", "No effect on sleep was found."),
+]
+for seen, own, want in BESIDE_TURNED:
+    got = row(seen, seen, own, asked=SLEEP)
+    t(f"beside_a_turned_label: the plain claim shown {seen} with {own!r} gives the typed claim {want!r}",
+      got["verdict"] == mirror.MIRROR[seen] and got["tldr"] == want, got["tldr"])
+t("beside_a_turned_label: the table holds the grader's two and more than ten other shapes, both ways round",
+  len(BESIDE_TURNED) >= 12 and {seen for seen, _own, _want in BESIDE_TURNED} == {"true", "false"})
+_OPENERS = __import__("re").compile(
+    r"^(?:well\W+|the answer is\W+)?(?:yes|no|nope|not really|not quite|probably(?: not)?|likely|unlikely)\s*(?:[.,:;!]|$)",
+    __import__("re").IGNORECASE)
+t("beside_a_turned_label: no short answer shown beside a turned label opens with a yes or a no, or one hedged",
+  not [own for seen, own, _want in BESIDE_TURNED if _OPENERS.match(row(seen, seen, own, asked=SLEEP)["tldr"])]
+  and len([own for _seen, own, _want in BESIDE_TURNED if _OPENERS.match(own)]) >= 12)
+t("beside_a_turned_label: every kept sentence agrees with the turned label, and every other is the fixed sentence",
+  all(want in (mirror.SAME_WAY, mirror.OTHER_WAY)
+      or breakdown.stamp_conflict(mirror.MIRROR[seen], want, "", SLEEP) is None for seen, _own, want in BESIDE_TURNED))
+# The same sentences beside an open label. A yes or no opener goes; a pointer
+# that takes no side reads the same under either wording and stays; words that
+# lean to a side give the fixed sentence.
+LONG_OPEN = ("Saunas make you sweat, but there is not enough good research to say sauna sweating removes toxins from "
+             "your body in amounts that matter for health.")
+BESIDE_OPEN = [
+    ("insufficient", LONG_OPEN, LONG_OPEN, SAUNAS),
+    ("complicated", "The trials disagree on this.", "The trials disagree on this.", SLEEP),
+    ("insufficient", "No trial has tested this.", "No trial has tested this.", SLEEP),
+    ("complicated", "Partly. Magnesium helps some people sleep.", "Partly. Magnesium helps some people sleep.", SLEEP),
+    ("complicated", "It depends on the dose.", "It depends on the dose.", SLEEP),
+    ("complicated", "Maybe. Trials disagree.", "Maybe. Trials disagree.", SLEEP),
+    ("complicated", "Trials show it helps some people sleep and not others.",
+     "Trials show it helps some people sleep and not others.", SLEEP),
+    ("complicated", "Probably not. The sleep trials are small and disagree.", "The sleep trials are small and disagree.", SLEEP),
+    ("insufficient", "No. No trial has tested this.", "No trial has tested this.", SLEEP),
+    ("complicated", "Probably, but the trials are small.", mirror.NO_PLAIN_ANSWER, SLEEP),
+    ("complicated", "Yes, but the evidence is weak.", mirror.NO_PLAIN_ANSWER, SLEEP),
+    ("complicated", "The trials found this to be so, but the certainty of that evidence is low.", mirror.NO_PLAIN_ANSWER, SLEEP),
+    ("complicated", "Evidence for this is weak.", mirror.NO_PLAIN_ANSWER, SLEEP),
+    ("complicated", "Trials lean towards yes.", mirror.NO_PLAIN_ANSWER, SLEEP),
+    ("complicated", "The trials agree with this.", mirror.NO_PLAIN_ANSWER, SLEEP),
+    ("insufficient", "No good trial supports this.", verdict.UNTESTED_TLDR, SLEEP),
+]
+for seen, own, want, typed in BESIDE_OPEN:
+    got = row(seen, seen, own, asked=typed)
+    t(f"beside_an_open_label: the plain claim shown {seen} with {own!r} gives the typed claim {want!r}",
+      got["verdict"] == seen and got["tldr"] == want, got["tldr"])
+t("short_answer: an empty short answer gives the fixed sentence for the label, whichever label",
+  [mirror.short_answer(x, "", SLEEP, ROW_STUDIES) for x in ("true", "false", "complicated", "insufficient")]
+  == [mirror.SAME_WAY, mirror.OTHER_WAY, mirror.NO_PLAIN_ANSWER, verdict.UNTESTED_TLDR]
+  and mirror.short_answer("insufficient", "  ", SLEEP, []) == verdict.NO_STUDIES_TLDR)
+
 import app as appmod  # noqa: E402
 
 t("mirror.MAX_CLAIM_CHARS is app.MAX_CLAIM_CHARS", mirror.MAX_CLAIM_CHARS == appmod.MAX_CLAIM_CHARS)
@@ -381,6 +483,20 @@ def never_surer(typed, plain):
     """The typed claim's label is the mirror of the plain claim's shown one, or weaker."""
     return typed["verdict"] == mirror.MIRROR[plain["verdict"]] or typed["verdict"] not in RATED
 
+
+# The grade's two examples, through the endpoint: beside "Likely true" the
+# typed claim never shows the plain claim's "No." or its "did not find this".
+_status, _d = check(SLEEP, "false", "No. Trials did not find that magnesium helps you sleep.", STRONG)
+t("beside_a_turned_label, through the app: the plain claim's 'No.' is not shown beside the typed claim's 'Likely true'",
+  _status == 200 and _d["label"] == "Likely true" and _d["tldr"] == "Trials did not find that magnesium helps you sleep."
+  and fakes.weighed == ["Magnesium helps you sleep"], (_d.get("label"), _d.get("tldr"), fakes.weighed))
+_status, _d = check(SLEEP, "false", mirror_fakes.ENGINE["false"], STRONG)
+t("beside_a_turned_label, through the app: 'The trials did not find this.' gives the fixed sentence beside 'Likely true'",
+  _status == 200 and _d["label"] == "Likely true" and _d["tldr"] == mirror.SAME_WAY, (_d.get("label"), _d.get("tldr")))
+_status, _d = check(SLEEP, "true", "Yes. Trials found that magnesium helps you sleep.", STRONG)
+t("beside_a_turned_label, through the app: the plain claim's 'Yes.' is not shown beside the typed claim's 'Likely false'",
+  _status == 200 and _d["verdict"] == "false" and _d["tldr"] == "Trials found that magnesium helps you sleep.",
+  (_d.get("label"), _d.get("tldr")))
 
 # 6. end_to_end_flip
 status, d = check(VINEGAR, "false", PLAIN_FACT, STRONG)

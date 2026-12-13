@@ -668,17 +668,33 @@ def mirrored_label(plain_page, tldr):
     return engine_label(want, tldr) if want in ("true", "false") else want
 
 
+# A short answer that leans on the claim it was written for ("the trials agree
+# with this") reads backwards beside the claim worded the other way, whatever
+# the label. Beside an open label it gives way to the fixed sentence.
+LEANS_ON_THE_CLAIM = ("The trials agree with this", "The trials do not agree with this")
+OPEN_FIXED = {"complicated": ("The studies found do not give a plain yes or no on this claim.",),
+              "insufficient": (verdict.UNTESTED_TLDR, verdict.NO_STUDIES_TLDR)}
+
+
 def mirrored_answer(claim, out, asked, plain, plain_page, tldr):
     """One check of a wording the gate passes: the engine was asked about the
     plain claim only, the label is the mirrored one, and the short answer is
-    the plain claim's own where the label is not turned, and free of any fixed
-    words for the plain claim where it is."""
+    the plain claim's own where the label is not turned (with a sentence that
+    leans on the plain claim changed for the fixed one, and nothing else
+    moved), and free of any fixed words for the plain claim where it is."""
     shown = out.get("tldr") or ""
     want = mirrored_label(plain_page, tldr)
     same_label = out.get("verdict") == plain_page.get("verdict")
+    own = plain_page.get("tldr") or ""
+    first = own[:own.find(".") + 1]   # the engine's sentence; a caution joined on comes after it
+    if same_label and any(x in first for x in LEANS_ON_THE_CLAIM):
+        kept = any(shown == fixed + own[len(first):] for fixed in OPEN_FIXED[want])
+    elif same_label:
+        kept = shown == own
+    else:
+        kept = not any(w in shown for w in ROW_WORDS) and not any(x in shown for x in LEANS_ON_THE_CLAIM)
     return (asked == [plain] and out.get("claim") == claim
-            and out.get("verdict") == want and out.get("label") == appmod.VERDICT_LABELS[want]
-            and (shown == plain_page.get("tldr") if same_label else not any(w in shown for w in ROW_WORDS)))
+            and out.get("verdict") == want and out.get("label") == appmod.VERDICT_LABELS[want] and kept)
 
 
 for claim, by_label in REPORTED.items():
