@@ -1611,7 +1611,7 @@
           "year": "2024"
         }
       ],
-      "tldr": "MedlinePlus says there is no good scientific evidence to support using biotin for hair loss. The page speaks of hair loss, not hair growth.",
+      "tldr": "MedlinePlus says biotin is used for hair loss, but there is no good scientific evidence to support that use.",
       "typed": null,
       "typed_reason": null,
       "verdict": "insufficient"
@@ -1619,7 +1619,7 @@
     "snapshot_at": "2026-12-06T04:09:47+00:00",
     "snapshot_source": "GET https://checkevident.com/?q=Biotin%20makes%20your%20hair%20grow",
     "reading_grade": {
-      "short_answer": 6.2,
+      "short_answer": 9.9,
       "plain_answer": 7.6
     },
     "corrected": {

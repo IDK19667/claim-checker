@@ -946,11 +946,17 @@ t("q21 melatonin: with the setting on the app serves the corrected text, no sear
   as_served(_e, _r, _n), (_n, _r.get("tldr")))
 
 # Biotin: the page does not say biotin helps your hair if you are low on it, and does not split the evidence by
-# people who are low and not low. It says hair loss, not hair growth.
+# people who are low and not low. The saved sentences say hair loss, not hair growth.
 _e, _text, (_r, _n) = corrected("Biotin makes your hair grow")
-t("q21 biotin: the short answer is the page's sentence, and says the page speaks of hair loss",
-  _e["served"]["tldr"] == "MedlinePlus says there is no good scientific evidence to support using biotin for hair "
-                          "loss. The page speaks of hair loss, not hair growth.", _e["served"]["tldr"])
+t("q21 biotin: the short answer is the page's one sentence under its name: used for hair loss, but no good"
+  " scientific evidence to support that use",
+  _e["served"]["tldr"] == "MedlinePlus says biotin is used for hair loss, but there is no good scientific evidence to "
+                          "support that use.", _e["served"]["tldr"])
+t("q21 biotin: the short answer no longer says what the page speaks of, and does not read as a plain yes under Not"
+  " enough evidence", "The page" not in _e["served"]["tldr"] and "hair growth" not in _e["served"]["tldr"]
+  and breakdown.stance(_e["served"]["tldr"], _e["claim"]) == "mixed"
+  and breakdown.stamp_conflict("insufficient", _e["served"]["tldr"], "", _e["claim"]) is None,
+  breakdown.stance(_e["served"]["tldr"], _e["claim"]))
 t("q21 biotin: the plain answer is the three saved page sentences under MedlinePlus's name, and nothing else",
   _e["plain_answer"] == "MedlinePlus, a US government health site, says biotin is commonly used for hair loss, but "
                         "there is no good scientific evidence to support that use. It says a lack of biotin can cause "
@@ -1083,6 +1089,14 @@ t("q21 vinegar: the page shows Likely false as the answer and in its title, with
   and "Likely false: " in _vis and "keep taking it as prescribed" in _vis, _n)
 t("q21 vinegar: the hand-set label is nowhere on the page beyond the page's own standing copy",
   _vis.count("Not enough evidence") == _standing, (_vis.count("Not enough evidence"), _standing))
+
+# No locked text says what a page does not say, mention or cover. The saved pages are gone, so nobody could check it.
+_LACKS = re.compile(r"\bpage (does not|speaks|talks|mentions|leaves)|does not (say|mention|use the word|speak)"
+                    r"|not hair growth|not about gut health", re.I)
+_lacking = [(k, w) for k, e in _FILE.items() for w in (e["served"]["tldr"], e["plain_answer"], e["served"]["still_open"])
+            if _LACKS.search(w)]
+t("q21: no locked short answer, plain answer or still open, in any of the 8 entries, says what a page leaves out",
+  len(_FILE) == 8 and _lacking == [], _lacking)
 
 # (end of the Queue 21 corrected entries)
 write_lib([])
