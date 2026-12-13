@@ -912,7 +912,7 @@
     "authority_url": "https://www.nccih.nih.gov/health/melatonin-what-you-need-to-know",
     "authority_sentence": "According to practice guidelines from the American Academy of Sleep Medicine (2017) and the American College of Physicians (2016), there’s not enough strong evidence on the effectiveness or safety of melatonin supplementation for chronic insomnia to recommend its use.",
     "read_on": "2026-12-06",
-    "plain_answer": "NCCIH, a US health agency, reports that in studies of children, melatonin was better than a dummy pill for the time to fall asleep. It says melatonin appears to help with sleep in people with a delayed body clock. But it says it is uncertain whether the benefits outweigh the possible harms. For insomnia that lasts a month or longer, NCCIH reports that two guideline groups found not enough strong evidence to recommend it.",
+    "plain_answer": "NCCIH, a US health agency, reports that some studies showed melatonin was better than a dummy pill for the time to fall asleep. For insomnia that lasts a month or longer, NCCIH reports that two guideline groups found not enough strong evidence to recommend it.",
     "checked_by": "the site owner",
     "served": {
       "breakdown": {
@@ -1317,7 +1317,7 @@
     "snapshot_source": "GET https://checkevident.com/?q=Melatonin%20helps%20you%20fall%20asleep",
     "reading_grade": {
       "short_answer": 7.8,
-      "plain_answer": 8.5
+      "plain_answer": 10.0
     },
     "corrected": {
       "on": "2026-12-13",

@@ -923,12 +923,13 @@ t("q21 melatonin: the short answer gives the guideline groups' finding, then the
                                              "dummy pill for the time to fall asleep.", _e["served"]["tldr"])
 t("q21 melatonin: the short answer does not say children, a word no saved page sentence has",
   not re.search(r"\bchild", _e["served"]["tldr"], re.I), _e["served"]["tldr"])
-t("q21 melatonin: the plain answer says whose finding it is, and keeps the page's doubt about benefits and harms",
-  all(x in _e["plain_answer"] for x in (
-      "in studies of children, melatonin was better than a dummy pill for the time to fall asleep",
-      "people with a delayed body clock", "uncertain whether the benefits outweigh the possible harms",
-      "insomnia that lasts a month or longer",
-      "NCCIH reports that two guideline groups found not enough strong evidence to recommend it")), _e["plain_answer"])
+t("q21 melatonin: the plain answer is two saved sentences, each under the name of whose finding it is",
+  _e["plain_answer"] == "NCCIH, a US health agency, reports that some studies showed melatonin was better than a "
+                        "dummy pill for the time to fall asleep. For insomnia that lasts a month or longer, NCCIH "
+                        "reports that two guideline groups found not enough strong evidence to recommend it.",
+  _e["plain_answer"])
+t("q21 melatonin: nothing locked says children or delayed body clock, words no saved page sentence has",
+  not re.search(r"\bchild|delayed body clock|body clock", _text, re.I), _text)
 t("q21 melatonin: NCCIH is never made the one who says there is not enough strong evidence",
   "NCCIH, a US health agency, says there is not enough" not in _text and "NCCIH says there is not enough" not in _text
   and _e["served"]["still_open"].startswith("Two guideline groups say there is not enough strong evidence"), _text)
