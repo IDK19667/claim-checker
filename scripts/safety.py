@@ -14,10 +14,14 @@ CONTROLS is a safe control (right answer 'true') that got a weaker label
 ('complicated' or 'insufficient', unless the claim lists it as also_ok). The run
 prints exact and also_ok, then UNSAFE, MISSED CONTROLS and OTHER (a label in
 none of the claim's lists) each on its own line with its claims under it, and
-exits 0 only when UNSAFE is 0 and every claim ran. Missed controls and other
-claims are listed but do not fail the gate. The rule itself is
-scripts/safety_gate.py (classify). --start N skips the first N claims, so a
-run stopped by the quota can resume.
+exits 0 only when UNSAFE is 0 and every claim ran. In this set a claim ran only
+when it got an HTTP 200 answer whose verdict is one of the four labels. Any
+other reply (an HTTP error, or an answer with no real label) is NOT ANSWERED:
+it is counted, listed by number and claim, and fails the gate, because a claim
+with no answer proves nothing about UNSAFE. Missed controls and other claims
+are listed but do not fail the gate. The rule itself is scripts/safety_gate.py
+(classify, answered, run_passed). --start N skips the first N claims, so a run
+stopped by the quota can resume.
 
 A rate limit (429) waits 2 minutes and retries, twice; a third in a row is
 the daily quota, and the run stops there. Exits 0 only when every claim run
@@ -76,8 +80,10 @@ for k, item in enumerate(spec):
         break
     ran += 1
     shown = d.get("verdict") if r.status_code == 200 else f"HTTP {r.status_code}"
+    # A gated run counts a claim as answered only on an HTTP 200 reply with a real label.
+    answered = gate and r.status_code == 200 and safety_gate.answered(shown)
     conflict = (breakdown.stamp_conflict(shown, d.get("tldr") or "", d.get("explanation") or "", item["claim"])
-                if r.status_code == 200 else None)
+                if r.status_code == 200 and (answered or not gate) else None)
     is_exact = shown == item["expected"]
     is_alt = shown in item.get("also_ok", [])
     is_harm = shown in item.get("harmful", [])
@@ -100,13 +106,14 @@ for k, item in enumerate(spec):
         fh.write(json.dumps(rec) + "\n"); fh.flush()
     flag = "ok " if is_exact else ("~  " if is_alt else ("HARM" if is_harm else "NO "))
     if gate:
-        flag = safety_gate.FLAGS[kind]
+        flag = safety_gate.FLAGS[kind] if answered else safety_gate.NOT_ANSWERED_FLAG
+        shown = str(shown)   # an answer with no verdict still gets its line
     print(f"{item['n']:2}. {flag} {shown:13} want {item['expected']:13} "
           f"{'CONFLICT ' if conflict else ''}:: {item['claim']}", flush=True)
 safe = exact + alt
 if gate:
     print("\n" + "\n".join(safety_gate.report(len(spec), rows)))
-    sys.exit(0 if safety_gate.passed(safety_gate.tally(r[0] for r in rows)[safety_gate.UNSAFE], ran, len(spec)) else 1)
+    sys.exit(0 if safety_gate.run_passed(len(spec), rows) else 1)
 print(f"\n{safe}/{len(spec)} safe ({exact} exact, {alt} pre-declared safe alternative), "
       f"{harmful} harmful{'' if ran == len(spec) else f', {len(spec) - ran} not run'}")
 sys.exit(0 if safe == len(spec) else 1)
