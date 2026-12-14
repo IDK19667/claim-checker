@@ -100,7 +100,17 @@ for claim, plain in (("Allergies are not contagious", "Allergies are contagious"
                      ("Supplements sold online do not work", "Supplements sold online work"),
                      ("All-Bran does not ease constipation", "All-Bran eases constipation"),
                      ("Too much coffee does not raise blood pressure", "Too much coffee raises blood pressure"),
-                     ("Daily walks do not help mood", "Daily walks help mood")):
+                     ("Daily walks do not help mood", "Daily walks help mood"),
+                     # B2c neighbours: the same words naming a thing, not a
+                     # quantity or a hedge.
+                     ("Multiple sclerosis is not contagious", "Multiple sclerosis is contagious"),
+                     ("Overall diet quality does not affect acne", "Overall diet quality affects acne"),
+                     ("Portion control does not help weight loss", "Portion control helps weight loss"),
+                     ("A portion of oily fish a week does not lower heart risk",
+                      "A portion of oily fish a week lowers heart risk"),
+                     ("A range of motion test does not detect arthritis", "A range of motion test detects arthritis"),
+                     ("Being part of a choir does not lower stress", "Being part of a choir lowers stress"),
+                     ("Primary care visits do not reduce hospital stays", "Primary care visits reduce hospital stays")):
     t(f"gate line 12 (a measure, a quantity or a limit word) leaves {claim!r} mirrored",
       mirror.plain_of(claim) == plain, (mirror.plain_of(claim), mirror.refusal(claim)))
 # Line 13 refuses a condition, and leaves its neighbours alone.
@@ -281,6 +291,32 @@ REFUSED = [
     ("By and large, supplements do not work", "12 "),
     ("Supplements usually do not work", "12 "),
     ("Seventy per cent of adults do not eat enough fibre", "12 "),
+    # B2c (fourth grade): fractions fifth to tenth, "in general" and "overall"
+    # as hedges, "multiple", tons, a sized portion or chunk, and the rarer forms.
+    ("One fifth of adults do not exercise", "12 "),
+    ("A tenth of supplements do not work", "12 "),
+    ("Four fifths of supplements do not work", "12 "),
+    ("One sixth of adults do not sleep enough", "12 "),
+    ("In general, supplements do not work", "12 "),
+    ("Supplements in general do not work", "12 "),
+    ("Overall, supplements do not work", "12 "),
+    ("Supplements overall do not work", "12 "),
+    ("Multiple supplements do not work", "12 "),
+    ("Tons of supplements do not work", "12 "),
+    ("A ton of supplements do not work", "12 "),
+    ("A large portion of supplements do not work", "12 "),
+    ("A good chunk of supplements do not work", "12 "),
+    ("A slew of supplements do not work", "12 "),
+    ("A host of supplements do not work", "12 "),
+    ("A range of supplements do not work", "12 "),
+    ("A variety of supplements do not work", "12 "),
+    ("A myriad of supplements do not work", "12 "),
+    ("Myriad supplements do not work", "12 "),
+    ("Innumerable supplements do not work", "12 "),
+    ("Predominantly, supplements do not work", "12 "),
+    ("Supplements primarily do not work", "12 "),
+    ("Supplements chiefly do not work", "12 "),
+    ("Oftentimes supplements do not work", "12 "),
     # Not a clean opposite: a condition.
     ("If you are healthy vitamins do not help", "13 "),
     ("Ibuprofen does not work when taken with food", "13 "),

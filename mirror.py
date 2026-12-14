@@ -109,12 +109,32 @@ _QUANTITY_OPENS = re.compile(
 # here: "Too much salt is not bad for you" and "Too much salt is bad for
 # you" are opposites. It is a list of words, so a quantity worded outside it
 # still mirrors.
+# Since the fourth grade (B2c) the list also holds the fractions fifth to
+# tenth with "of" after them ("One fifth of", "A tenth of", "Four fifths of";
+# not "Fifth disease"), "in general" and "overall" as hedges (not "general
+# practice" or "overall diet quality", where the word names the thing),
+# "multiple" (not the illnesses named with it), "tons of" and "a ton of", a
+# sized "portion of" or "chunk of" ("A large portion of", "A good chunk of";
+# not "Portion control" or "A portion of oily fish", which is a serving), and
+# the rarer "a slew of", "a host of", "a range of", "a variety of", "a myriad
+# of", "myriad", "innumerable", "predominantly", "primarily", "chiefly",
+# "oftentimes" (not "a range of motion"). "part of" is left out: "Being part of a choir does not lower
+# stress" has a fair opposite.
+_SIZE = r"(?:large|larger|small|smaller|big|bigger|good|fair|great|greater|huge|significant|substantial|considerable|sizeable|sizable|major|minor|tiny|high|higher|low)"
 _QUANTITY_BEFORE = re.compile(
     r"\b(?:most|mostly|majority|minority|half|halves|thirds?|quarters?|percent|per\s+cent|percentage|proportion|"
     r"fraction|hundreds|thousands|millions|dozens|scores|bulk|share|number\s+of|deal\s+of|any|many|"
     r"some|few|fewer|several|all|every|each|numerous|countless|generally|usually|typically|largely|mainly|"
     r"often|normally|commonly|frequently|sometimes|rarely|seldom|occasionally|"
-    r"by\s+and\s+large|on\s+the\s+whole|as\s+a\s+rule)\b(?!-)|\d\s*%",
+    r"by\s+and\s+large|on\s+the\s+whole|as\s+a\s+rule|"
+    r"(?:fifth|sixth|seventh|eighth|ninth|tenth)s?\s+of|"
+    r"in\s+general(?=\s*,|\s*$|\s+(?!(?:practice|practitioners?|population|anaesthe\w*|anesthe\w*|surgery|"
+    r"medicine|hospitals?|wards?|health|terms)\b))|"
+    r"overall(?=\s*,|\s*$)|"
+    r"multiple(?!\s+(?:sclerosis|myeloma|personalit\w*|chemical|endocrine|organ|system)\b)|"
+    r"tons?\s+of|" + _SIZE + r"\s+(?:portion|chunk)s?\s+of|"
+    r"a\s+(?:slew|host|range|variety|myriad)\s+of(?!\s+motion)|myriad|innumerable|predominantly|primarily|chiefly|"
+    r"oftentimes)\b(?!-)|\d\s*%",
     re.IGNORECASE)
 _LIMIT = re.compile(r"\b(?:alone|only|solely|merely|by itself|by themselves|on its own|on their own)\b",
                     re.IGNORECASE)
