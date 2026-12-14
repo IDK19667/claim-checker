@@ -434,7 +434,34 @@ BESIDE_TURNED = [
     ("false", "The effect on sleep is so small that it does not matter.",
      "The effect on sleep is so small that it does not matter."),
     ("false", "No effect on sleep was found.", "No effect on sleep was found."),
+    ("false", "Magnesium, taken at night, did not improve sleep.", "Magnesium, taken at night, did not improve sleep."),
+    ("true", "Magnesium improved sleep in three small trials.", "Magnesium improved sleep in three small trials."),
+    ("true", "Sleep improved a little with magnesium.", "Sleep improved a little with magnesium."),
+    # an opener the table does not hold (the regrade of f76a4b7, B1): the
+    # grader's two, then more than one sentence, then a short lead part
+    ("false", "Doubtful. Magnesium showed no effect on sleep.", mirror.SAME_WAY),
+    ("true", "Sure. Magnesium improved sleep.", mirror.OTHER_WAY),
+    ("false", "Magnesium showed no effect on sleep. Trials were small.", mirror.SAME_WAY),
+    ("true", "In short trials, magnesium improved sleep.", mirror.OTHER_WAY),
+    ("false", "Little sign of it: magnesium showed no effect on sleep.", mirror.SAME_WAY),
 ]
+# Every opener the grader found kept whole, in full stop, colon and comma form.
+B1_OPENERS = {
+    "false": ("Doubtful", "Hardly", "Not likely", "By no means", "Far from it", "No way", "Negative", "Afraid not",
+              "Never", "Not supported", "Little sign of it", "Wishful thinking", "Overhyped", "Rarely"),
+    "true": ("Sure", "Agreed", "Apparently so", "Evidently", "It seems so", "Affirmative", "Without doubt",
+             "Strongly supported", "Well supported", "Proven", "Quite so"),
+}
+B1_FACT = {"false": "magnesium showed no effect on sleep.", "true": "magnesium improved sleep."}
+_before_b1 = len(BESIDE_TURNED)
+for seen, openers in B1_OPENERS.items():
+    for opener in openers:
+        for sep in (". ", ": ", ", "):
+            fact = B1_FACT[seen]
+            BESIDE_TURNED.append((seen, opener + sep + (fact[:1].upper() + fact[1:] if sep == ". " else fact),
+                                  mirror.fixed_sentence(mirror.MIRROR[seen], ROW_STUDIES)))
+t("beside_a_turned_label: the 25 openers of the regrade, each in three forms, are in the table",
+  sum(len(v) for v in B1_OPENERS.values()) == 25 and len(BESIDE_TURNED) - _before_b1 == 75)
 for seen, own, want in BESIDE_TURNED:
     got = row(seen, seen, own, asked=SLEEP)
     t(f"beside_a_turned_label: the plain claim shown {seen} with {own!r} gives the typed claim {want!r}",

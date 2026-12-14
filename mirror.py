@@ -436,14 +436,35 @@ def _without_opener(short: str, opener) -> str:
     return rest[:1].upper() + rest[1:]
 
 
+# 4. A short lead part ("Doubtful.", "Sure:", "Wishful thinking,") that names
+# nothing the claim is about. An opener outside the table above answers the
+# plain claim just as "No." does, and no list of openers is ever whole, so
+# beside a turned label any such lead gives the fixed sentence. Short: at
+# most three words once the filler words are left out, six in all.
+_LEAD = re.compile(r"^\s*([^.,:;!?]+?)\s*[.,:;!?]")
+
+
+def _short_lead(asked: str, rest: str) -> bool:
+    m = _LEAD.match(rest)
+    if not m:
+        return False
+    words = re.findall(r"[A-Za-z']+", m.group(1))
+    if not words or len(words) > 6 or len([w for w in words if w.lower() not in _EMPTY]) > 3:
+        return False
+    return not _names(asked, m.group(1))
+
+
 def short_answer(stamp: str, short: str, asked: str, studies) -> str:
     """
     The short answer shown beside `stamp` for the typed claim `asked`, from
     the plain claim's own short answer `short`.
 
     Beside a turned label ("true" or "false") a sentence is kept only when it
-    stands on its own: any opener is taken off, and what is left must not
-    take a side on "the claim", must not point at the claim or lean on it,
+    stands on its own: any opener is taken off, and what is left must be one
+    sentence, must not start with a short lead part that names nothing the
+    claim is about (an opener the table does not hold, such as "Doubtful."
+    or "Sure,"), must not take a side on "the claim", must not point at the
+    claim or lean on it,
     must name something the claim is about, and must not argue with the
     label. Anything else gives the fixed sentence for the label.
 
@@ -460,7 +481,8 @@ def short_answer(stamp: str, short: str, asked: str, studies) -> str:
         if _takes_side(short):
             return fixed
         rest = _without_opener(short, _ANY_OPENER)
-        if (not rest or _GOES_ON.match(rest) or _POINTS.search(rest) or _LEANS.search(rest)
+        if (not rest or len(breakdown.sentences(rest)) > 1 or _short_lead(asked, rest)
+                or _GOES_ON.match(rest) or _POINTS.search(rest) or _LEANS.search(rest)
                 or not _names(asked, rest) or breakdown.stamp_conflict(stamp, rest, "", asked) is not None):
             return fixed
         return rest
