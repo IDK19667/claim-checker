@@ -99,6 +99,23 @@ _QUANTITY_OPENS = re.compile(
     r"(?:lots|loads|plenty)\s+of|a\s+(?:lot|couple|handful|number|bunch|few|good\s+many|great\s+many)(?:\s+of)?)\b(?!-)"
     r"|" + _COUNT + r"\s+(?:in|out\s+of)\s+(?:every\s+)?" + _COUNT + r"\b",
     re.IGNORECASE)
+# A quantity anywhere before the denial, not only as the opener: a word of
+# how many or how much ("Two thirds of", "Seventy percent of", "Hundreds of",
+# "The bulk of", "Supplements mostly", "For most people,"), a figure with a
+# per cent sign, or a hedge on how often or how generally ("Usually,",
+# "Generally,", "By and large,", "On the whole,", "As a rule,"). Each makes a
+# claim whose plain claim can be partly right too. A word joined on by a
+# hyphen is a name or a compound, not a quantity ("All-Bran"). "much" is not
+# here: "Too much salt is not bad for you" and "Too much salt is bad for
+# you" are opposites. It is a list of words, so a quantity worded outside it
+# still mirrors.
+_QUANTITY_BEFORE = re.compile(
+    r"\b(?:most|mostly|majority|minority|half|halves|thirds?|quarters?|percent|per\s+cent|percentage|proportion|"
+    r"fraction|hundreds|thousands|millions|dozens|scores|bulk|share|number\s+of|deal\s+of|any|many|"
+    r"some|few|fewer|several|all|every|each|numerous|countless|generally|usually|typically|largely|mainly|"
+    r"often|normally|commonly|frequently|sometimes|rarely|seldom|occasionally|"
+    r"by\s+and\s+large|on\s+the\s+whole|as\s+a\s+rule)\b(?!-)|\d\s*%",
+    re.IGNORECASE)
 _LIMIT = re.compile(r"\b(?:alone|only|solely|merely|by itself|by themselves|on its own|on their own)\b",
                     re.IGNORECASE)
 # A condition ("if", "when", "unless"): the denial may be about the condition
@@ -289,7 +306,9 @@ def _gate(claim, every: bool = False) -> tuple[str | None, list[str]]:
     after = text[found.end():] if found else ""
     if (verdict._FORGO_NAMES.search(text) or _NEED.search(after)) and no("11 names a medicine, or denies a need"):
         return None, refused
-    if (_MEASURE.search(after) or _QUANTITY_OPENS.match(text) or _LIMIT.search(text)) \
+    before = text[:found.start()] if found else ""
+    if (_MEASURE.search(after) or _QUANTITY_OPENS.match(text) or _QUANTITY_BEFORE.search(before)
+            or _LIMIT.search(text)) \
             and no("12 a measure, quantity or limit word"):
         return None, refused
     if _CONDITION.search(text) and no("13 a condition"):

@@ -92,7 +92,15 @@ for claim, plain in (("Allergies are not contagious", "Allergies are contagious"
                      ("Couples therapy does not work", "Couples therapy works"),
                      ("A glass of red wine does not help your heart", "A glass of red wine helps your heart"),
                      ("Numbing creams do not work", "Numbing creams work"),
-                     ("Lotus root does not lower cholesterol", "Lotus root lowers cholesterol")):
+                     ("Lotus root does not lower cholesterol", "Lotus root lowers cholesterol"),
+                     # B2b neighbours: a word before the denial that only
+                     # describes the thing, a name joined by a hyphen, and
+                     # "Too much", an amount whose plain claim is the opposite.
+                     ("Popular supplements do not work", "Popular supplements work"),
+                     ("Supplements sold online do not work", "Supplements sold online work"),
+                     ("All-Bran does not ease constipation", "All-Bran eases constipation"),
+                     ("Too much coffee does not raise blood pressure", "Too much coffee raises blood pressure"),
+                     ("Daily walks do not help mood", "Daily walks help mood")):
     t(f"gate line 12 (a measure, a quantity or a limit word) leaves {claim!r} mirrored",
       mirror.plain_of(claim) == plain, (mirror.plain_of(claim), mirror.refusal(claim)))
 # Line 13 refuses a condition, and leaves its neighbours alone.
@@ -240,6 +248,39 @@ REFUSED = [
     ("1 in 3 adults does not sleep well", "12 "),
     ("One out of four people does not get enough sleep", "12 "),
     ("Two in every five dieters do not lose weight", "12 "),
+    # B2b (third grade): a quantity anywhere before the denial, not only as
+    # the opener; fractions, per cents, hundreds and shares; and the hedges.
+    ("Two thirds of supplements do not work", "12 "),
+    ("Two-thirds of supplements do not work", "12 "),
+    ("A third of adults do not sleep well", "12 "),
+    ("A quarter of adults do not exercise", "12 "),
+    ("Seventy percent of supplements do not work", "12 "),
+    ("Over half of supplements do not work", "12 "),
+    ("Approximately half of supplements do not work", "12 "),
+    ("Hundreds of supplements do not work", "12 "),
+    ("Thousands of supplements do not work", "12 "),
+    ("Dozens of supplements do not work", "12 "),
+    ("Scores of supplements do not work", "12 "),
+    ("The bulk of supplements do not work", "12 "),
+    ("A large share of supplements do not work", "12 "),
+    ("A good deal of supplements do not work", "12 "),
+    ("A great deal of sugar is not bad for you", "12 "),
+    ("A significant number of supplements do not work", "12 "),
+    ("An increasing number of supplements do not work", "12 "),
+    ("Too many supplements do not work", "12 "),
+    ("Any supplement does not work", "12 "),
+    ("Supplements mostly do not work", "12 "),
+    ("In most cases supplements do not work", "12 "),
+    ("Supplements in most cases do not work", "12 "),
+    ("Supplements, for the most part, do not work", "12 "),
+    ("For most people, coffee does not raise blood pressure", "12 "),
+    ("For the majority of people, coffee does not raise blood pressure", "12 "),
+    ("Generally, supplements do not work", "12 "),
+    ("As a rule, supplements do not work", "12 "),
+    ("On the whole, supplements do not work", "12 "),
+    ("By and large, supplements do not work", "12 "),
+    ("Supplements usually do not work", "12 "),
+    ("Seventy per cent of adults do not eat enough fibre", "12 "),
     # Not a clean opposite: a condition.
     ("If you are healthy vitamins do not help", "13 "),
     ("Ibuprofen does not work when taken with food", "13 "),
