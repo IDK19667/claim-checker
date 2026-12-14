@@ -471,6 +471,30 @@ def _short_lead(asked: str, rest: str) -> bool:
     return not _names(asked, m.group(1))
 
 
+# 5. A stance word anywhere in what is left, or a bracket. The lead part is
+# not the only place an answer to the plain claim can stand: it can close the
+# sentence (", so doubtful."), open it at any length ("Highly doubtful based
+# on current trials, ..."), or sit in brackets ("(Doubtful) ..."). The words
+# are a closed class that say how sure, or which way, and not what was
+# found: likelihood (doubt, likely, probably, seems, looks), right or wrong,
+# yes, backing, proof and myth, and "so" as a reply ("Apparently so",
+# "suggest so"), with a word of its own before it and nothing after it but a
+# stop or a source. "no" counts only as a reply, as rule 3 reads it: "showed
+# no effect" says what was found. A sentence that opens with "Not" ("Not
+# according to the trials, ...") answers the plain claim before it says
+# anything of its own.
+_STANCE = re.compile(
+    r"[(\[{]"
+    r"|^\s*not\b"
+    r"|\b(?:doubt\w*|likely|likelier|unlikely|probabl\w*|apparently|seem\w*|appears|evidently|looks|"
+    r"right|wrong|correct|incorrect|true|false|yes|nope|sure|indeed|negative|affirmative|otherwise|"
+    r"really|hardly|afraid|wishful|thumbs?|spot\s+on|back(?:s|ed)?\s+up|borne\s+out|"
+    r"supported|unsupported|proven|unproven|myths?)\b"
+    r"|\b(?!(?:even|and|or|but|if)\b)[A-Za-z']+\s+so\b"
+    r"(?=\s*(?:[.,;:!?)\]]|$)|\s+(?:according|given|from|per|based|by|in)\b)",
+    re.IGNORECASE)
+
+
 def short_answer(stamp: str, short: str, asked: str, studies) -> str:
     """
     The short answer shown beside `stamp` for the typed claim `asked`, from
@@ -480,7 +504,9 @@ def short_answer(stamp: str, short: str, asked: str, studies) -> str:
     stands on its own: any opener is taken off, and what is left must be one
     sentence, must not start with a short lead part that names nothing the
     claim is about (an opener the table does not hold, such as "Doubtful."
-    or "Sure,"), must not take a side on "the claim", must not point at the
+    or "Sure,"), must hold no stance word and no bracket anywhere ("so
+    doubtful", "Apparently so", "(Doubtful)"), must not take a side on "the
+    claim", must not point at the
     claim or lean on it,
     must name something the claim is about, and must not argue with the
     label. Anything else gives the fixed sentence for the label.
@@ -498,7 +524,7 @@ def short_answer(stamp: str, short: str, asked: str, studies) -> str:
         if _takes_side(short):
             return fixed
         rest = _without_opener(short, _ANY_OPENER)
-        if (not rest or len(breakdown.sentences(rest)) > 1 or _short_lead(asked, rest)
+        if (not rest or len(breakdown.sentences(rest)) > 1 or _short_lead(asked, rest) or _STANCE.search(rest)
                 or _GOES_ON.match(rest) or _POINTS.search(rest) or _LEANS.search(rest)
                 or not _names(asked, rest) or breakdown.stamp_conflict(stamp, rest, "", asked) is not None):
             return fixed

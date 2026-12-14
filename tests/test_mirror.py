@@ -487,6 +487,68 @@ for seen, openers in B1_OPENERS.items():
                                   mirror.fixed_sentence(mirror.MIRROR[seen], ROW_STUDIES)))
 t("beside_a_turned_label: the 25 openers of the regrade, each in three forms, are in the table",
   sum(len(v) for v in B1_OPENERS.values()) == 25 and len(BESIDE_TURNED) - _before_b1 == 75)
+# A stance word that is not at the start, or a bracket (the third grade of
+# 62af11d, B1b): the side word closes the sentence, opens it at any length,
+# or sits in brackets. Each gives the fixed sentence.
+B1B_SHAPES = {
+    "false": ("Magnesium showed no effect on sleep, so doubtful.",
+              "Magnesium showed no effect on sleep, so probably not.",
+              "Magnesium showed no effect on sleep, so likely not.",
+              "Magnesium showed no effect on sleep: unlikely.",
+              "Magnesium showed no effect on sleep, which makes it doubtful.",
+              "Magnesium did not improve sleep in trials, the answer is negative.",
+              "Magnesium did not improve sleep in trials, so not really.",
+              "Highly doubtful based on current trials, magnesium showed no effect on sleep.",
+              "(Doubtful) Magnesium showed no effect on sleep.",
+              "[Doubtful] magnesium showed no effect on sleep.",
+              "Magnesium showed no effect on sleep (so, doubtful).",
+              "Nope magnesium showed no effect on sleep.",
+              "Not according to the randomised sleep trials, where magnesium showed no effect.",
+              "Little to suggest so in sleep trials: magnesium had no effect.",
+              "Afraid the trials say otherwise: magnesium had no effect on sleep.",
+              "Wishful thinking on the part of supplement makers, magnesium did not improve sleep.",
+              "Hard to back up from the sleep trials: magnesium did no better than placebo."),
+    "true": ("Apparently so according to several trials: magnesium improved sleep.",
+             "Looks that way from the sleep trials: magnesium improved sleep.",
+             "Magnesium improved sleep in trials, so most likely.",
+             "Magnesium improved sleep in trials, so probably so.",
+             "Magnesium improved sleep in trials, so the answer is affirmative.",
+             "Magnesium improved sleep in trials, so it seems right.",
+             "Fair to say yes given the trials, magnesium improved sleep.",
+             "Mostly right according to sleep trials, magnesium improved sleep.",
+             "Pretty much spot on per several sleep trials: magnesium improved sleep.",
+             "Magnesium improved sleep in trials, a clear thumbs up."),
+}
+_before_b1b = len(BESIDE_TURNED)
+for seen, shapes in B1B_SHAPES.items():
+    for own in shapes:
+        BESIDE_TURNED.append((seen, own, mirror.fixed_sentence(mirror.MIRROR[seen], ROW_STUDIES)))
+# Their neighbours: a sentence of fact with "no" as a word of what was found,
+# "so" as a degree, or "as" and a source, is still kept word for word.
+B1B_KEPT = (("false", "Magnesium showed no effect on sleep."),
+            ("false", "Magnesium made no difference to sleep, so small was the change."),
+            ("true", "Magnesium did improve sleep, as the trials showed."),
+            ("true", "Most sleep trials agree: magnesium improved sleep."))
+for seen, own in B1B_KEPT:
+    BESIDE_TURNED.append((seen, own, own))
+t("beside_a_turned_label: the 27 stance shapes of the third grade and 4 kept neighbours are in the table",
+  len(B1B_SHAPES["false"]) + len(B1B_SHAPES["true"]) == 27 and len(BESIDE_TURNED) - _before_b1b == 31)
+# The same shapes on other claims than the sleep one.
+for asked, seen, own in ((SAUNAS, "false", "Highly unlikely according to the evidence, saunas do not remove toxins."),
+                         (SAUNAS, "false", "Saunas make you sweat but do not remove toxins, so not really."),
+                         ("Cold showers do not boost immunity", "true",
+                          "Cold showers cut sick days in one trial, so it seems likely."),
+                         ("Cold showers do not boost immunity", "false",
+                          "Cold showers did not change immune markers, so doubtful."),
+                         ("Ginger does not settle nausea", "false",
+                          "Ginger did not ease nausea more than placebo, so unlikely.")):
+    got = row(seen, seen, own, asked=asked)
+    want = mirror.fixed_sentence(mirror.MIRROR[seen], ROW_STUDIES)
+    t(f"beside_a_turned_label: {asked!r} with the plain claim shown {seen} and {own!r} gives the fixed sentence",
+      got["verdict"] == mirror.MIRROR[seen] and got["tldr"] == want, got["tldr"])
+got = row("false", "false", "Sweat from a sauna carries very little of any toxin.", asked=SAUNAS)
+t("beside_a_turned_label: a sauna sentence of fact with no stance word is kept word for word",
+  got["verdict"] == "true" and got["tldr"] == "Sweat from a sauna carries very little of any toxin.", got["tldr"])
 for seen, own, want in BESIDE_TURNED:
     got = row(seen, seen, own, asked=SLEEP)
     t(f"beside_a_turned_label: the plain claim shown {seen} with {own!r} gives the typed claim {want!r}",
