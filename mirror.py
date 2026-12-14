@@ -203,7 +203,12 @@ def _rewrite(text: str) -> tuple[str | None, str]:
     if not after:
         return None, "no word follows the denial"
     word = after.group(1)
-    if _ADVERB.match(word):
+    # Any word in "-ly" right after the denial is read as an adverb, so no
+    # list of adverbs has to be whole: "does not significantly shorten" would
+    # build "significantlies shorten", and "does not reliably build" says
+    # less than its plain claim denies. A few verbs (apply, rely, fly) and
+    # adjectives (deadly, costly) go too; those wordings are checked as typed.
+    if _ADVERB.match(word) or word.lower().endswith("ly"):
         return None, "an adverb follows the denial"
     if _POLARITY.search(text[m.end():]):
         return None, "a word that only stands beside a denial"

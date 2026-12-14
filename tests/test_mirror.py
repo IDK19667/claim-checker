@@ -184,6 +184,15 @@ REFUSED = [
     ("Coffee never dehydrates you", "10 "),                             # never
     ("Coffee no longer helps you focus", "10 "),
     ("Magnesium does not really help you sleep", "10 "),                # an adverb after the denial
+    # L10 (second grade): any word in "-ly" after the denial, so the rewrite
+    # never builds "significantlies".
+    ("Vitamin C does not significantly shorten colds", "10 "),
+    ("Creatine does not reliably build muscle", "10 "),
+    ("Zinc does not noticeably shorten colds", "10 "),
+    ("Ginger does not quickly settle nausea", "10 "),
+    ("Echinacea doesn't consistently prevent colds", "10 "),
+    ("Fish oil is not clinically proven to help", "10 "),
+    ("Probiotics cannot fully restore gut health", "10 "),
     ("Coffee does not dehydrate you at all", "10 "),                    # a word that only stands beside a denial
     ("Vitamin C doesn't do anything for colds", "10 "),
     ("Zinc would not shorten a cold", "10 "),                           # a denial outside the table
