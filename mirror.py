@@ -86,7 +86,19 @@ _MEASURE = re.compile(
     r"completely|fully|totally|wholly|purely|mainly|mostly|largely|usually|often|generally|normally|typically|"
     r"sometimes|always|rarely|seldom|occasionally|frequently|commonly|every|each|all|most|many|much|some|few|"
     r"several|both|half|a lot|lots)\b", re.IGNORECASE)
-_QUANTITY_OPENS = re.compile(r"(?:some|most|many|few|several|all|every|each|both|half)\b(?!-)", re.IGNORECASE)
+# A quantity that opens the claim: a quantity word, one with "nearly" or the
+# like before it, a share ("the majority of", "a handful of", "lots of"), a
+# word that picks some out of many ("certain", "various"), or a proportion
+# ("nine in ten", "1 in 3").
+_COUNT = (r"(?:\d[\d,.]*|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|twenty|thirty|forty|"
+          r"fifty|a hundred|one hundred|hundred|a thousand|thousand)")
+_QUANTITY_OPENS = re.compile(
+    r"(?:(?:nearly|almost|virtually|practically|roughly|about|around)\s+)?"
+    r"(?:some|most|many|few|several|all|every|each|both|half|numerous|certain|various|countless|"
+    r"(?:the|a)\s+(?:(?:vast|great|large|small|slim|narrow|clear)\s+)?(?:majority|minority)\s+of|"
+    r"(?:lots|loads|plenty)\s+of|a\s+(?:lot|couple|handful|number|bunch|few|good\s+many|great\s+many)(?:\s+of)?)\b(?!-)"
+    r"|" + _COUNT + r"\s+(?:in|out\s+of)\s+(?:every\s+)?" + _COUNT + r"\b",
+    re.IGNORECASE)
 _LIMIT = re.compile(r"\b(?:alone|only|solely|merely|by itself|by themselves|on its own|on their own)\b",
                     re.IGNORECASE)
 # A condition ("if", "when", "unless"): the denial may be about the condition

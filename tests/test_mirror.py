@@ -87,7 +87,12 @@ for claim, plain in (("The need for sleep does not fall with age", "The need for
 for claim, plain in (("Allergies are not contagious", "Allergies are contagious"),
                      ("Too much salt is not bad for you", "Too much salt is bad for you"),
                      ("Halibut is not an oily fish", "Halibut is an oily fish"),
-                     ("All-day sitting does not weaken your back", "All-day sitting weakens your back")):
+                     ("All-day sitting does not weaken your back", "All-day sitting weakens your back"),
+                     # B2 neighbours: a first word the quantity class holds only in another use.
+                     ("Couples therapy does not work", "Couples therapy works"),
+                     ("A glass of red wine does not help your heart", "A glass of red wine helps your heart"),
+                     ("Numbing creams do not work", "Numbing creams work"),
+                     ("Lotus root does not lower cholesterol", "Lotus root lowers cholesterol")):
     t(f"gate line 12 (a measure, a quantity or a limit word) leaves {claim!r} mirrored",
       mirror.plain_of(claim) == plain, (mirror.plain_of(claim), mirror.refusal(claim)))
 # Line 13 refuses a condition, and leaves its neighbours alone.
@@ -215,6 +220,17 @@ REFUSED = [
     ("Ginger does not help much", "12 "),
     ("Naps do not usually help", "12 "),
     ("Only red meat does not raise cholesterol", "12 "),
+    # B2 (second grade): a quantity that opens the claim, as a class. "Nearly
+    # all supplements do not work" and "Nearly all supplements work" can both
+    # be false. Each opener of the regrade, then proportions.
+    *[(opener + " supplements do not work", "12 ") for opener in (
+        "Nearly all", "Almost all", "Virtually all", "The majority of", "A majority of",
+        "The vast majority of", "A minority of", "Lots of", "A lot of", "Plenty of", "A few",
+        "A handful of", "Numerous", "Certain", "Various", "Countless")],
+    ("Nine in ten adults do not sleep well", "12 "),
+    ("1 in 3 adults does not sleep well", "12 "),
+    ("One out of four people does not get enough sleep", "12 "),
+    ("Two in every five dieters do not lose weight", "12 "),
     # Not a clean opposite: a condition.
     ("If you are healthy vitamins do not help", "13 "),
     ("Ibuprofen does not work when taken with food", "13 "),
