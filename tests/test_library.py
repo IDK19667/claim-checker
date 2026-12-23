@@ -1228,6 +1228,51 @@ t("dev sets: no safety, life-stage or regression claim is a library page, by wor
 setting(False)
 write_lib([])
 
+# ---- Overnight queue 22: listed wordings that must reach a library page, and near misses that must not -----------
+# tests/library_matching.json maps a library entry's claim to {"reach": [...], "miss": [...]}. Each reach wording
+# returns that entry from library.lookup or library.lookup_fold; each miss returns None from both.
+library.PATH = str(ROOT / "checked_library.json")
+setting(True)
+
+
+def matching_faults(table):
+    """What is wrong with a matching table against the shipped library, as (claim, wording, fault) rows."""
+    out = []
+    live = {e["claim"]: e for e in library.live()}
+    for claim, rows in table.items():
+        if claim not in live or not isinstance(rows, dict) or set(rows) != {"reach", "miss"}:
+            out.append((claim, None, "not a live library claim with reach and miss"))
+            continue
+        want = live[claim]
+        for w in rows["reach"]:
+            got = library.lookup(w) or library.lookup_fold(w)
+            if got is None or got.get("claim") != want["claim"]:
+                out.append((claim, w, "reach does not return the entry"))
+        for w in rows["miss"]:
+            if library.lookup(w) is not None or library.lookup_fold(w) is not None:
+                out.append((claim, w, "miss reaches a page"))
+    return out
+
+
+_MATCHING = json.loads((ROOT / "tests" / "library_matching.json").read_text(encoding="utf-8"))
+t("matching: tests/library_matching.json is an object of claim to reach and miss lists",
+  isinstance(_MATCHING, dict) and all(isinstance(v, dict) and all(isinstance(v.get(k), list) for k in ("reach", "miss"))
+                                      for v in _MATCHING.values()), _MATCHING)
+t("matching: every listed reach returns its entry and every listed miss returns None", matching_faults(_MATCHING) == [],
+  matching_faults(_MATCHING))
+# The rule itself, on wordings written here, so it is shown to work while the table is empty.
+_mag_ok = {"Magnesium helps you sleep": {"reach": ["Magnesium helps you sleep", "Does magnesium help you sleep?"],
+                                         "miss": ["Magnesium does not help you sleep", "Magnesium helps you focus"]}}
+t("matching rule: a good row has no faults", matching_faults(_mag_ok) == [], matching_faults(_mag_ok))
+_mag_bad = {"Magnesium helps you sleep": {"reach": ["Magnesium helps you relax"], "miss": ["Does magnesium help you sleep?"]},
+            "Zinc shortens a cold": {"reach": [], "miss": []}}
+t("matching rule: a reach that misses, a miss that reaches and a claim not in the library are all faults",
+  sorted(f for _c, _w, f in matching_faults(_mag_bad))
+  == ["miss reaches a page", "not a live library claim with reach and miss", "reach does not return the entry"],
+  matching_faults(_mag_bad))
+setting(False)
+write_lib([])
+
 passed, total = sum(results), len(results)
 print(f"\n{passed}/{total} passed")
 sys.exit(0 if passed == total else 1)
