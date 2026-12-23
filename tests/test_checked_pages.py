@@ -252,6 +252,28 @@ t("malformed: any wrong type at any place in an entry is reported and skipped, a
 t("malformed: a whole entry of the wrong type is reported and skipped, and the good page still matches",
   all(malformed_result(v) == "ok" for v in WRONG_TYPES))
 
+
+def nested(depth, kind):
+    """Lists or objects inside each other, depth levels deep."""
+    v = "x"
+    for _ in range(depth):
+        v = [v] if kind is list else {"a": v}
+    return v
+
+
+_deep = [(d, kind) for d in (1000, 5000) for kind in (list, dict)]
+_wrong = [(p, d, kind.__name__, r) for d, kind in _deep for p in list(places(F)) + [("extra",)]
+          if (r := malformed_result(with_(p, nested(d, kind)))) != "ok"]
+t("malformed: lists or objects nested very deep, at any place or in an unknown key, are reported and skipped, and the "
+  "good page still matches", _wrong == [], _wrong[:5])
+t("malformed: a whole entry nested very deep is reported and skipped, and the good page still matches",
+  all(malformed_result(nested(d, kind)) == "ok" for d, kind in _deep))
+pathlib.Path(_tmp, "deep.json").write_text(
+    "[" + json.dumps(F)[:-1] + ', "extra": ' + "[" * 1000 + "]" * 1000 + "}, " + json.dumps(_good) + "]")
+_from_file = checked_pages.load(os.path.join(_tmp, "deep.json"))
+t("malformed: read from a file, an entry nested 1,000 deep is skipped and the good page still matches",
+  len(_from_file) == 2 and malformed_result(_from_file[0]) == "ok" and checked_pages.match(_good["claim"], _from_file) == _good)
+
 # ---- the data file -----------------------------------------------------------------------------------------------
 os.environ["CHECKED_LIBRARY"] = "1"
 library.PATH = str(ROOT / "checked_library.json")

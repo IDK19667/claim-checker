@@ -77,15 +77,14 @@ def _host_ok(url) -> bool:
 
 
 def _strings(v):
-    """Every string inside a value, however nested."""
-    if isinstance(v, str):
-        yield v
-    elif isinstance(v, dict):
-        for x in v.values():
-            yield from _strings(x)
-    elif isinstance(v, list):
-        for x in v:
-            yield from _strings(x)
+    """Every string inside a value, however nested. A loop, because a function that calls itself raises on deep nesting."""
+    left = [v]
+    while left:
+        v = left.pop()
+        if isinstance(v, str):
+            yield v
+        elif isinstance(v, (dict, list)):
+            left.extend(v.values() if isinstance(v, dict) else v)
 
 
 def problems(entry) -> list:
