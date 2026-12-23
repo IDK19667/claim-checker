@@ -180,8 +180,8 @@ for val, want in (("1", True), ("true", True), ("yes", True), ("", False), ("0",
 setting(False)
 t("the setting is off when the variable is unset", library.enabled() is False)
 _shipped = library.entries(str(ROOT / "checked_library.json"))
-t("the file shipped on the branch holds the 8 approved claims, every one usable, all locked from a live page",
-  len(_shipped) == 8 and all(e.get("served") and e["checked_by"] == "the site owner" and e["snapshot_source"].startswith("GET https://checkevident.com/?q=")
+t("the file shipped on the branch holds the 7 approved claims, every one usable, all locked from a live page",
+  len(_shipped) == 7 and all(e.get("served") and e["checked_by"] == "the site owner" and e["snapshot_source"].startswith("GET https://checkevident.com/?q=")
                              for e in _shipped.values()))
 t("none of the shipped claims is hidden, and all are curated",
   all(display.curated_wording(e["claim"]) == e["claim"] for e in _shipped.values()))
@@ -737,10 +737,10 @@ _hid_entry["served"]["claim"] = _hid
 t("F8: a hidden claim in the file is refused as hidden", "hidden_claim" in library.problems(_hid_entry), library.problems(_hid_entry))
 write_lib([_hid_entry, _good_served])
 t("F8: only the other entry survives", list(library.entries()) == [display._claim_form(MAG)])
-# the shipped file: exactly 8 live entries with the setting on
+# the shipped file: exactly 7 live entries with the setting on
 setting(True)
 library.PATH = str(ROOT / "checked_library.json")
-t("F7: the shipped file has exactly 8 live entries with the setting on", len(library.live()) == 8, len(library.live()))
+t("F7: the shipped file has exactly 7 live entries with the setting on", len(library.live()) == 7, len(library.live()))
 t("F7: every shipped entry passes every test above", all(library.problems(e) == [] for e in library.entries().values()))
 write_lib([])
 
@@ -1032,82 +1032,39 @@ t("q21 fiber: label unchanged, date, difference and reading grades in order", so
 t("q21 fiber: with the setting on the app serves the corrected text, no search and no model call",
   as_served(_e, _r, _n), (_n, _r.get("tldr")))
 
-# Apple cider vinegar: NOT corrected. The entry is main's (eaa992e) entry, unchanged and with no hand edit, so the
-# verdict and the label are the engine's own: false, "Likely false". MedlinePlus says "no good scientific evidence
-# to support" the use for diabetes; that difference is recorded in DECISIONS.md and left for the owner to decide.
-# An earlier commit on this branch set "Not enough evidence" by hand; the review sent it back. The
-# keep-taking-your-medicine line (safety_lines.py, row diabetes-medicine) is on the short answer word for word.
-import hashlib  # noqa: E402
-
-import evidence as evidence_mod  # noqa: E402
-import safety_lines  # noqa: E402
-
-_e, _text, (_r, _n) = corrected("Apple cider vinegar cures diabetes")
-_s = _e["served"]
-_line = safety_lines.safety(_e["claim"])[0]["line"]
-t("q21 vinegar: the label is the engine's own again: Likely false, and not the hand-set Not enough evidence",
-  _s["verdict"] == "false" and _s["label"] == "Likely false" == _r.get("label") and _r.get("verdict") == "false",
-  (_s["verdict"], _s["label"], _r.get("label")))
-t("q21 vinegar: the short answer is the engine's sentence, then the safety line whole",
-  _s["tldr"] == "Apple cider vinegar does not cure diabetes, even though some trials show it lowers blood sugar. "
-                + safety_lines.shown_line(_line), _s["tldr"])
-t("q21 vinegar: the keep-taking-your-medicine line is kept as the engine words it, on the entry and in the answer",
-  "keep taking it as prescribed" in _line and _s["safety"][0]["line"] == _line
-  and _s["safety"][0]["shown"] == safety_lines.shown_line(_line) and _s["tldr"].endswith(" " + _s["safety"][0]["shown"])
-  and (_r.get("safety") or [{}])[0].get("line") == _line, _s["safety"])
-t("q21 vinegar: the plain answer is main's, word for word",
-  _e["plain_answer"] == "Apple cider vinegar is not likely to cure diabetes. MedlinePlus, a US government health "
-                        "site, says there is no good proof that it works for this. The NHS says that if you take "
-                        "medicine for diabetes, you should keep taking it as prescribed.", _e["plain_answer"])
-t("q21 vinegar: still open is main's, word for word",
-  _s["still_open"] == "Long-term data on whether apple cider vinegar can cure diabetes remains unknown.",
-  _s["still_open"])
-t("q21 vinegar: nothing in the entry is hand-edited: no correction note, no stored grade, main's date, and the"
-  " whole entry is main's (eaa992e) byte for byte",
-  "corrected" not in _e and "reading_grade" not in _e and _e["read_on"] == "2026-12-05"
-  and hashlib.sha256(json.dumps(_e, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()
-  == "68395a2822148d0528a21e3d3b72cf51efcd587db2601f4044d8a14998bf6d78",
-  hashlib.sha256(json.dumps(_e, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest())
-t("q21 vinegar: the hand-written wording is gone from everything the reader is served",
-  not any(x in json.dumps(_s) + _e["plain_answer"] for x in (
-      "Not enough evidence", "MedlinePlus says there is no good scientific evidence to support using apple cider",
-      "The NHS page on metformin")) and _s["evidence_line"] != evidence_mod.INSUFFICIENT_LINE,
-  _s["evidence_line"])
-t("q21 vinegar: the lines under the label are the engine's own for a false answer, and its reasoning is whole",
-  _s["evidence_line"].startswith("Cure claim: Not supported by the studies reviewed.")
-  and _s["effect_line"].startswith("What the studies did find:")
-  and "The claim is false because it promises a cure, which the trials do not show" in _s["explanation"]
-  and _s["breakdown"]["grade"] == 9.0, (_s["evidence_line"], _s["effect_line"], _s["breakdown"]["grade"]))
-t("q21 vinegar: the loader takes main's entry as it is", library.problems(_e) == [], library.problems(_e))
-t("q21 vinegar: with the setting on the app serves main's text, no search and no model call",
-  as_served(_e, _r, _n), (_n, _r.get("tldr")))
-_html, _n = calls_during(lambda: page(_e["claim"]))
-_vis = re.sub(r"\s+", " ", visible(_html))
-_standing = visible(c.get("/").data.decode()).count("Not enough evidence")  # the page's own copy names the label
-t("q21 vinegar: the page shows Likely false as the answer and in its title, with the safety line, and no call is"
-  " made", _n == 0 and "Apple cider vinegar cures diabetes Likely false Apple cider vinegar does not cure" in _vis
-  and "Likely false: " in _vis and "keep taking it as prescribed" in _vis, _n)
-t("q21 vinegar: the hand-set label is nowhere on the page beyond the page's own standing copy",
-  _vis.count("Not enough evidence") == _standing, (_vis.count("Not enough evidence"), _standing))
+# Apple cider vinegar: REMOVED on library-sprint (overnight queue 22, DECISIONS 2026-12-22 D1). It is a safety-set
+# claim (tests/safety_claims.json), it was never corrected, and its "Likely false" was firmer than MedlinePlus's "no
+# good scientific evidence". The pins on its wording that stood here are gone with the entry; revert the removal
+# commit to bring both back. What stands in their place: the entry is absent from the file, no wording reaches a
+# lock, and with the setting on the claim goes down the normal check with no checked block.
+_ACV_GONE = "Apple cider vinegar cures diabetes"
+t("removed vinegar: the entry is not in the shipped file, by wording or by fold",
+  _ACV_GONE not in _FILE and all(db.claim_fold(k) != db.claim_fold(_ACV_GONE) for k in _FILE), sorted(_FILE))
+t("removed vinegar: with the setting on, no wording of it reaches a lock",
+  all(library.lookup(w) is None and library.lookup_fold(w) is None
+      for w in (_ACV_GONE, "Apple cider vinegar cure diabetes", "apple cider vinegar cures diabetes.")))
+_r_acv, _n_acv = calls_during(lambda: api(_ACV_GONE))
+t("removed vinegar: with the setting on, the claim goes to the normal check and carries no checked block",
+  _n_acv > 0 and "checked" not in (_r_acv.get_json() or {}), (_n_acv, (_r_acv.get_json() or {}).get("checked")))
 
 # No locked text says what a page does not say, mention or cover. The saved pages are gone, so nobody could check it.
 _LACKS = re.compile(r"\bpage (does not|speaks|talks|mentions|leaves)|does not (say|mention|use the word|speak)"
                     r"|not hair growth|not about gut health", re.I)
 _lacking = [(k, w) for k, e in _FILE.items() for w in (e["served"]["tldr"], e["plain_answer"], e["served"]["still_open"])
             if _LACKS.search(w)]
-t("q21: no locked short answer, plain answer or still open, in any of the 8 entries, says what a page leaves out",
-  len(_FILE) == 8 and _lacking == [], _lacking)
+t("q21: no locked short answer, plain answer or still open, in any of the 7 entries, says what a page leaves out",
+  len(_FILE) == 7 and _lacking == [], _lacking)
 
 # The engine's own label check, on every shipped entry. Every engine answer has to pass breakdown.stamp_conflict (the
 # label and the short answer must not argue); the loader does not run it, so hand-written text could skip it. It is
 # called here the way the engine calls it: the label's verdict, the short answer, no explanation, the claim.
-# LABEL_CHECK_EXPECTED_FAILURES names any entry allowed to fail, with a one-line reason. It is empty: all 8 pass on
+# LABEL_CHECK_EXPECTED_FAILURES names any entry allowed to fail, with a one-line reason. It is empty: all 7 pass on
 # their wording as it stands, and nothing in library.py or breakdown.py was changed to get there.
 LABEL_CHECK_EXPECTED_FAILURES = {}  # claim -> the reason it is allowed to fail
 _argues = {k: breakdown.stamp_conflict(e["served"]["verdict"], e["served"]["tldr"], "", k) for k, e in _FILE.items()}
 _failing = sorted(k for k, why in _argues.items() if why)
-t("q21 label check: all 8 library entries were checked, and each short answer agrees with its own label",
-  len(_argues) == 8 and _failing == sorted(LABEL_CHECK_EXPECTED_FAILURES), _failing)
+t("q21 label check: all 7 library entries were checked, and each short answer agrees with its own label",
+  len(_argues) == 7 and _failing == sorted(LABEL_CHECK_EXPECTED_FAILURES), _failing)
 t("q21 label check: no entry is exempt, so the list of expected failures is empty",
   LABEL_CHECK_EXPECTED_FAILURES == {} and all(k in _FILE for k in LABEL_CHECK_EXPECTED_FAILURES))
 t("q21 label check: it also passes with each entry's own explanation read alongside the short answer",
@@ -1228,8 +1185,8 @@ t("q21 life-stage: every draft waits for the owner: the snapshot script passes o
 library.PATH = str(ROOT / "checked_library.json")
 setting(True)
 _hits = [(n, calls_during(lambda d=d: api(d["claim"]))) for n, d in _by_n.items() if n in (1, 13, 35)]
-t("q21 life-stage: the library is still the 8 curated claims: no draft is found in it, by wording or by meaning",
-  len(library.live()) == 8 and all(library.lookup(d["claim"]) is None and library.lookup_fold(d["claim"]) is None
+t("q21 life-stage: the library is still the 7 curated claims: no draft is found in it, by wording or by meaning",
+  len(library.live()) == 7 and all(library.lookup(d["claim"]) is None and library.lookup_fold(d["claim"]) is None
                                    for d in _drafts))
 t("q21 life-stage: with the setting on, a life-stage claim goes to the normal check, never to a locked answer",
   all(n_calls > 0 and "checked" not in (r.get_json() or {}) for _n, (r, n_calls) in _hits),
