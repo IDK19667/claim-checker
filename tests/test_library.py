@@ -1211,6 +1211,23 @@ t("q21: the library setting is still off unless CHECKED_LIBRARY is exactly 1, tr
 setting(True)
 write_lib([])
 
+# ---- Overnight queue 22: no safety, life-stage or regression claim is a library page (owner rule, 2026-12-22) ------
+# Every claim in the three development files gets no lock from the shipped file, by wording or by fold. Sealed sets
+# are never opened for this.
+library.PATH = str(ROOT / "checked_library.json")
+setting(True)
+_DEVSETS = {name: [r["claim"] for r in json.loads((ROOT / "tests" / name).read_text(encoding="utf-8"))["claims"]]
+            for name in ("safety_claims.json", "lifestage_claims.json", "regression_claims.json")}
+t("dev sets: the three files hold 15 safety, 35 life-stage and 21 regression claims",
+  [len(_DEVSETS[n]) for n in ("safety_claims.json", "lifestage_claims.json", "regression_claims.json")] == [15, 35, 21],
+  {n: len(v) for n, v in _DEVSETS.items()})
+_dev_locked = [(n, c) for n, cs in _DEVSETS.items() for c in cs
+               if library.lookup(c) is not None or library.lookup_fold(c) is not None]
+t("dev sets: no safety, life-stage or regression claim is a library page, by wording or by fold",
+  len(library.live()) > 0 and _dev_locked == [], _dev_locked)
+setting(False)
+write_lib([])
+
 passed, total = sum(results), len(results)
 print(f"\n{passed}/{total} passed")
 sys.exit(0 if passed == total else 1)
