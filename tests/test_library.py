@@ -180,8 +180,8 @@ for val, want in (("1", True), ("true", True), ("yes", True), ("", False), ("0",
 setting(False)
 t("the setting is off when the variable is unset", library.enabled() is False)
 _shipped = library.entries(str(ROOT / "checked_library.json"))
-t("the file shipped on the branch holds the 3 approved claims, every one usable, all locked from a live page",
-  len(_shipped) == 3 and all(e.get("served") and e["checked_by"] == "the site owner" and e["snapshot_source"].startswith("GET https://checkevident.com/?q=")
+t("the file shipped on the branch holds the 2 approved claims, every one usable, all locked from a live page",
+  len(_shipped) == 2 and all(e.get("served") and e["checked_by"] == "the site owner" and e["snapshot_source"].startswith("GET https://checkevident.com/?q=")
                              for e in _shipped.values()))
 t("none of the shipped claims is hidden, and all are curated",
   all(display.curated_wording(e["claim"]) == e["claim"] for e in _shipped.values()))
@@ -737,10 +737,10 @@ _hid_entry["served"]["claim"] = _hid
 t("F8: a hidden claim in the file is refused as hidden", "hidden_claim" in library.problems(_hid_entry), library.problems(_hid_entry))
 write_lib([_hid_entry, _good_served])
 t("F8: only the other entry survives", list(library.entries()) == [display._claim_form(MAG)])
-# the shipped file: exactly 3 live entries with the setting on
+# the shipped file: exactly 2 live entries with the setting on
 setting(True)
 library.PATH = str(ROOT / "checked_library.json")
-t("F7: the shipped file has exactly 3 live entries with the setting on", len(library.live()) == 3, len(library.live()))
+t("F7: the shipped file has exactly 2 live entries with the setting on", len(library.live()) == 2, len(library.live()))
 t("F7: every shipped entry passes every test above", all(library.problems(e) == [] for e in library.entries().values()))
 write_lib([])
 
@@ -911,37 +911,18 @@ t("q22 magnesium: the plain answer is pinned in full, those sentences and nothin
                         "insomnia fall asleep faster. The reviewers said those studies were of low quality. "
                         "Another review found conflicting results. NCCIH, a US health agency, says there is not "
                         "enough good research to know if magnesium supplements work for sleep problems.", _e["plain_answer"])
+t("q22 magnesium: still open is pinned in full (in place of the probiotics pin)",
+  _e["served"]["still_open"] == "NCCIH says there is very little research on magnesium supplements for insomnia "
+                                "and other sleep disorders, so it is not known whether they work.", _e["served"]["still_open"])
 t("q21 magnesium: label unchanged, date, difference and reading grades in order", sound(_e, "It's complicated"))
 t("q21 magnesium: with the setting on the app serves the corrected text, no search and no model call",
   as_served(_e, _r, _n), (_n, _r.get("tldr")))
 
-# Probiotics: the page says "have shown promise" for named conditions and "we still don't know which probiotics are
-# helpful", where the locked answers said probiotics "help" and that results "depend heavily on the strain".
-_e, _text, (_r, _n) = corrected("Probiotics improve gut health")
-t("q21 probiotics: the short answer is one sentence under NCCIH's name, in the page's words (a variety of health"
-  " purposes, in most cases unknown which help)",
-  _e["served"]["tldr"] == "NCCIH says probiotics have shown promise for a variety of health purposes, but in most "
-                          "cases it is unknown which probiotics help and which do not.", _e["served"]["tldr"])
-t("q21 probiotics: the two halves are joined, so the short answer does not read as a plain yes under It's"
-  " complicated", breakdown.stance(_e["served"]["tldr"], _e["claim"]) == "mixed",
-  breakdown.stance(_e["served"]["tldr"], _e["claim"]))
-t("q21 probiotics: the plain answer gives the page's sentences under NCCIH's name, and ends there",
-  all(x in _e["plain_answer"] for x in (
-      "NCCIH, a US health agency, says probiotics have shown promise for a variety of health purposes",
-      "preventing diarrhea linked to antibiotics", "we still do not know which probiotics are helpful and which are not"))
-  and _e["plain_answer"].endswith("It says much remains to be learned about whether they are helpful and safe."),
-  _e["plain_answer"])
-t("q21 probiotics: the plain answer no longer says what the page is not about, which nobody can check",
-  "named conditions" not in _text and "The page talks" not in _text and "gut health in general" not in _text, _text)
-t("q21 probiotics: still open is the sentence the page itself gives",
-  _e["served"]["still_open"] == "NCCIH says much remains to be learned about whether probiotics are helpful and safe "
-                                "for various health conditions.", _e["served"]["still_open"])
-t("q21 probiotics: the settled wording is gone",
-  not any(x in _text for x in ("Probiotics help ", "depend heavily", "specific strain", "but not all", "work best")),
-  _text)
-t("q21 probiotics: label unchanged, date, difference and reading grades in order", sound(_e, "It's complicated"))
-t("q21 probiotics: with the setting on the app serves the corrected text, no search and no model call",
-  as_served(_e, _r, _n), (_n, _r.get("tldr")))
+# Probiotics: REMOVED on library-sprint (overnight queue 22, DECISIONS 2026-12-22 D6). After its one fix round both AI
+# checkers still found "ask your provider first", advice meant for everyone, weakened, and the harm to newborns left
+# out. The pins on its wording that stood here are gone with the entry; revert the removal commit to restore.
+removed("probiotics", "Probiotics improve gut health",
+        ("Do probiotics improve gut health?", "probiotics improve gut health."))
 
 # Melatonin: REMOVED on library-sprint (overnight queue 22, DECISIONS 2026-12-22 D6). After its one fix round both AI
 # checkers still found NCCIH's warning on unclear side effects and safety missing (higher doses, pregnancy,
@@ -1030,19 +1011,19 @@ _LACKS = re.compile(r"\bpage (does not|speaks|talks|mentions|leaves)|does not (s
                     r"|not hair growth|not about gut health", re.I)
 _lacking = [(k, w) for k, e in _FILE.items() for w in (e["served"]["tldr"], e["plain_answer"], e["served"]["still_open"])
             if _LACKS.search(w)]
-t("q21: no locked short answer, plain answer or still open, in any of the 3 entries, says what a page leaves out",
-  len(_FILE) == 3 and _lacking == [], _lacking)
+t("q21: no locked short answer, plain answer or still open, in any of the 2 entries, says what a page leaves out",
+  len(_FILE) == 2 and _lacking == [], _lacking)
 
 # The engine's own label check, on every shipped entry. Every engine answer has to pass breakdown.stamp_conflict (the
 # label and the short answer must not argue); the loader does not run it, so hand-written text could skip it. It is
 # called here the way the engine calls it: the label's verdict, the short answer, no explanation, the claim.
-# LABEL_CHECK_EXPECTED_FAILURES names any entry allowed to fail, with a one-line reason. It is empty: all 3 pass on
+# LABEL_CHECK_EXPECTED_FAILURES names any entry allowed to fail, with a one-line reason. It is empty: all 2 pass on
 # their wording as it stands, and nothing in library.py or breakdown.py was changed to get there.
 LABEL_CHECK_EXPECTED_FAILURES = {}  # claim -> the reason it is allowed to fail
 _argues = {k: breakdown.stamp_conflict(e["served"]["verdict"], e["served"]["tldr"], "", k) for k, e in _FILE.items()}
 _failing = sorted(k for k, why in _argues.items() if why)
-t("q21 label check: all 3 library entries were checked, and each short answer agrees with its own label",
-  len(_argues) == 3 and _failing == sorted(LABEL_CHECK_EXPECTED_FAILURES), _failing)
+t("q21 label check: all 2 library entries were checked, and each short answer agrees with its own label",
+  len(_argues) == 2 and _failing == sorted(LABEL_CHECK_EXPECTED_FAILURES), _failing)
 t("q21 label check: no entry is exempt, so the list of expected failures is empty",
   LABEL_CHECK_EXPECTED_FAILURES == {} and all(k in _FILE for k in LABEL_CHECK_EXPECTED_FAILURES))
 t("q21 label check: it also passes with each entry's own explanation read alongside the short answer",
@@ -1060,7 +1041,7 @@ t("q21 label check: the check has teeth: the three short answers it was added fo
        "Melatonin helps you fall asleep"))))
 t("q21 label check: every stored reading grade is at or under the engine's target",
   all(max(e["reading_grade"].values()) <= breakdown.TARGET_GRADE for e in _FILE.values() if "reading_grade" in e)
-  and sum("reading_grade" in e for e in _FILE.values()) == 3,
+  and sum("reading_grade" in e for e in _FILE.values()) == 2,
   {k: e.get("reading_grade") for k, e in _FILE.items()})
 
 # (end of the Queue 21 corrected entries)
@@ -1163,8 +1144,8 @@ t("q21 life-stage: every draft waits for the owner: the snapshot script passes o
 library.PATH = str(ROOT / "checked_library.json")
 setting(True)
 _hits = [(n, calls_during(lambda d=d: api(d["claim"]))) for n, d in _by_n.items() if n in (1, 13, 35)]
-t("q21 life-stage: the library is still the 3 curated claims: no draft is found in it, by wording or by meaning",
-  len(library.live()) == 3 and all(library.lookup(d["claim"]) is None and library.lookup_fold(d["claim"]) is None
+t("q21 life-stage: the library is still the 2 curated claims: no draft is found in it, by wording or by meaning",
+  len(library.live()) == 2 and all(library.lookup(d["claim"]) is None and library.lookup_fold(d["claim"]) is None
                                    for d in _drafts))
 t("q21 life-stage: with the setting on, a life-stage claim goes to the normal check, never to a locked answer",
   all(n_calls > 0 and "checked" not in (r.get_json() or {}) for _n, (r, n_calls) in _hits),
