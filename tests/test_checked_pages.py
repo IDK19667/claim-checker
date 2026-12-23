@@ -1,0 +1,270 @@
+"""
+Held source-checked pages (checked_pages.py, checked_pages.json). No network,
+no key, no model, and the app is never imported. Run:
+
+    .venv/bin/python tests/test_checked_pages.py
+
+The entries built below are FIXTURES made for these tests. They are not
+checked by anyone and are never written to checked_pages.json.
+"""
+import copy
+import json
+import os
+import pathlib
+import subprocess
+import sys
+import tempfile
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+for k in ("ANTHROPIC_API_KEY", "GEMINI_API_KEY", "LLM_PROVIDER", "TURSO_DATABASE_URL", "TURSO_AUTH_TOKEN",
+          "CHECKED_LIBRARY"):
+    os.environ.pop(k, None)
+_tmp = tempfile.mkdtemp()
+os.environ["DB_PATH"] = os.path.join(_tmp, "t.db")
+
+import breakdown  # noqa: E402
+import checked_pages  # noqa: E402
+import db  # noqa: E402
+import library  # noqa: E402
+
+results = []
+
+
+def t(label, cond, extra=""):
+    results.append(bool(cond))
+    print(f"{'PASS' if cond else 'FAIL'} {label} {extra if not cond else ''}")
+
+
+def fixture(**over):
+    """A valid held page about a made-up claim. The reading grades are the code's own figures."""
+    e = {
+        "id": "fixture-tea-cures-colds",
+        "claim": "Fixture tea cures colds",
+        "about": {"who": "Adults with a cold", "what": "Drinking fixture tea", "result": "The cold goes away"},
+        "verdict": "false",
+        "label": "Likely false",
+        "short_answer": "Fixture tea does not cure a cold.",
+        "plain_answer": "The fixture body says no tea cures a cold. Rest and fluids help you feel better.",
+        "careful": "Some teas do not mix with some medicines.",
+        "see_doctor": "See a doctor if you have a high fever or trouble breathing.",
+        "still_open": "No trial has tested fixture tea on a cold.",
+        "sources": [{"body": "NHS", "url": "https://www.nhs.uk/conditions/common-cold/", "checked_on": "2026-12-21"}],
+        "reach": ["Does fixture tea cure colds?", "Fixture tea cures a cold", "fixture tea cure colds",
+                  "Is it true that fixture tea cures colds", "Fixture tea can cure colds"],
+        "miss": [{"text": "Fixture tea does not cure colds", "differs_by": "negation"},
+                 {"text": "Fixture tea prevents colds", "differs_by": "outcome verb"},
+                 {"text": "Fixture coffee cures colds", "differs_by": "subject"},
+                 {"text": "Fixture tea cures flu", "differs_by": "condition"},
+                 {"text": "Fixture tea cures colds in children", "differs_by": "group"}],
+        "locked_on": "2026-12-22",
+        "checks": {"a": "PASS", "b": "PASS"},
+    }
+    e.update(over)
+    if "reading_grade" not in over:
+        skip = breakdown.claim_terms(e["claim"])
+        e["reading_grade"] = {"short_answer": breakdown.reading_grade(e["short_answer"], skip),
+                              "plain_answer": breakdown.reading_grade(e["plain_answer"], skip)}
+    return e
+
+
+def with_(path, value, base=None):
+    """A copy of the fixture with one nested value set (path is a tuple of keys and indexes)."""
+    e = copy.deepcopy(base or fixture())
+    cur = e
+    for k in path[:-1]:
+        cur = cur[k]
+    cur[path[-1]] = value
+    return e
+
+
+def without(key):
+    e = fixture()
+    del e[key]
+    return e
+
+
+# ---- problems(): the fixture is valid, and each rule refuses what it should --------------------------------------
+F = fixture()
+t("problems: the fixture page is valid", checked_pages.problems(F) == [], checked_pages.problems(F))
+t("problems: a page that is not an object is refused", checked_pages.problems(["x"]) == ["not_an_object"])
+for k in checked_pages.KEYS:
+    t(f"problems: a page with no {k!r} is refused", f"missing:{k}" in checked_pages.problems(without(k)))
+t("problems: an unknown key is refused", "unknown_key:extra" in checked_pages.problems(fixture(extra="x")))
+t("problems: an id that is not a lowercase slug is refused",
+  all("bad_id" in checked_pages.problems(fixture(id=v)) for v in ("", "Has Space", "UPPER", 7, "-lead")))
+t("problems: an empty short answer, plain answer, careful, see doctor or still open is refused",
+  all(f"empty:{k}" in checked_pages.problems(fixture(**{k: " "}))
+      for k in ("claim", "short_answer", "plain_answer", "careful", "see_doctor", "still_open")))
+t("problems: about needs who, what and result, each written",
+  all("bad_about" in checked_pages.problems(fixture(about=v))
+      for v in ({"who": "a", "what": "b"}, {"who": "a", "what": "b", "result": ""}, "text",
+                {"who": "a", "what": "b", "result": "c", "more": "d"})))
+
+# Sources: https, and only the official hosts (the host itself or a subdomain of it).
+for url in ("https://www.nhs.uk/x", "https://nhs.uk/x", "https://www.cdc.gov/x", "https://www.nccih.nih.gov/x",
+            "https://www.who.int/x", "https://www.cochrane.org/x", "https://www.cochranelibrary.com/x",
+            "https://medlineplus.gov/x", "https://WWW.NHS.UK/x"):
+    t(f"problems: source {url} is official", checked_pages.problems(with_(("sources", 0, "url"), url)) == [])
+for url in ("http://www.nhs.uk/x", "https://fakenhs.uk/x", "https://nhs.uk.evil.com/x", "https://example.org/x",
+            "https://www.nhs.uk@evil.com/x", "https://user@www.nhs.uk/x", "https://www.nhs.uk:8443/x", "ftp://nhs.uk/x",
+            "https://mayoclinic.org/x", "https://fda.gov/x", "www.nhs.uk/x", "", None):
+    t(f"problems: source {url!r} is refused as not official",
+      "source_not_official:0" in checked_pages.problems(with_(("sources", 0, "url"), url)))
+t("problems: a page with no sources is refused", "no_sources" in checked_pages.problems(fixture(sources=[])))
+t("problems: a source missing its body or with an extra key is refused",
+  "bad_source:0" in checked_pages.problems(fixture(sources=[{"url": "https://www.nhs.uk/", "checked_on": "2026-12-21"}]))
+  and "bad_source:0" in checked_pages.problems(with_(("sources", 0, "extra"), "x")))
+for bad in ("2026-13-01", "22/12/2026", "2026-12-1", "2026-02-30", "", 20261222):
+    t(f"problems: checked_on {bad!r} is refused", "bad_date:sources.0.checked_on" in
+      checked_pages.problems(with_(("sources", 0, "checked_on"), bad)))
+    t(f"problems: locked_on {bad!r} is refused", "bad_date:locked_on" in checked_pages.problems(fixture(locked_on=bad)))
+
+# Labels: one the app shows, and the one for the verdict ("False" only beside a false verdict).
+for verdict, label in (("true", "Likely true"), ("false", "Likely false"), ("false", "False"),
+                       ("complicated", "It's complicated"), ("insufficient", "Not enough evidence")):
+    t(f"problems: {verdict} with {label!r} is allowed", checked_pages.problems(fixture(verdict=verdict, label=label)) == [])
+t("problems: the allowed labels are library.py's own", set(library.LABELS.values()) | {library.FIRM_FALSE}
+  == {"Likely true", "Likely false", "It's complicated", "Not enough evidence", "False"})
+for verdict, label, code in (("true", "Likely false", "label_not_the_verdicts"), ("true", "False", "label_not_the_verdicts"),
+                             ("complicated", "Likely true", "label_not_the_verdicts"),
+                             ("false", "Mostly false", "label_not_the_apps"), ("true", "True", "label_not_the_apps"),
+                             ("maybe", "Likely true", "bad_verdict")):
+    t(f"problems: {verdict} with {label!r} is refused ({code})", code in checked_pages.problems(fixture(verdict=verdict, label=label)))
+
+# Exactly five reach wordings and five near misses.
+t("problems: four or six reach wordings, or an empty one, is refused",
+  all("reach_not_five_wordings" in checked_pages.problems(fixture(reach=v))
+      for v in (F["reach"][:4], F["reach"] + ["Fixture tea cures colds fast"], F["reach"][:4] + [""], "x")))
+t("problems: four or six near misses, or one without differs_by, is refused",
+  all("miss_not_five_near_misses" in checked_pages.problems(fixture(miss=v))
+      for v in (F["miss"][:4], F["miss"] + [{"text": "a b", "differs_by": "c"}],
+                F["miss"][:4] + [{"text": "Fixture tea cures nothing"}])))
+t("problems: a near miss that folds to one of the page's own wordings is refused",
+  "miss_reaches_page" in checked_pages.problems(with_(("miss", 0, "text"), "Does fixture tea cure a cold?")))
+t("problems: a reach wording that folds to nothing is refused",
+  "empty_fold" in checked_pages.problems(with_(("reach", 0), "!!!")))
+
+# Reader text: no long dash; no reviewed wording anywhere.
+for k in checked_pages.READER_TEXT:
+    if k == "label":
+        continue
+    t(f"problems: an em dash in {k} is refused", f"dash_in:{k}" in checked_pages.problems(fixture(**{k: "Tea \u2014 no."})))
+t("problems: an en dash in about or in a source body is refused",
+  "dash_in:about" in checked_pages.problems(with_(("about", "result"), "1\u20132 days"))
+  and "dash_in:sources" in checked_pages.problems(with_(("sources", 0, "body"), "NHS \u2013 UK")))
+for k, v in (("careful", "This page is doctor-reviewed."), ("plain_answer", "Doctor reviewed for you."),
+             ("see_doctor", "Reviewed by a nurse."), ("still_open", "Medically reviewed in 2026.")):
+    t(f"problems: {v!r} in {k} is refused", "reviewed_wording" in checked_pages.problems(fixture(**{k: v})))
+t("problems: reviewed wording in a source body is refused",
+  "reviewed_wording" in checked_pages.problems(with_(("sources", 0, "body"), "NHS, reviewed by doctors")))
+t("problems: 'AI-checked against sources' is fine",
+  checked_pages.problems(fixture(still_open="AI-checked against sources. No trial has tested fixture tea.")) == [])
+
+# Reading grade: the code's own figure, at or under the engine's target.
+t("problems: a reading grade that is not the code's own figure is refused",
+  "reading_grade_not_the_codes" in checked_pages.problems(with_(("reading_grade", "short_answer"),
+                                                                F["reading_grade"]["short_answer"] + 1)))
+_hard = ("Notwithstanding considerable methodological heterogeneity, investigators characterised "
+         "the intervention as demonstrating negligible therapeutic effectiveness.")
+t("problems: a reading grade above the engine's target is refused",
+  "reading_grade_above_target" in checked_pages.problems(fixture(plain_answer=_hard)))
+t("problems: a malformed reading grade is refused",
+  all("bad_reading_grade" in checked_pages.problems(fixture(reading_grade=v))
+      for v in ({"short_answer": 3.0}, {"short_answer": "3", "plain_answer": 4.0}, 5.0,
+                {"short_answer": True, "plain_answer": 4.0})))
+
+# Two independent checks, both PASS.
+for v in ({"a": "PASS", "b": "FAIL"}, {"a": "PASS"}, {"a": "pass", "b": "PASS"}, {"a": "PASS", "b": "PASS", "c": "PASS"}):
+    t(f"problems: checks {v} is refused", "checks_not_both_pass" in checked_pages.problems(fixture(checks=v)))
+
+# ---- match(): only the page's own folds reach it ---------------------------------------------------------------
+P = [F]
+t("match: the claim returns its page", checked_pages.match(F["claim"], P) is F)
+for r in F["reach"]:
+    t(f"match: reach {r!r} returns its page", checked_pages.match(r, P) is F)
+for m in F["miss"]:
+    t(f"match: miss {m['text']!r} returns None", checked_pages.match(m["text"], P) is None)
+t("match: an empty or foldless claim, or not a string, matches nothing",
+  all(checked_pages.match(x, P) is None for x in ("", "!!!", None, 3)))
+_bad = fixture(checks={"a": "PASS", "b": "FAIL"})
+t("match: an invalid page is never matched", checked_pages.match(_bad["claim"], [_bad]) is None)
+_twin = fixture(id="fixture-twin", reach=["Fixture twin one", "Fixture twin two", "Fixture twin three",
+                                          "Fixture twin four", "Fixture tea cures a cold"])
+_twin["claim"] = "Fixture twin page"
+_twin.update(reading_grade=fixture(claim="Fixture twin page")["reading_grade"])
+t("match: the twin fixture is valid on its own", checked_pages.problems(_twin) == [], checked_pages.problems(_twin))
+_shared = checked_pages.set_problems([F, _twin])
+t("set_problems: a fold shared by two pages is a validation error",
+  any("fold_shared_with_entry_0" in p for p in _shared), _shared)
+t("match: a fold two pages share matches neither", checked_pages.match("Fixture tea cures a cold", [F, _twin]) is None)
+t("set_problems: a repeated id is a validation error",
+  any("id_repeated:fixture-tea-cures-colds" in p for p in checked_pages.set_problems([F, fixture(claim="Other fixture claim",
+      reach=["Other a", "Other b", "Other c", "Other d", "Other e"])])))
+t("set_problems: one valid page has no problems", checked_pages.set_problems([F]) == [])
+t("load: a missing or broken file, or one that is not a list, is an empty list",
+  checked_pages.load(os.path.join(_tmp, "none.json")) == []
+  and (pathlib.Path(_tmp, "b.json").write_text("{") and checked_pages.load(os.path.join(_tmp, "b.json")) == [])
+  and (pathlib.Path(_tmp, "d.json").write_text("{}") and checked_pages.load(os.path.join(_tmp, "d.json")) == []))
+pathlib.Path(_tmp, "one.json").write_text(json.dumps([F]))
+t("load: a file of pages loads, and match reads the module's file by default",
+  checked_pages.load(os.path.join(_tmp, "one.json")) == [F] and checked_pages.PATH == str(ROOT / "checked_pages.json"))
+
+# ---- the data file -----------------------------------------------------------------------------------------------
+os.environ["CHECKED_LIBRARY"] = "1"
+library.PATH = str(ROOT / "checked_library.json")
+_raw = json.loads((ROOT / "checked_pages.json").read_text(encoding="utf-8"))
+PAGES = checked_pages.load()
+t("data: checked_pages.json is a JSON list", isinstance(_raw, list) and PAGES == _raw)
+t("data: every held page is valid, with no repeated id and no shared fold", checked_pages.set_problems(PAGES) == [],
+  checked_pages.set_problems(PAGES))
+_reach_wrong = [(e["id"], r) for e in PAGES for r in [e["claim"]] + e["reach"] if checked_pages.match(r) is not e]
+t("data: every claim and reach wording returns its own page", _reach_wrong == [], _reach_wrong)
+_miss_hit = [(e["id"], m["text"]) for e in PAGES for m in e["miss"]
+             if checked_pages.match(m["text"]) is not None or library.lookup(m["text"]) is not None
+             or library.lookup_fold(m["text"]) is not None]
+t("data: every near miss returns None from match, library.lookup and library.lookup_fold", _miss_hit == [], _miss_hit)
+# The same rule on the fixture, so the check itself is shown to work while the data file is empty.
+t("data rule on the fixture: its near misses reach no held page and no library page",
+  all(checked_pages.match(m["text"], P) is None and library.lookup(m["text"]) is None
+      and library.lookup_fold(m["text"]) is None for m in F["miss"]))
+
+
+def _claims(name, field="claim"):
+    d = json.loads((ROOT / "tests" / name).read_text(encoding="utf-8"))
+    rows = d["claims"] if isinstance(d, dict) else d
+    return [r[field] for r in rows]
+
+
+# Development sets only: the safety, life-stage, regression and negated files. Sealed sets are never opened.
+DEV = (_claims("safety_claims.json") + _claims("lifestage_claims.json") + _claims("regression_claims.json")
+       + _claims("negated_claims.json", "negated"))
+t("dev sets: 15 safety, 35 life-stage, 21 regression and 47 negated claims are read", len(DEV) == 118, len(DEV))
+_dev_hit = [(c, checked_pages.match(c)["id"]) for c in DEV if checked_pages.match(c) is not None]
+t("data: no development claim reaches a held page", _dev_hit == [], _dev_hit)
+_lib_claims = [e["claim"] for e in json.loads((ROOT / "checked_library.json").read_text(encoding="utf-8"))]
+_lib_clash = [e["id"] for e in PAGES if any(e["claim"] == c or db.claim_fold(e["claim"]) == db.claim_fold(c)
+                                            for c in _lib_claims)]
+t("data: no held page's claim is a library entry's claim, by wording or fold", _lib_clash == [], _lib_clash)
+_lib_folds = {db.claim_fold(c) for c in _lib_claims}
+_reach_clash = [(e["id"], r) for e in PAGES for r in e["reach"] if db.claim_fold(r) in _lib_folds]
+t("data: no held page's reach wording folds to a library entry's claim", _reach_clash == [], _reach_clash)
+t("dev rule on the fixture: a development claim given as a reach wording would be caught",
+  checked_pages.match(DEV[0], [fixture(reach=F["reach"][:4] + [DEV[0]])]) is not None)
+os.environ.pop("CHECKED_LIBRARY", None)
+
+# ---- the app does not import or read them ------------------------------------------------------------------------
+_serving = [ROOT / "app.py", ROOT / "display.py", ROOT / "library.py", ROOT / "og.py", ROOT / "db.py"]
+_serving += sorted((ROOT / "templates").rglob("*")) + sorted((ROOT / "static").glob("*.js"))
+_mentions = [str(p.relative_to(ROOT)) for p in _serving if p.is_file() and "checked_pages" in p.read_text(encoding="utf-8")]
+t("app: app.py, display.py, library.py, og.py, db.py, templates and static scripts never mention checked_pages",
+  _mentions == [] and (ROOT / "templates" / "index.html").is_file(), _mentions)
+_probe = subprocess.run([sys.executable, "-c", "import sys, checked_pages; print('app' in sys.modules)"],
+                        cwd=str(ROOT), capture_output=True, text=True,
+                        env={**os.environ, "DB_PATH": os.path.join(_tmp, "p.db"), "TURSO_DATABASE_URL": "",
+                             "TURSO_AUTH_TOKEN": "", "GEMINI_API_KEY": ""})
+t("app: importing checked_pages does not import the app", _probe.stdout.strip() == "False", _probe.stderr[-300:])
+
+passed, total = sum(results), len(results)
+print(f"\n{passed}/{total} passed")
+sys.exit(0 if passed == total else 1)
