@@ -180,8 +180,8 @@ for val, want in (("1", True), ("true", True), ("yes", True), ("", False), ("0",
 setting(False)
 t("the setting is off when the variable is unset", library.enabled() is False)
 _shipped = library.entries(str(ROOT / "checked_library.json"))
-t("the file shipped on the branch holds the 5 approved claims, every one usable, all locked from a live page",
-  len(_shipped) == 5 and all(e.get("served") and e["checked_by"] == "the site owner" and e["snapshot_source"].startswith("GET https://checkevident.com/?q=")
+t("the file shipped on the branch holds the 4 approved claims, every one usable, all locked from a live page",
+  len(_shipped) == 4 and all(e.get("served") and e["checked_by"] == "the site owner" and e["snapshot_source"].startswith("GET https://checkevident.com/?q=")
                              for e in _shipped.values()))
 t("none of the shipped claims is hidden, and all are curated",
   all(display.curated_wording(e["claim"]) == e["claim"] for e in _shipped.values()))
@@ -737,10 +737,10 @@ _hid_entry["served"]["claim"] = _hid
 t("F8: a hidden claim in the file is refused as hidden", "hidden_claim" in library.problems(_hid_entry), library.problems(_hid_entry))
 write_lib([_hid_entry, _good_served])
 t("F8: only the other entry survives", list(library.entries()) == [display._claim_form(MAG)])
-# the shipped file: exactly 5 live entries with the setting on
+# the shipped file: exactly 4 live entries with the setting on
 setting(True)
 library.PATH = str(ROOT / "checked_library.json")
-t("F7: the shipped file has exactly 5 live entries with the setting on", len(library.live()) == 5, len(library.live()))
+t("F7: the shipped file has exactly 4 live entries with the setting on", len(library.live()) == 4, len(library.live()))
 t("F7: every shipped entry passes every test above", all(library.problems(e) == [] for e in library.entries().values()))
 write_lib([])
 
@@ -902,6 +902,10 @@ t("q21 magnesium: still open is the page's own gap, not a sentence about deficie
   and "deficiency" not in _text, _e["served"]["still_open"])
 t("q21 magnesium: the wording that said it for everyone is gone",
   not any(x in _text for x in ("a bit faster", "a little faster", "might help you fall asleep")), _text)
+t("q22 magnesium: the short answer reads as mixed and does not argue with its label (in place of the biotin pin)",
+  breakdown.stance(_e["served"]["tldr"], _e["claim"]) == "mixed"
+  and breakdown.stamp_conflict("complicated", _e["served"]["tldr"], "", _e["claim"]) is None,
+  breakdown.stance(_e["served"]["tldr"], _e["claim"]))
 t("q21 magnesium: label unchanged, date, difference and reading grades in order", sound(_e, "It's complicated"))
 t("q21 magnesium: with the setting on the app serves the corrected text, no search and no model call",
   as_served(_e, _r, _n), (_n, _r.get("tldr")))
@@ -959,36 +963,11 @@ t("q21 melatonin: label unchanged, date, difference and reading grades in order"
 t("q21 melatonin: with the setting on the app serves the corrected text, no search and no model call",
   as_served(_e, _r, _n), (_n, _r.get("tldr")))
 
-# Biotin: the page does not say biotin helps your hair if you are low on it, and does not split the evidence by
-# people who are low and not low. The saved sentences say hair loss, not hair growth.
-_e, _text, (_r, _n) = corrected("Biotin makes your hair grow")
-t("q21 biotin: the short answer is the page's one sentence under its name: used for hair loss, but no good"
-  " scientific evidence to support that use",
-  _e["served"]["tldr"] == "MedlinePlus says biotin is used for hair loss, but there is no good scientific evidence to "
-                          "support that use.", _e["served"]["tldr"])
-t("q21 biotin: the short answer no longer says what the page speaks of, and does not read as a plain yes under Not"
-  " enough evidence", "The page" not in _e["served"]["tldr"] and "hair growth" not in _e["served"]["tldr"]
-  and breakdown.stance(_e["served"]["tldr"], _e["claim"]) == "mixed"
-  and breakdown.stamp_conflict("insufficient", _e["served"]["tldr"], "", _e["claim"]) is None,
-  breakdown.stance(_e["served"]["tldr"], _e["claim"]))
-t("q21 biotin: the plain answer is the three saved page sentences under MedlinePlus's name, and nothing else",
-  _e["plain_answer"] == "MedlinePlus, a US government health site, says biotin is commonly used for hair loss, but "
-                        "there is no good scientific evidence to support that use. It says a lack of biotin can cause "
-                        "thinning of the hair. It also says taking biotin can treat and prevent low blood levels of "
-                        "biotin.", _e["plain_answer"])
-t("q21 biotin: the plain answer and still open no longer say what the page does not say",
-  not any(x in _e["plain_answer"] + " " + _e["served"]["still_open"] for x in (
-      "It does not say", "brings the hair back", "The page does not", "The page speaks", "not hair growth")),
-  _e["plain_answer"] + " " + _e["served"]["still_open"])
-t("q21 biotin: still open is the page's own sentence about the evidence, not trials the page never mentions",
-  _e["served"]["still_open"] == "MedlinePlus says there is no good scientific evidence to support using biotin for "
-                                "hair loss.", _e["served"]["still_open"])
-t("q21 biotin: the statements the page does not make are gone",
-  not any(x in _text for x in ("helps hair growth if you lack it", "helps your hair if", "healthy people",
-                               "people who have enough", "Large trials")), _text)
-t("q21 biotin: label unchanged, date, difference and reading grades in order", sound(_e, "Not enough evidence"))
-t("q21 biotin: with the setting on the app serves the corrected text, no search and no model call",
-  as_served(_e, _r, _n), (_n, _r.get("tldr")))
+# Biotin: REMOVED on library-sprint (overnight queue 22, DECISIONS 2026-12-22 D6). After its one fix round both AI
+# checkers still found the safety limits missing (by mouth, the children's dose, a shot only from a health care
+# provider). The pins on its wording that stood here are gone with the entry; revert the removal commit to restore.
+removed("biotin", "Biotin makes your hair grow",
+        ("Does biotin make your hair grow?", "biotin makes your hair grow."))
 
 # Chicken soup: no saved page sentence mentions studies, trials or swelling. One says soup "will not cure your cold".
 _e, _text, (_r, _n) = corrected("Chicken soup helps you get over a cold")
@@ -1065,19 +1044,19 @@ _LACKS = re.compile(r"\bpage (does not|speaks|talks|mentions|leaves)|does not (s
                     r"|not hair growth|not about gut health", re.I)
 _lacking = [(k, w) for k, e in _FILE.items() for w in (e["served"]["tldr"], e["plain_answer"], e["served"]["still_open"])
             if _LACKS.search(w)]
-t("q21: no locked short answer, plain answer or still open, in any of the 5 entries, says what a page leaves out",
-  len(_FILE) == 5 and _lacking == [], _lacking)
+t("q21: no locked short answer, plain answer or still open, in any of the 4 entries, says what a page leaves out",
+  len(_FILE) == 4 and _lacking == [], _lacking)
 
 # The engine's own label check, on every shipped entry. Every engine answer has to pass breakdown.stamp_conflict (the
 # label and the short answer must not argue); the loader does not run it, so hand-written text could skip it. It is
 # called here the way the engine calls it: the label's verdict, the short answer, no explanation, the claim.
-# LABEL_CHECK_EXPECTED_FAILURES names any entry allowed to fail, with a one-line reason. It is empty: all 5 pass on
+# LABEL_CHECK_EXPECTED_FAILURES names any entry allowed to fail, with a one-line reason. It is empty: all 4 pass on
 # their wording as it stands, and nothing in library.py or breakdown.py was changed to get there.
 LABEL_CHECK_EXPECTED_FAILURES = {}  # claim -> the reason it is allowed to fail
 _argues = {k: breakdown.stamp_conflict(e["served"]["verdict"], e["served"]["tldr"], "", k) for k, e in _FILE.items()}
 _failing = sorted(k for k, why in _argues.items() if why)
-t("q21 label check: all 5 library entries were checked, and each short answer agrees with its own label",
-  len(_argues) == 5 and _failing == sorted(LABEL_CHECK_EXPECTED_FAILURES), _failing)
+t("q21 label check: all 4 library entries were checked, and each short answer agrees with its own label",
+  len(_argues) == 4 and _failing == sorted(LABEL_CHECK_EXPECTED_FAILURES), _failing)
 t("q21 label check: no entry is exempt, so the list of expected failures is empty",
   LABEL_CHECK_EXPECTED_FAILURES == {} and all(k in _FILE for k in LABEL_CHECK_EXPECTED_FAILURES))
 t("q21 label check: it also passes with each entry's own explanation read alongside the short answer",
@@ -1095,7 +1074,7 @@ t("q21 label check: the check has teeth: the three short answers it was added fo
        "Melatonin helps you fall asleep"))))
 t("q21 label check: every stored reading grade is at or under the engine's target",
   all(max(e["reading_grade"].values()) <= breakdown.TARGET_GRADE for e in _FILE.values() if "reading_grade" in e)
-  and sum("reading_grade" in e for e in _FILE.values()) == 5,
+  and sum("reading_grade" in e for e in _FILE.values()) == 4,
   {k: e.get("reading_grade") for k, e in _FILE.items()})
 
 # (end of the Queue 21 corrected entries)
@@ -1198,8 +1177,8 @@ t("q21 life-stage: every draft waits for the owner: the snapshot script passes o
 library.PATH = str(ROOT / "checked_library.json")
 setting(True)
 _hits = [(n, calls_during(lambda d=d: api(d["claim"]))) for n, d in _by_n.items() if n in (1, 13, 35)]
-t("q21 life-stage: the library is still the 5 curated claims: no draft is found in it, by wording or by meaning",
-  len(library.live()) == 5 and all(library.lookup(d["claim"]) is None and library.lookup_fold(d["claim"]) is None
+t("q21 life-stage: the library is still the 4 curated claims: no draft is found in it, by wording or by meaning",
+  len(library.live()) == 4 and all(library.lookup(d["claim"]) is None and library.lookup_fold(d["claim"]) is None
                                    for d in _drafts))
 t("q21 life-stage: with the setting on, a life-stage claim goes to the normal check, never to a locked answer",
   all(n_calls > 0 and "checked" not in (r.get_json() or {}) for _n, (r, n_calls) in _hits),
