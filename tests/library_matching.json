@@ -1,1 +1,34 @@
-{}
+{
+  "Magnesium helps you sleep": {
+    "reach": [
+      "Does magnesium help you sleep?",
+      "Is it true that magnesium helps you sleep?",
+      "True or false: magnesium helps you sleep",
+      "Magnesium helps you sleep, or not?",
+      "Magnesium does help you sleep"
+    ],
+    "miss": [
+      "Taking magnesium above the upper limit is safe",
+      "High doses of magnesium supplements have no side effects",
+      "Extremely high doses of magnesium can stop your heart",
+      "High doses of magnesium supplements can cause diarrhea",
+      "Extremely high doses of magnesium can cause an irregular heartbeat"
+    ]
+  },
+  "Chicken soup helps you get over a cold": {
+    "reach": [
+      "Does chicken soup help you get over a cold?",
+      "Is it true that chicken soup helps you get over a cold?",
+      "True or false: chicken soup helps you get over a cold",
+      "Chicken soup helps you get over a cold, or not?",
+      "Chicken soup does help you get over a cold"
+    ],
+    "miss": [
+      "Chicken soup is bad for you when you have a cold",
+      "Chicken soup helps you get over the flu",
+      "Chicken soup helps you get over pneumonia",
+      "Chicken soup helps you get over strep throat",
+      "Chicken soup helps you get over COVID-19"
+    ]
+  }
+}

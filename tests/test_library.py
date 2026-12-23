@@ -1174,38 +1174,55 @@ setting(False)
 write_lib([])
 
 # ---- Overnight queue 22: listed wordings that must reach a library page, and near misses that must not -----------
-# tests/library_matching.json maps a library entry's claim to {"reach": [...], "miss": [...]}. Each reach wording
-# returns that entry from library.lookup or library.lookup_fold; each miss returns None from both.
+# tests/library_matching.json maps a page's claim to {"reach": [5 texts], "miss": [5 texts]}, for every entry in
+# checked_library.json and every held page in checked_pages.json. A library entry's reach wording returns that entry
+# from library.lookup or library.lookup_fold; a held page's returns that page from checked_pages.match. A miss returns
+# None from all three, whichever file its page is in.
+import checked_pages  # noqa: E402
+
 library.PATH = str(ROOT / "checked_library.json")
 setting(True)
 
 
-def matching_faults(table):
-    """What is wrong with a matching table against the shipped library, as (claim, wording, fault) rows."""
+def matching_faults(table, held=()):
+    """What is wrong with a matching table against the shipped library and the held pages, as (claim, wording, fault)
+    rows."""
     out = []
-    live = {e["claim"]: e for e in library.live()}
+    live = {e["claim"] for e in library.live()}
+    held_claims = {e["claim"] for e in held}
     for claim, rows in table.items():
-        if claim not in live or not isinstance(rows, dict) or set(rows) != {"reach", "miss"}:
+        if claim not in live | held_claims or not isinstance(rows, dict) or set(rows) != {"reach", "miss"}:
             out.append((claim, None, "not a live library claim with reach and miss"))
             continue
-        want = live[claim]
         for w in rows["reach"]:
-            got = library.lookup(w) or library.lookup_fold(w)
-            if got is None or got.get("claim") != want["claim"]:
+            got = (library.lookup(w) or library.lookup_fold(w)) if claim in live else checked_pages.match(w, held)
+            if got is None or got.get("claim") != claim:
                 out.append((claim, w, "reach does not return the entry"))
         for w in rows["miss"]:
-            if library.lookup(w) is not None or library.lookup_fold(w) is not None:
+            if (library.lookup(w) is not None or library.lookup_fold(w) is not None
+                    or checked_pages.match(w, held) is not None):
                 out.append((claim, w, "miss reaches a page"))
     return out
+
+
+def unlisted(table, *files):
+    """The claims in the given lists of entries that have no key in the matching table."""
+    return sorted(e["claim"] for entries in files for e in entries if e["claim"] not in table)
 
 
 _MATCHING = json.loads((ROOT / "tests" / "library_matching.json").read_text(encoding="utf-8"))
 t("matching: tests/library_matching.json is an object of claim to reach and miss lists",
   isinstance(_MATCHING, dict) and all(isinstance(v, dict) and all(isinstance(v.get(k), list) for k in ("reach", "miss"))
                                       for v in _MATCHING.values()), _MATCHING)
-t("matching: every listed reach returns its entry and every listed miss returns None", matching_faults(_MATCHING) == [],
-  matching_faults(_MATCHING))
-# The rule itself, on wordings written here, so it is shown to work while the table is empty.
+_HELD = json.loads((ROOT / "checked_pages.json").read_text(encoding="utf-8"))
+t("matching: every listed reach returns its entry and every listed miss returns None",
+  matching_faults(_MATCHING, _HELD) == [], matching_faults(_MATCHING, _HELD))
+t("matching: every entry in checked_library.json and in checked_pages.json has a key in the table",
+  len(_FILE) > 0 and unlisted(_MATCHING, _FILE.values(), _HELD) == [], unlisted(_MATCHING, _FILE.values(), _HELD))
+t("matching: every key lists exactly 5 reach and 5 miss wordings, all different",
+  all(len(v["reach"]) == len(v["miss"]) == 5 and len(set(v["reach"] + v["miss"])) == 10 for v in _MATCHING.values()),
+  {k: (len(v["reach"]), len(v["miss"])) for k, v in _MATCHING.items()})
+# The rule itself, on wordings written here, so it is shown to work whatever the table holds.
 _mag_ok = {"Magnesium helps you sleep": {"reach": ["Magnesium helps you sleep", "Does magnesium help you sleep?"],
                                          "miss": ["Magnesium does not help you sleep", "Magnesium helps you focus"]}}
 t("matching rule: a good row has no faults", matching_faults(_mag_ok) == [], matching_faults(_mag_ok))
@@ -1215,6 +1232,36 @@ t("matching rule: a reach that misses, a miss that reaches and a claim not in th
   sorted(f for _c, _w, f in matching_faults(_mag_bad))
   == ["miss reaches a page", "not a live library claim with reach and miss", "reach does not return the entry"],
   matching_faults(_mag_bad))
+# The same for a held page. checked_pages.json is empty today, so the page is made up here and stays in this test.
+_held_text = {"short_answer": "Fixture page: no sign that warm socks help.", "plain_answer": "Warm socks keep feet warm."}
+_held_one = {
+    "id": "warm-socks", "claim": "Warm socks cure hiccups",
+    "about": {"who": "adults", "what": "warm socks", "result": "hiccups"},
+    "verdict": "false", "label": "Likely false", **_held_text,
+    "careful": "Nobody is named.", "see_doctor": "See a doctor if it lasts two days.", "still_open": "Nobody has tested it.",
+    "sources": [{"body": "NHS", "url": "https://www.nhs.uk/conditions/hiccups/", "checked_on": "2026-12-22"}],
+    "reach": ["Warm socks stop hiccups", "Wearing warm socks cures hiccups", "Warm socks get rid of hiccups",
+              "Warm socks end hiccups", "Putting on warm socks stops hiccups"],
+    "miss": [{"text": x, "differs_by": "result"} for x in (
+        "Warm socks cure a cold", "Warm socks cure headaches", "Warm socks cure cramps", "Warm socks cure snoring",
+        "Warm socks cure itching")],
+    "reading_grade": {k: breakdown.reading_grade(v, breakdown.claim_terms("Warm socks cure hiccups"))
+                      for k, v in _held_text.items()},
+    "locked_on": "2026-12-22", "checks": {"a": "PASS", "b": "PASS"}}
+_held_ok = {_held_one["claim"]: {"reach": _held_one["reach"], "miss": [m["text"] for m in _held_one["miss"]]}}
+_held_bad = {_held_one["claim"]: {"reach": ["Warm socks cure a cold"], "miss": ["Warm socks stop hiccups"]},
+             "Magnesium helps you sleep": {"reach": [], "miss": ["Warm socks end hiccups"]}}
+t("matching rule: a held page's good row has no faults, and the same row is a fault when the page is not held",
+  checked_pages.problems(_held_one) == [] and matching_faults(_held_ok, [_held_one]) == []
+  and [f for _c, _w, f in matching_faults(_held_ok)] == ["not a live library claim with reach and miss"],
+  (checked_pages.problems(_held_one), matching_faults(_held_ok, [_held_one]), matching_faults(_held_ok)))
+t("matching rule: a held page's reach that misses is a fault, and so is any miss, a library entry's too, that reaches it",
+  sorted(f for _c, _w, f in matching_faults(_held_bad, [_held_one]))
+  == ["miss reaches a page", "miss reaches a page", "reach does not return the entry"],
+  matching_faults(_held_bad, [_held_one]))
+t("matching rule: an entry with no key is named, from either file",
+  unlisted(_mag_ok, _FILE.values(), [_held_one]) == ["Chicken soup helps you get over a cold", "Warm socks cure hiccups"],
+  unlisted(_mag_ok, _FILE.values(), [_held_one]))
 setting(False)
 write_lib([])
 
