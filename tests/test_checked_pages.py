@@ -210,6 +210,47 @@ pathlib.Path(_tmp, "one.json").write_text(json.dumps([F]))
 t("load: a file of pages loads, and match reads the module's file by default",
   checked_pages.load(os.path.join(_tmp, "one.json")) == [F] and checked_pages.PATH == str(ROOT / "checked_pages.json"))
 
+# A badly formed entry is reported and skipped. It never raises, because match() reads every entry, so one that
+# raised would stop every other page matching.
+_good = fixture(id="fixture-soup-mends-bones", claim="Fixture soup mends bones",
+                reach=["Fixture soup one", "Fixture soup two", "Fixture soup three", "Fixture soup four",
+                       "Fixture soup five"])
+WRONG_TYPES = (None, True, 7, float("nan"), [], ["x"], [["x"]], {}, {"a": 1})
+
+
+def places(v, path=()):
+    """The path to every value inside an entry, however nested."""
+    for k, x in v.items() if isinstance(v, dict) else enumerate(v) if isinstance(v, list) else ():
+        yield path + (k,)
+        yield from places(x, path + (k,))
+
+
+def malformed_result(entry):
+    """'ok' when the entry is reported and skipped and the good page beside it still matches, else what went wrong."""
+    try:
+        if not checked_pages.problems(entry):
+            return "not reported by problems"
+        if not any(p.startswith("entry 0: ") for p in checked_pages.set_problems([entry, _good])):
+            return "not reported by set_problems"
+        if checked_pages.match(F["claim"], [entry, _good]) is not None:
+            return "matched"
+        return "ok" if checked_pages.match(_good["claim"], [entry, _good]) is _good else "stopped the good page"
+    except Exception as x:
+        return f"raised {type(x).__name__}"
+
+
+t("malformed: the good page beside the bad ones is valid", checked_pages.problems(_good) == [], checked_pages.problems(_good))
+for k, code in (("verdict", "bad_verdict"), ("label", "label_not_the_apps"), ("reach", "reach_not_five_wordings")):
+    _wrong = [(v, r) for v in WRONG_TYPES if (r := malformed_result(fixture(**{k: v}))) != "ok"]
+    t(f"malformed: any wrong type in {k} is reported and skipped, and the good page still matches", _wrong == [], _wrong)
+    t(f"malformed: a list in {k} is reported as {code}",
+      malformed_result(fixture(**{k: ["x"]})) == "ok" and code in checked_pages.problems(fixture(**{k: ["x"]})))
+_wrong = [(p, v, r) for p in places(F) for v in WRONG_TYPES if (r := malformed_result(with_(p, v))) != "ok"]
+t("malformed: any wrong type at any place in an entry is reported and skipped, and the good page still matches",
+  _wrong == [] and len(list(places(F))) > 30, _wrong[:5])
+t("malformed: a whole entry of the wrong type is reported and skipped, and the good page still matches",
+  all(malformed_result(v) == "ok" for v in WRONG_TYPES))
+
 # ---- the data file -----------------------------------------------------------------------------------------------
 os.environ["CHECKED_LIBRARY"] = "1"
 library.PATH = str(ROOT / "checked_library.json")

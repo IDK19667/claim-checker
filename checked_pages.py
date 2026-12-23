@@ -104,7 +104,8 @@ def problems(entry) -> list:
         if not isinstance(about, dict) or set(about) != set(ABOUT_KEYS) or not all(_text(about[k]) for k in ABOUT_KEYS):
             out.append("bad_about")
     # The label is one the app shows, and the one it shows for this verdict ("False" only beside a false verdict).
-    verdict, label = entry.get("verdict"), entry.get("label")
+    # Anything but text counts as none: a list or object here cannot be looked up and would raise.
+    verdict, label = (v if isinstance(v, str) else None for v in (entry.get("verdict"), entry.get("label")))
     if "verdict" in entry and verdict not in library.LABELS:
         out.append("bad_verdict")
     if "label" in entry:
@@ -174,7 +175,9 @@ def problems(entry) -> list:
 
 def folds_of(entry) -> set:
     """The folds that reach a page: its claim's and each reach wording's."""
-    return {db.claim_fold(entry["claim"])} | {db.claim_fold(r) for r in entry.get("reach") or [] if isinstance(r, str)}
+    reach = entry.get("reach")
+    return {db.claim_fold(entry["claim"])} | {db.claim_fold(r) for r in (reach if isinstance(reach, list) else [])
+                                              if isinstance(r, str)}
 
 
 def set_problems(entries) -> list:
