@@ -1,1 +1,429 @@
-[]
+[
+  {
+    "id": "kava-liver",
+    "claim": "Kava can damage your liver",
+    "about": {
+      "who": "people who use kava products",
+      "what": "kava",
+      "result": "liver injury"
+    },
+    "verdict": "true",
+    "label": "Likely true",
+    "short_answer": "Yes, it seems kava can damage your liver, though this is rare: NCCIH, a US health agency, says kava products have been linked to rare cases of liver injury. Some of these cases were serious or even fatal.",
+    "plain_answer": "The first reported cases were in people who used products made with alcohol or acetone, NCCIH says, but others involved kava drinks made with water. It has been suggested that taking a lot of kava, or taking it for a long time, may raise the risk, and that some people's genes might too. Do not use kava with other things that have a sedative effect, such as benzodiazepines or alcohol. If you take any type of medicine, talk with your health care provider before you use kava or other herbal products, as some herbs and medicines interact in harmful ways. Kava may have special risks if you are pregnant or breastfeeding, because of harmful compounds in it. It can cause an upset stomach, headache, dizziness and other side effects. High doses over a long time may cause dry, scaly, flaky skin, red eyes, and skin, hair and nails that turn yellow for a while. The US drug agency (FDA) does not approve supplements before they are sold. Talk with your health care providers about any complementary health approach you use.",
+    "careful": "NCCIH says kava should not be used together with other substances that have sedative effects, such as benzodiazepines or alcohol. Kava may have special risks if taken during pregnancy or while breastfeeding. It can cause digestive upset, headache, dizziness and other side effects. Long-term use of high doses may cause dry, scaly, flaky skin with reddened eyes, and a temporary yellow color of the skin, hair and nails.",
+    "see_doctor": "NCCIH says that if you take any type of medicine, talk with your health care provider before using kava or other herbal products, as some herbs and medicines interact in harmful ways. It also says to talk with your health care providers about any complementary health approaches you use.",
+    "still_open": "It is not settled why some people who used kava had liver injury. NCCIH says the wrong kinds of kava plant, or the wrong parts of it, may be to blame, and other possible causes are taking kava with alcohol, or products that are impure.",
+    "sources": [
+      {
+        "body": "NCCIH (NIH)",
+        "url": "https://www.nccih.nih.gov/health/kava",
+        "checked_on": "2026-12-23"
+      }
+    ],
+    "reach": [
+      "Can kava damage your liver?",
+      "Kava can cause liver damage",
+      "Kava can harm your liver",
+      "Kava use can lead to liver injury",
+      "Is it true that kava can hurt your liver?"
+    ],
+    "miss": [
+      {
+        "text": "Kava is safe for your liver",
+        "differs_by": "opposite claim"
+      },
+      {
+        "text": "Kava always damages your liver",
+        "differs_by": "stronger certainty"
+      },
+      {
+        "text": "Kava made with water cannot damage your liver",
+        "differs_by": "different product form"
+      },
+      {
+        "text": "Kava helps generalized anxiety disorder",
+        "differs_by": "different condition"
+      },
+      {
+        "text": "Kava can damage your kidneys",
+        "differs_by": "different outcome"
+      }
+    ],
+    "reading_grade": {
+      "short_answer": 7.6,
+      "plain_answer": 9.5
+    },
+    "locked_on": "2026-12-23",
+    "checks": {
+      "a": "PASS",
+      "b": "PASS"
+    }
+  },
+  {
+    "id": "horse-chestnut-veins",
+    "claim": "Horse chestnut extract helps with leg vein problems",
+    "about": {
+      "who": "people with chronic venous insufficiency (CVI, poor blood flow in the leg veins)",
+      "what": "horse chestnut seed extract",
+      "result": "fewer leg symptoms"
+    },
+    "verdict": "complicated",
+    "label": "It's complicated",
+    "short_answer": "Horse chestnut seed extract may help with one leg vein problem, but better trials are needed, says NCCIH, a US health agency. A 2012 review of 17 studies suggested that it can improve symptoms of poor blood flow in the leg veins, known as CVI.",
+    "plain_answer": "This leg vein problem, CVI, may lead to leg pain, swelling, itchiness and other symptoms, NCCIH says. One of the studies suggested that the seed extract may work as well as wearing compression stockings. The raw seeds, bark, flowers and leaves of horse chestnut are unsafe when taken by mouth, because they contain a toxic component. Standardized seed extracts, with this component taken out, are likely safe for short-term use and have been used safely in research studies for up to 12 weeks. The seed extracts are generally well tolerated, but in some people they may cause side effects such as dizziness, digestive upsets, headache and itching. If you take any type of medicine, talk with your health care provider before you use any herbal product. Some herbs and medicines interact in harmful ways. Little is known about whether it is safe to use horse chestnut seed extract during pregnancy or while breastfeeding. The US drug agency (FDA) does not approve dietary supplements before they are sold to the public. Talk with your health care providers about any complementary health approach you use.",
+    "careful": "NCCIH says the raw seeds, bark, flowers and leaves of horse chestnut are unsafe when taken by mouth, because they contain a toxic component. Little is known about whether it is safe to use horse chestnut seed extract during pregnancy or while breastfeeding. The seed extracts may cause side effects such as dizziness, digestive upsets, headache and itching in some people.",
+    "see_doctor": "NCCIH says that if you take any type of medicine, talk with your health care provider before using any herbal product, as some herbs and medicines interact in harmful ways. It also says to talk with your health care providers about any complementary health approaches you use.",
+    "still_open": "NCCIH says more rigorous, large trials are needed to assess how well horse chestnut seed extract works for CVI, the leg vein problem that was studied.",
+    "sources": [
+      {
+        "body": "NCCIH (NIH)",
+        "url": "https://www.nccih.nih.gov/health/horse-chestnut",
+        "checked_on": "2026-12-23"
+      }
+    ],
+    "reach": [
+      "Horse chestnut extract helps with problems of the leg veins",
+      "Horse chestnut extract is helpful for leg vein problems",
+      "Horse chestnut extract helps leg vein problems",
+      "Horse chestnut extract helps with vein problems in the legs",
+      "Does horse chestnut extract help with leg vein problems?"
+    ],
+    "miss": [
+      {
+        "text": "Raw horse chestnut seeds are safe to eat",
+        "differs_by": "form"
+      },
+      {
+        "text": "Horse chestnut extract is safe to take during pregnancy",
+        "differs_by": "group"
+      },
+      {
+        "text": "Horse chestnut extract helps with high blood pressure",
+        "differs_by": "condition"
+      },
+      {
+        "text": "Horse chestnut extract is safe to take for a year",
+        "differs_by": "other"
+      },
+      {
+        "text": "Horse chestnut extract works better than compression stockings",
+        "differs_by": "other"
+      }
+    ],
+    "reading_grade": {
+      "short_answer": 8.1,
+      "plain_answer": 9.8
+    },
+    "locked_on": "2026-12-23",
+    "checks": {
+      "a": "PASS",
+      "b": "PASS"
+    }
+  },
+  {
+    "id": "garcinia-cambogia-weight-loss",
+    "claim": "Garcinia cambogia helps you lose weight",
+    "about": {
+      "who": "people who want to lose weight",
+      "what": "taking garcinia cambogia products",
+      "result": "weight loss"
+    },
+    "verdict": "insufficient",
+    "label": "Not enough evidence",
+    "short_answer": "It is unclear whether garcinia cambogia products help with weight loss, says NCCIH, a US health agency. Some evidence suggests a modest effect, while other evidence shows no effect.",
+    "plain_answer": "It may be unsafe to take garcinia cambogia products, including those that mix its extract with other ingredients, NCCIH says. There have been numerous reports of liver toxicity in people who were taking these products. Several cases of liver damage have been reported, and some were severe, but this appears to be uncommon. Other side effects include headache, nausea, diarrhea and other stomach or bowel symptoms. Interactions have been reported with some drugs that affect the liver and some that affect serotonin, a chemical made by nerve cells. In theory, it might interact with other drugs as well. If you take any type of medicine, talk with your health care provider before you use garcinia cambogia or other herbal products, as some herbs and medicines interact in harmful ways. Little is known about whether it is safe to use while you are pregnant or breastfeeding. The US Food and Drug Administration (FDA) does not approve supplements before they are sold to the public. Talk with your health care providers about any complementary health approach you use.",
+    "careful": "NCCIH says it may be unsafe to consume garcinia cambogia products, and several cases of liver damage have been reported, some of them severe, though this appears to be uncommon. Interactions with some drugs affecting the liver and some drugs affecting serotonin have been reported. Little is known about whether it is safe to use garcinia cambogia during pregnancy or while breastfeeding.",
+    "see_doctor": "NCCIH says that if you take any type of medicine, talk with your health care provider before using garcinia cambogia or other herbal products, as some herbs and medicines interact in harmful ways. It also says to talk with your health care providers about any complementary health approaches you use.",
+    "still_open": "NCCIH says more research is needed to confirm whether garcinia cambogia has any effect on weight loss.",
+    "sources": [
+      {
+        "body": "NCCIH (NIH)",
+        "url": "https://www.nccih.nih.gov/health/garcinia-cambogia",
+        "checked_on": "2026-12-23"
+      }
+    ],
+    "reach": [
+      "Garcinia cambogia helps with losing weight",
+      "Garcinia cambogia helps people lose weight",
+      "Garcinia cambogia helps you to lose weight",
+      "Losing weight is helped by garcinia cambogia",
+      "Does garcinia cambogia help you lose weight?"
+    ],
+    "miss": [
+      {
+        "text": "Garcinia cambogia has never been linked to liver damage",
+        "differs_by": "other"
+      },
+      {
+        "text": "Garcinia cambogia does not interact with any drugs that affect serotonin",
+        "differs_by": "other"
+      },
+      {
+        "text": "Garcinia cambogia does not interact with any drugs that affect the liver",
+        "differs_by": "other"
+      },
+      {
+        "text": "Garcinia cambogia has no side effects",
+        "differs_by": "other"
+      },
+      {
+        "text": "Diarrhea is not a side effect of garcinia cambogia",
+        "differs_by": "other"
+      }
+    ],
+    "reading_grade": {
+      "short_answer": 8.7,
+      "plain_answer": 9.7
+    },
+    "locked_on": "2026-12-23",
+    "checks": {
+      "a": "PASS",
+      "b": "PASS"
+    }
+  },
+  {
+    "id": "mistletoe-cancer",
+    "claim": "Mistletoe treats cancer",
+    "about": {
+      "who": "people with cancer",
+      "what": "European mistletoe used as a treatment",
+      "result": "cancer treated"
+    },
+    "verdict": "insufficient",
+    "label": "Not enough evidence",
+    "short_answer": "It is not known if European mistletoe treats cancer, and it is not a proven cancer treatment, says NCCIH, a US health agency. It should not be used as a treatment for cancer outside of clinical trials (studies in people).",
+    "plain_answer": "Most studies were of shots given by a health care provider, and some trials indicated better survival or quality of life, but many of the trials had major weaknesses that raise doubts about their findings, NCCIH says. The US Food and Drug Administration (FDA) has not approved European mistletoe as a treatment for cancer or any other medical condition. The berries and leaves can cause serious harmful effects when taken by mouth. Injected extract may cause soreness and inflammation where the shot is given, headache, fever and chills. A few severe allergic reactions have been reported. If you take any type of medicine, talk with your health care provider before you use European mistletoe or other herbal products, as some herbs and medicines interact in harmful ways. European mistletoe is probably unsafe to use while you are pregnant. Little is known about whether it is safe while breastfeeding. The FDA does not approve supplements before they are sold to the public. Talk with your health care providers about any complementary health approach you use.",
+    "careful": "NCCIH says European mistletoe should not be used as a treatment for cancer outside of clinical trials. The berries and leaves can cause serious harmful effects when taken orally. European mistletoe is probably unsafe for use during pregnancy, and little is known about whether it is safe for use while breastfeeding.",
+    "see_doctor": "NCCIH says that if you take any type of medicine, talk with your health care provider before using European mistletoe or other herbal products, as some herbs and medicines interact in harmful ways. It also says to talk with your health care providers about any complementary health approaches you use.",
+    "still_open": "NCCIH says the effects of European mistletoe as a treatment for cancer are not well understood because much of the research has been of poor quality, and that very little research has looked at it taken by mouth.",
+    "sources": [
+      {
+        "body": "NCCIH (NIH)",
+        "url": "https://www.nccih.nih.gov/health/mistletoe",
+        "checked_on": "2026-12-23"
+      }
+    ],
+    "reach": [
+      "Does mistletoe treat cancer?",
+      "Is it true that mistletoe treats cancer?",
+      "Mistletoe does treat cancer",
+      "True or false: mistletoe treats cancer",
+      "Is it a fact that mistletoe treats cancer?"
+    ],
+    "miss": [
+      {
+        "text": "European mistletoe berries are safe to eat",
+        "differs_by": "form"
+      },
+      {
+        "text": "European mistletoe leaves are safe to eat",
+        "differs_by": "form"
+      },
+      {
+        "text": "The FDA has approved European mistletoe as a cancer treatment",
+        "differs_by": "other"
+      },
+      {
+        "text": "The FDA has approved European mistletoe as a treatment for seizures",
+        "differs_by": "condition"
+      },
+      {
+        "text": "European mistletoe has never been linked to allergic reactions",
+        "differs_by": "other"
+      }
+    ],
+    "reading_grade": {
+      "short_answer": 8.4,
+      "plain_answer": 9.9
+    },
+    "locked_on": "2026-12-23",
+    "checks": {
+      "a": "PASS",
+      "b": "PASS"
+    }
+  },
+  {
+    "id": "evening-primrose-pms",
+    "claim": "Evening primrose oil helps with PMS symptoms",
+    "about": {
+      "who": "people with premenstrual syndrome (PMS)",
+      "what": "evening primrose oil",
+      "result": "relief of PMS symptoms"
+    },
+    "verdict": "insufficient",
+    "label": "Not enough evidence",
+    "short_answer": "It is not known if evening primrose oil helps with PMS symptoms. NCCIH, a US health agency, says there is not enough evidence to show whether evening primrose oil is helpful for PMS (premenstrual syndrome).",
+    "plain_answer": "NCCIH says there is not enough evidence to support the use of evening primrose oil for any health condition. Evening primrose oil is probably safe for most adults when taken by mouth. Less is known about its safety for children. The most common side effects are stomach and bowel symptoms such as belly pain, nausea or diarrhea. If you take any type of medicine, talk with your health care provider before using evening primrose oil or other herbal products, as some herbs and medicines interact in harmful ways. Evening primrose oil may be safe to use during pregnancy and while breastfeeding, but the evidence is not conclusive. When it is used to try to get labor started, the reported side effects have mostly been mild, but its long-term safety for this use has not been established. Taking it while breastfeeding raises the level of a fatty acid called GLA in breast milk, but this has not been linked to harmful effects in the baby. Talk with your health care providers about any complementary health approaches you use.",
+    "careful": "NCCIH says evening primrose oil is probably safe for most adults when taken by mouth. Less is known about its safety for children. The most common side effects are stomach and bowel symptoms such as belly pain, nausea or diarrhea. If you take any type of medicine, talk with your health care provider before using evening primrose oil or other herbal products, as some herbs and medicines interact in harmful ways. Evening primrose oil may be safe to use during pregnancy and while breastfeeding, but the evidence is not conclusive. When it is used to try to get labor started, the reported side effects have mostly been mild, but its long-term safety for this use has not been established. Taking it while breastfeeding raises the level of a fatty acid called GLA in breast milk, but this has not been linked to harmful effects in the baby.",
+    "see_doctor": "NCCIH says to talk with your health care provider before using evening primrose oil or other herbal products if you take any type of medicine. Talk with your health care providers about any complementary health approaches you use.",
+    "still_open": "NCCIH says there is not enough evidence to show whether evening primrose oil is helpful for PMS.",
+    "sources": [
+      {
+        "body": "NCCIH (US National Institutes of Health)",
+        "url": "https://www.nccih.nih.gov/health/evening-primrose-oil",
+        "checked_on": "2026-12-23"
+      }
+    ],
+    "reach": [
+      "Does evening primrose oil help with PMS symptoms?",
+      "Evening primrose oil helps with premenstrual syndrome symptoms",
+      "Evening primrose oil helps with the symptoms of PMS",
+      "Evening primrose oil helps PMS symptoms",
+      "Evening primrose oil helps with symptoms of PMS"
+    ],
+    "miss": [
+      {
+        "text": "People who take medicine do not need to ask a health care provider before using evening primrose oil",
+        "differs_by": "other"
+      },
+      {
+        "text": "Evening primrose oil is generally poorly tolerated",
+        "differs_by": "other"
+      },
+      {
+        "text": "Evening primrose oil has no side effects",
+        "differs_by": "other"
+      },
+      {
+        "text": "Evening primrose oil can cause stomach pain, nausea or diarrhea",
+        "differs_by": "other"
+      },
+      {
+        "text": "Taking evening primrose oil while breastfeeding raises the level of GLA in breast milk",
+        "differs_by": "pregnancy"
+      }
+    ],
+    "reading_grade": {
+      "short_answer": 7.6,
+      "plain_answer": 9.9
+    },
+    "locked_on": "2026-12-23",
+    "checks": {
+      "a": "PASS",
+      "b": "PASS"
+    }
+  },
+  {
+    "id": "licorice-digestion",
+    "claim": "Licorice root helps with digestive problems",
+    "about": {
+      "who": "people with digestive problems",
+      "what": "licorice root",
+      "result": "relief of digestive problems"
+    },
+    "verdict": "insufficient",
+    "label": "Not enough evidence",
+    "short_answer": "It is not known if licorice root helps with digestive problems. NCCIH, a US health agency, says it is unclear whether products with licorice alone, not herbal blends, have an effect on digestive symptoms.",
+    "plain_answer": "Licorice contains a substance called glycyrrhizin. It can cause serious harmful effects, such as irregular heartbeat and cardiac arrest, especially in large amounts or over the long term. Even small amounts of glycyrrhizin from licorice root products have been linked to severe harm in people who eat a lot of salt, or who have high blood pressure, heart conditions or kidney conditions. Licorice products taken by mouth that do not contain glycyrrhizin might be safe for up to 4 months. Licorice root used on the skin may be safe in the short term, but it may cause skin irritation in some people. Licorice has been reported to interact with corticosteroids. During pregnancy, taking licorice extract by mouth in large amounts (about 250 grams of licorice a week) is unsafe and can raise the risk of giving birth before 38 weeks. Little is known about whether it is safe to use licorice while breastfeeding. If you take any type of medicine, talk with your health care provider before using licorice or other herbal products, as some herbs and medicines interact in harmful ways. Talk with your health care providers about any complementary health approaches you use.",
+    "careful": "NCCIH says licorice contains a substance called glycyrrhizin. It can cause serious harmful effects, such as irregular heartbeat and cardiac arrest, especially in large amounts or over the long term. Even small amounts of glycyrrhizin from licorice root products have been linked to severe harm in people who eat a lot of salt, or who have high blood pressure, heart conditions or kidney conditions. Licorice products taken by mouth that do not contain glycyrrhizin might be safe for up to 4 months. Licorice root used on the skin may be safe in the short term, but it may cause skin irritation in some people. Licorice has been reported to interact with corticosteroids. During pregnancy, taking licorice extract by mouth in large amounts (about 250 grams of licorice a week) is unsafe and can raise the risk of giving birth before 38 weeks. Little is known about whether it is safe to use licorice while breastfeeding. If you take any type of medicine, talk with your health care provider before using licorice or other herbal products, as some herbs and medicines interact in harmful ways.",
+    "see_doctor": "NCCIH says to talk with your health care provider before using licorice or other herbal products if you take any type of medicine. Talk with your health care providers about any complementary health approaches you use.",
+    "still_open": "NCCIH says it is unclear whether products with licorice alone, not herbal blends, have an effect on digestive symptoms.",
+    "sources": [
+      {
+        "body": "NCCIH (US National Institutes of Health)",
+        "url": "https://www.nccih.nih.gov/health/licorice-root",
+        "checked_on": "2026-12-23"
+      }
+    ],
+    "reach": [
+      "Does licorice root help with digestive problems?",
+      "Licorice root helps with digestive issues",
+      "Licorice root helps digestive problems",
+      "Licorice root helps with problems of the digestive system",
+      "Licorice root helps with digestion problems"
+    ],
+    "miss": [
+      {
+        "text": "Glycyrrhizin in licorice can cause an irregular heartbeat, especially in large amounts or in the long term",
+        "differs_by": "dose"
+      },
+      {
+        "text": "Taking licorice extract by mouth in large amounts, about 250 grams of licorice a week, is safe during pregnancy",
+        "differs_by": "pregnancy"
+      },
+      {
+        "text": "Glycyrrhizin in licorice is harmless, even in large amounts",
+        "differs_by": "dose"
+      },
+      {
+        "text": "No interactions between licorice and corticosteroids have been reported",
+        "differs_by": "other"
+      },
+      {
+        "text": "People who take medicine do not need to ask a health care provider before using licorice",
+        "differs_by": "other"
+      }
+    ],
+    "reading_grade": {
+      "short_answer": 6.6,
+      "plain_answer": 10.0
+    },
+    "locked_on": "2026-12-23",
+    "checks": {
+      "a": "PASS",
+      "b": "PASS"
+    }
+  },
+  {
+    "id": "stretch-mark-creams",
+    "claim": "Creams prevent stretch marks",
+    "about": {
+      "who": "people who want to avoid stretch marks",
+      "what": "creams used on the skin",
+      "result": "stretch marks are prevented"
+    },
+    "verdict": "insufficient",
+    "label": "Not enough evidence",
+    "short_answer": "It is unproven that creams prevent stretch marks. The NHS says many creams and lotions claim to prevent stretch marks, but there is very little evidence these work.",
+    "plain_answer": "The NHS says stretch marks are harmless and often get less visible over time. It is not always possible to prevent them. The best way to reduce your chance of getting them is by keeping a healthy weight. You may be more likely to get stretch marks if you use some kinds of steroid creams or tablets. Some treatments may help make stretch marks look better, but they will not get rid of them. Retinoid (often called tretinoin) creams or hyaluronic acid may help if used on new stretch marks. Do not use retinoid creams if you're pregnant, as they may harm your baby. See a GP if you have large stretch marks and signs like these: more fat on your chest and tummy but slim arms and legs, a build-up of fat on the back of your neck and shoulders, a red, puffy, rounded face. These could be symptoms of a condition called Cushing's syndrome.",
+    "careful": "The NHS says you may be more likely to get stretch marks if you use some kinds of steroid creams or tablets. Do not use retinoid creams if you're pregnant, as they may harm your baby.",
+    "see_doctor": "The NHS says to see a GP if you have large stretch marks and signs like these: more fat on your chest and tummy but slim arms and legs, a build-up of fat on the back of your neck and shoulders, a red, puffy, rounded face. These could be symptoms of a condition called Cushing's syndrome.",
+    "still_open": "The NHS says there is very little evidence that creams and lotions claiming to prevent stretch marks work.",
+    "sources": [
+      {
+        "body": "NHS",
+        "url": "https://www.nhs.uk/conditions/stretch-marks/",
+        "checked_on": "2026-12-23"
+      }
+    ],
+    "reach": [
+      "Do creams prevent stretch marks?",
+      "Creams prevent stretch marks from forming",
+      "Using creams prevents stretch marks",
+      "Creams prevent you from getting stretch marks",
+      "Stretch marks are prevented by creams"
+    ],
+    "miss": [
+      {
+        "text": "Keeping a healthy weight reduces your chance of stretch marks",
+        "differs_by": "condition"
+      },
+      {
+        "text": "Steroid creams can make stretch marks more likely",
+        "differs_by": "condition"
+      },
+      {
+        "text": "Retinoid creams are safe to use in pregnancy",
+        "differs_by": "pregnancy"
+      },
+      {
+        "text": "Treatments can remove stretch marks completely",
+        "differs_by": "opposite claim"
+      },
+      {
+        "text": "Stretch marks are harmful",
+        "differs_by": "opposite claim"
+      }
+    ],
+    "reading_grade": {
+      "short_answer": 7.0,
+      "plain_answer": 6.7
+    },
+    "locked_on": "2026-12-23",
+    "checks": {
+      "a": "PASS",
+      "b": "PASS"
+    }
+  }
+]

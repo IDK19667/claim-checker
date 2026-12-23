@@ -1232,7 +1232,7 @@ t("matching rule: a reach that misses, a miss that reaches and a claim not in th
   sorted(f for _c, _w, f in matching_faults(_mag_bad))
   == ["miss reaches a page", "not a live library claim with reach and miss", "reach does not return the entry"],
   matching_faults(_mag_bad))
-# The same for a held page. checked_pages.json is empty today, so the page is made up here and stays in this test.
+# The same for a held page, made up here, so the rule is shown to work whatever checked_pages.json holds.
 _held_text = {"short_answer": "Fixture page: no sign that warm socks help.", "plain_answer": "Warm socks keep feet warm."}
 _held_one = {
     "id": "warm-socks", "claim": "Warm socks cure hiccups",

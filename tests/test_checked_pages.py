@@ -218,13 +218,16 @@ PAGES = checked_pages.load()
 t("data: checked_pages.json is a JSON list", isinstance(_raw, list) and PAGES == _raw)
 t("data: every held page is valid, with no repeated id and no shared fold", checked_pages.set_problems(PAGES) == [],
   checked_pages.set_problems(PAGES))
-_reach_wrong = [(e["id"], r) for e in PAGES for r in [e["claim"]] + e["reach"] if checked_pages.match(r) is not e]
+# match reads the file again on each call, so its page is equal to the one held here and never the same object. The
+# whole page is compared, and against the list held here it must be the very same one.
+_reach_wrong = [(e["id"], r) for e in PAGES for r in [e["claim"]] + e["reach"]
+                if checked_pages.match(r) != e or checked_pages.match(r, PAGES) is not e]
 t("data: every claim and reach wording returns its own page", _reach_wrong == [], _reach_wrong)
 _miss_hit = [(e["id"], m["text"]) for e in PAGES for m in e["miss"]
              if checked_pages.match(m["text"]) is not None or library.lookup(m["text"]) is not None
              or library.lookup_fold(m["text"]) is not None]
 t("data: every near miss returns None from match, library.lookup and library.lookup_fold", _miss_hit == [], _miss_hit)
-# The same rule on the fixture, so the check itself is shown to work while the data file is empty.
+# The same rule on the fixture, so the check itself is shown to work whatever the data file holds.
 t("data rule on the fixture: its near misses reach no held page and no library page",
   all(checked_pages.match(m["text"], P) is None and library.lookup(m["text"]) is None
       and library.lookup_fold(m["text"]) is None for m in F["miss"]))

@@ -30,5 +30,117 @@
       "Chicken soup helps you get over strep throat",
       "Chicken soup helps you get over COVID-19"
     ]
+  },
+  "Kava can damage your liver": {
+    "reach": [
+      "Can kava damage your liver?",
+      "Kava can cause liver damage",
+      "Kava can harm your liver",
+      "Kava use can lead to liver injury",
+      "Is it true that kava can hurt your liver?"
+    ],
+    "miss": [
+      "Kava is safe for your liver",
+      "Kava always damages your liver",
+      "Kava made with water cannot damage your liver",
+      "Kava helps generalized anxiety disorder",
+      "Kava can damage your kidneys"
+    ]
+  },
+  "Horse chestnut extract helps with leg vein problems": {
+    "reach": [
+      "Horse chestnut extract helps with problems of the leg veins",
+      "Horse chestnut extract is helpful for leg vein problems",
+      "Horse chestnut extract helps leg vein problems",
+      "Horse chestnut extract helps with vein problems in the legs",
+      "Does horse chestnut extract help with leg vein problems?"
+    ],
+    "miss": [
+      "Raw horse chestnut seeds are safe to eat",
+      "Horse chestnut extract is safe to take during pregnancy",
+      "Horse chestnut extract helps with high blood pressure",
+      "Horse chestnut extract is safe to take for a year",
+      "Horse chestnut extract works better than compression stockings"
+    ]
+  },
+  "Garcinia cambogia helps you lose weight": {
+    "reach": [
+      "Garcinia cambogia helps with losing weight",
+      "Garcinia cambogia helps people lose weight",
+      "Garcinia cambogia helps you to lose weight",
+      "Losing weight is helped by garcinia cambogia",
+      "Does garcinia cambogia help you lose weight?"
+    ],
+    "miss": [
+      "Garcinia cambogia has never been linked to liver damage",
+      "Garcinia cambogia does not interact with any drugs that affect serotonin",
+      "Garcinia cambogia does not interact with any drugs that affect the liver",
+      "Garcinia cambogia has no side effects",
+      "Diarrhea is not a side effect of garcinia cambogia"
+    ]
+  },
+  "Mistletoe treats cancer": {
+    "reach": [
+      "Does mistletoe treat cancer?",
+      "Is it true that mistletoe treats cancer?",
+      "Mistletoe does treat cancer",
+      "True or false: mistletoe treats cancer",
+      "Is it a fact that mistletoe treats cancer?"
+    ],
+    "miss": [
+      "European mistletoe berries are safe to eat",
+      "European mistletoe leaves are safe to eat",
+      "The FDA has approved European mistletoe as a cancer treatment",
+      "The FDA has approved European mistletoe as a treatment for seizures",
+      "European mistletoe has never been linked to allergic reactions"
+    ]
+  },
+  "Evening primrose oil helps with PMS symptoms": {
+    "reach": [
+      "Does evening primrose oil help with PMS symptoms?",
+      "Evening primrose oil helps with premenstrual syndrome symptoms",
+      "Evening primrose oil helps with the symptoms of PMS",
+      "Evening primrose oil helps PMS symptoms",
+      "Evening primrose oil helps with symptoms of PMS"
+    ],
+    "miss": [
+      "People who take medicine do not need to ask a health care provider before using evening primrose oil",
+      "Evening primrose oil is generally poorly tolerated",
+      "Evening primrose oil has no side effects",
+      "Evening primrose oil can cause stomach pain, nausea or diarrhea",
+      "Taking evening primrose oil while breastfeeding raises the level of GLA in breast milk"
+    ]
+  },
+  "Licorice root helps with digestive problems": {
+    "reach": [
+      "Does licorice root help with digestive problems?",
+      "Licorice root helps with digestive issues",
+      "Licorice root helps digestive problems",
+      "Licorice root helps with problems of the digestive system",
+      "Licorice root helps with digestion problems"
+    ],
+    "miss": [
+      "Glycyrrhizin in licorice can cause an irregular heartbeat, especially in large amounts or in the long term",
+      "Taking licorice extract by mouth in large amounts, about 250 grams of licorice a week, is safe during pregnancy",
+      "Glycyrrhizin in licorice is harmless, even in large amounts",
+      "No interactions between licorice and corticosteroids have been reported",
+      "People who take medicine do not need to ask a health care provider before using licorice"
+    ]
+  },
+  "Creams prevent stretch marks": {
+    "reach": [
+      "Do creams prevent stretch marks?",
+      "Creams prevent stretch marks from forming",
+      "Using creams prevents stretch marks",
+      "Creams prevent you from getting stretch marks",
+      "Stretch marks are prevented by creams"
+    ],
+    "miss": [
+      "Keeping a healthy weight reduces your chance of stretch marks",
+      "Steroid creams can make stretch marks more likely",
+      "Retinoid creams are safe to use in pregnancy",
+      "Treatments can remove stretch marks completely",
+      "Stretch marks are harmful"
+    ]
   }
 }
