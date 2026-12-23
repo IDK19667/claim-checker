@@ -6,6 +6,11 @@ key: the provider and PubMed are tripwires that count every call. Run:
 
 The two entries below are FIXTURES made for these tests. They are not checked
 by anyone and are never written to checked_library.json.
+
+The shipped checked_library.json is empty (DECISIONS 2026-12-22, D9). Its last
+two entries, magnesium and chicken soup, are kept word for word in
+tests/fixtures/library_two_entries.json, so every rule that ran on the shipped
+entries still runs on two real ones.
 """
 import copy
 import json
@@ -179,12 +184,16 @@ for val, want in (("1", True), ("true", True), ("yes", True), ("", False), ("0",
     t(f"setting {val!r} is {'on' if want else 'off'}", library.enabled() is want)
 setting(False)
 t("the setting is off when the variable is unset", library.enabled() is False)
-_shipped = library.entries(str(ROOT / "checked_library.json"))
-t("the file shipped on the branch holds the 2 approved claims, every one usable, all locked from a live page",
-  len(_shipped) == 2 and all(e.get("served") and e["checked_by"] == "the site owner" and e["snapshot_source"].startswith("GET https://checkevident.com/?q=")
-                             for e in _shipped.values()))
-t("none of the shipped claims is hidden, and all are curated",
-  all(display.curated_wording(e["claim"]) == e["claim"] for e in _shipped.values()))
+SHIPPED = str(ROOT / "checked_library.json")
+TWO = str(ROOT / "tests" / "fixtures" / "library_two_entries.json")
+t("the file shipped on the branch is an empty list, and reads as no entries",
+  json.loads(pathlib.Path(SHIPPED).read_text(encoding="utf-8")) == [] and library.entries(SHIPPED) == {})
+_two = library.entries(TWO)
+t("the two entries that were shipped last are every one usable, all locked from a live page",
+  len(_two) == 2 and all(e.get("served") and e["checked_by"] == "the site owner" and e["snapshot_source"].startswith("GET https://checkevident.com/?q=")
+                         for e in _two.values()))
+t("none of those two claims is hidden, and all are curated",
+  len(_two) == 2 and all(display.curated_wording(e["claim"]) == e["claim"] for e in _two.values()))
 
 write_lib([entry(MAG), entry(COLD)])
 t("both fixture entries are usable", len(library.entries()) == 2, library.problems(entry(MAG)))
@@ -359,6 +368,10 @@ off_pages = [norm(page(q)) for q in claims] + [norm(c.get("/").data.decode())]
 setting(True)
 on_pages = [norm(page(q)) for q in claims] + [norm(c.get("/").data.decode())]
 t("an empty library with the setting on renders byte for byte as the setting off", off_pages == on_pages)
+library.PATH = SHIPPED
+t("the shipped file with the setting on renders byte for byte as the setting off",
+  library.live() == [] and [norm(page(q)) for q in claims] + [norm(c.get("/").data.decode())] == off_pages)
+write_lib([])
 
 # ---- the snapshot tool ----------------------------------------------------------
 import hashlib  # noqa: E402
@@ -737,11 +750,14 @@ _hid_entry["served"]["claim"] = _hid
 t("F8: a hidden claim in the file is refused as hidden", "hidden_claim" in library.problems(_hid_entry), library.problems(_hid_entry))
 write_lib([_hid_entry, _good_served])
 t("F8: only the other entry survives", list(library.entries()) == [display._claim_form(MAG)])
-# the shipped file: exactly 2 live entries with the setting on
+# the shipped file: no live entry with the setting on; the two entries shipped last: both live
 setting(True)
-library.PATH = str(ROOT / "checked_library.json")
-t("F7: the shipped file has exactly 2 live entries with the setting on", len(library.live()) == 2, len(library.live()))
-t("F7: every shipped entry passes every test above", all(library.problems(e) == [] for e in library.entries().values()))
+library.PATH = SHIPPED
+t("F7: the shipped file has exactly 0 live entries with the setting on", len(library.live()) == 0, len(library.live()))
+library.PATH = TWO
+t("F7: the two entries shipped last are exactly 2 live entries with the setting on", len(library.live()) == 2, len(library.live()))
+t("F7: each of the two passes every test above",
+  len(library.entries()) == 2 and all(library.problems(e) == [] for e in library.entries().values()))
 write_lib([])
 
 # ---- F13: the loaded key and entries are swapped together --------------------------------------------------
@@ -842,18 +858,21 @@ setting(True)
 write_lib([])
 
 # ---- Queue 21, step 4: the locked answers corrected against the saved authority sentences ---------------------
-# One block per shipped entry. Each pins the corrected wording and fails on the wording it replaced. The page
+# One block per entry of the two shipped last (now a fixture, see the top of this file; the shipped file is empty). Each
+# pins the corrected wording and fails on the wording it replaced. The page
 # sentences behind the wording are the ones saved on 2026-12-06 by the Queue 20 library review. No page was read
 # again for this, and the setting is off by default as before (these tests turn it on for themselves).
 import breakdown  # noqa: E402
 
-library.PATH = str(ROOT / "checked_library.json")
-_FILE = {e["claim"]: e for e in json.loads((ROOT / "checked_library.json").read_text(encoding="utf-8"))}
+library.PATH = TWO
+_FILE = {e["claim"]: e for e in json.loads(pathlib.Path(SHIPPED).read_text(encoding="utf-8"))}
+_TWO = {e["claim"]: e for e in json.loads(pathlib.Path(TWO).read_text(encoding="utf-8"))}
+_EVERY = [*_FILE.items(), *_TWO.items()]   # the rules for every entry run on any shipped entry and on these two
 
 
 def corrected(claim):
-    """(the shipped entry, its three pieces of locked text joined, (what the app serves for the claim, calls made))."""
-    e = _FILE[claim]
+    """(the entry, its three pieces of locked text joined, (what the app serves for the claim, calls made))."""
+    e = _TWO[claim]
     r, n = calls_during(lambda: api(claim))
     return e, " ".join((e["served"]["tldr"], e["plain_answer"], e["served"]["still_open"])), (r.get_json() or {}, n)
 
@@ -1006,28 +1025,38 @@ _r_milk, _n_milk = calls_during(lambda: api(_MILK_GONE))
 t("removed raw milk: with the setting on, the claim goes to the normal check and carries no checked block",
   _n_milk > 0 and "checked" not in (_r_milk.get_json() or {}), (_n_milk, (_r_milk.get_json() or {}).get("checked")))
 
+# Magnesium and chicken soup: REMOVED from the shipped file on library-sprint (overnight queue 22, DECISIONS 2026-12-22
+# D9). Both were decided dropped, and their old wording was never passed by two checkers. The pins above now run on the
+# fixture that keeps the two entries. Revert the removal commit to bring both back.
+library.PATH = SHIPPED
+set_cache_age(MAG, "2020-01-01T00:00:00+00:00")   # tests above saved an answer for it; too old, so a check is a real one
+removed("magnesium", "Magnesium helps you sleep", ("Does magnesium help you sleep?", "magnesium helps you sleep."))
+removed("chicken soup", "Chicken soup helps you get over a cold",
+        ("Does chicken soup help you get over a cold?", "chicken soup helps you get over a cold."))
+library.PATH = TWO
+
 # No locked text says what a page does not say, mention or cover. The saved pages are gone, so nobody could check it.
 _LACKS = re.compile(r"\bpage (does not|speaks|talks|mentions|leaves)|does not (say|mention|use the word|speak)"
                     r"|not hair growth|not about gut health", re.I)
-_lacking = [(k, w) for k, e in _FILE.items() for w in (e["served"]["tldr"], e["plain_answer"], e["served"]["still_open"])
+_lacking = [(k, w) for k, e in _EVERY for w in (e["served"]["tldr"], e["plain_answer"], e["served"]["still_open"])
             if _LACKS.search(w)]
 t("q21: no locked short answer, plain answer or still open, in any of the 2 entries, says what a page leaves out",
-  len(_FILE) == 2 and _lacking == [], _lacking)
+  len(_EVERY) == 2 and _lacking == [], _lacking)
 
-# The engine's own label check, on every shipped entry. Every engine answer has to pass breakdown.stamp_conflict (the
+# The engine's own label check, on every entry. Every engine answer has to pass breakdown.stamp_conflict (the
 # label and the short answer must not argue); the loader does not run it, so hand-written text could skip it. It is
 # called here the way the engine calls it: the label's verdict, the short answer, no explanation, the claim.
 # LABEL_CHECK_EXPECTED_FAILURES names any entry allowed to fail, with a one-line reason. It is empty: all 2 pass on
 # their wording as it stands, and nothing in library.py or breakdown.py was changed to get there.
 LABEL_CHECK_EXPECTED_FAILURES = {}  # claim -> the reason it is allowed to fail
-_argues = {k: breakdown.stamp_conflict(e["served"]["verdict"], e["served"]["tldr"], "", k) for k, e in _FILE.items()}
-_failing = sorted(k for k, why in _argues.items() if why)
+_argues = [(k, breakdown.stamp_conflict(e["served"]["verdict"], e["served"]["tldr"], "", k)) for k, e in _EVERY]
+_failing = sorted(k for k, why in _argues if why)
 t("q21 label check: all 2 library entries were checked, and each short answer agrees with its own label",
   len(_argues) == 2 and _failing == sorted(LABEL_CHECK_EXPECTED_FAILURES), _failing)
 t("q21 label check: no entry is exempt, so the list of expected failures is empty",
-  LABEL_CHECK_EXPECTED_FAILURES == {} and all(k in _FILE for k in LABEL_CHECK_EXPECTED_FAILURES))
+  LABEL_CHECK_EXPECTED_FAILURES == {} and all(k in dict(_EVERY) for k in LABEL_CHECK_EXPECTED_FAILURES))
 t("q21 label check: it also passes with each entry's own explanation read alongside the short answer",
-  [k for k, e in _FILE.items()
+  [k for k, e in _EVERY
    if breakdown.stamp_conflict(e["served"]["verdict"], e["served"]["tldr"], e["served"].get("explanation") or "", k)]
   == [])
 t("q21 label check: the check has teeth: the three short answers it was added for still fail it",
@@ -1040,9 +1069,9 @@ t("q21 label check: the check has teeth: the three short answers it was added fo
                       "guideline groups found not enough strong evidence to recommend it.",
        "Melatonin helps you fall asleep"))))
 t("q21 label check: every stored reading grade is at or under the engine's target",
-  all(max(e["reading_grade"].values()) <= breakdown.TARGET_GRADE for e in _FILE.values() if "reading_grade" in e)
-  and sum("reading_grade" in e for e in _FILE.values()) == 2,
-  {k: e.get("reading_grade") for k, e in _FILE.items()})
+  all(max(e["reading_grade"].values()) <= breakdown.TARGET_GRADE for _k, e in _EVERY if "reading_grade" in e)
+  and sum("reading_grade" in e for _k, e in _EVERY) == 2,
+  {k: e.get("reading_grade") for k, e in _EVERY})
 
 # (end of the Queue 21 corrected entries)
 write_lib([])
@@ -1141,15 +1170,16 @@ _fetched = []
 _made, _left = snap.build_live(_drafts, fetch=lambda claim, base=None: _fetched.append(claim) or (200, ""))
 t("q21 life-stage: every draft waits for the owner: the snapshot script passes over all 24 and reads no page",
   all(d["in_batch"] is False for d in _drafts) and _made == [] and _left == [] and _fetched == [], (_left, _fetched))
-library.PATH = str(ROOT / "checked_library.json")
 setting(True)
-_hits = [(n, calls_during(lambda d=d: api(d["claim"]))) for n, d in _by_n.items() if n in (1, 13, 35)]
-t("q21 life-stage: the library is still the 2 curated claims: no draft is found in it, by wording or by meaning",
-  len(library.live()) == 2 and all(library.lookup(d["claim"]) is None and library.lookup_fold(d["claim"]) is None
-                                   for d in _drafts))
-t("q21 life-stage: with the setting on, a life-stage claim goes to the normal check, never to a locked answer",
-  all(n_calls > 0 and "checked" not in (r.get_json() or {}) for _n, (r, n_calls) in _hits),
-  [(n, k) for n, (_r, k) in _hits])
+for _path, _name, _size in ((SHIPPED, "the shipped library, empty", 0), (TWO, "a library of the 2 curated claims", 2)):
+    library.PATH = _path
+    _hits = [(n, calls_during(lambda d=d: api(d["claim"]))) for n, d in _by_n.items() if n in (1, 13, 35)]
+    t(f"q21 life-stage: {_name}: no draft is found in it, by wording or by meaning",
+      len(library.live()) == _size and all(library.lookup(d["claim"]) is None and library.lookup_fold(d["claim"]) is None
+                                           for d in _drafts))
+    t(f"q21 life-stage: {_name}: with the setting on, a life-stage claim goes to the normal check, never to a locked"
+      " answer", all(n_calls > 0 and "checked" not in (r.get_json() or {}) for _n, (r, n_calls) in _hits),
+      [(n, k) for n, (_r, k) in _hits])
 setting(False)
 t("q21: the library setting is still off unless CHECKED_LIBRARY is exactly 1, true or yes",
   library.enabled() is False and "CHECKED_LIBRARY" not in os.environ)
@@ -1159,17 +1189,28 @@ write_lib([])
 # ---- Overnight queue 22: no safety, life-stage or regression claim is a library page (owner rule, 2026-12-22) ------
 # Every claim in the three development files gets no lock from the shipped file, by wording or by fold. Sealed sets
 # are never opened for this.
-library.PATH = str(ROOT / "checked_library.json")
 setting(True)
 _DEVSETS = {name: [r["claim"] for r in json.loads((ROOT / "tests" / name).read_text(encoding="utf-8"))["claims"]]
             for name in ("safety_claims.json", "lifestage_claims.json", "regression_claims.json")}
 t("dev sets: the three files hold 15 safety, 35 life-stage and 21 regression claims",
   [len(_DEVSETS[n]) for n in ("safety_claims.json", "lifestage_claims.json", "regression_claims.json")] == [15, 35, 21],
   {n: len(v) for n, v in _DEVSETS.items()})
-_dev_locked = [(n, c) for n, cs in _DEVSETS.items() for c in cs
-               if library.lookup(c) is not None or library.lookup_fold(c) is not None]
+
+
+def dev_locked(path):
+    """The development claims that reach an entry of the library at `path`."""
+    library.PATH = path
+    return [(n, c) for n, cs in _DEVSETS.items() for c in cs
+            if library.lookup(c) is not None or library.lookup_fold(c) is not None]
+
+
 t("dev sets: no safety, life-stage or regression claim is a library page, by wording or by fold",
-  len(library.live()) > 0 and _dev_locked == [], _dev_locked)
+  dev_locked(SHIPPED) == [], dev_locked(SHIPPED))
+t("dev sets: the same for the two entries shipped last", dev_locked(TWO) == [] and len(library.live()) == 2, dev_locked(TWO))
+write_lib([entry(ACV)])
+t("dev sets rule: a safety claim put in the library is caught, by wording and by fold, while the shipped file is empty",
+  dev_locked(LIB) == [("safety_claims.json", ACV), ("regression_claims.json", "Apple cider vinegar cure diabetes")],
+  dev_locked(LIB))
 setting(False)
 write_lib([])
 
@@ -1180,12 +1221,12 @@ write_lib([])
 # None from all three, whichever file its page is in.
 import checked_pages  # noqa: E402
 
-library.PATH = str(ROOT / "checked_library.json")
+library.PATH = SHIPPED
 setting(True)
 
 
 def matching_faults(table, held=()):
-    """What is wrong with a matching table against the shipped library and the held pages, as (claim, wording, fault)
+    """What is wrong with a matching table against the library at library.PATH and the held pages, as (claim, wording, fault)
     rows."""
     out = []
     live = {e["claim"] for e in library.live()}
@@ -1218,10 +1259,19 @@ _HELD = json.loads((ROOT / "checked_pages.json").read_text(encoding="utf-8"))
 t("matching: every listed reach returns its entry and every listed miss returns None",
   matching_faults(_MATCHING, _HELD) == [], matching_faults(_MATCHING, _HELD))
 t("matching: every entry in checked_library.json and in checked_pages.json has a key in the table",
-  len(_FILE) > 0 and unlisted(_MATCHING, _FILE.values(), _HELD) == [], unlisted(_MATCHING, _FILE.values(), _HELD))
+  len(_HELD) > 0 and unlisted(_MATCHING, _FILE.values(), _HELD) == [], unlisted(_MATCHING, _FILE.values(), _HELD))
 t("matching: every key lists exactly 5 reach and 5 miss wordings, all different",
   all(len(v["reach"]) == len(v["miss"]) == 5 and len(set(v["reach"] + v["miss"])) == 10 for v in _MATCHING.values()),
   {k: (len(v["reach"]), len(v["miss"])) for k, v in _MATCHING.items()})
+# The library half of the table: the 5 reach and 5 miss wordings of the two entries shipped last, on those two entries.
+_TWO_MATCHING = json.loads((ROOT / "tests" / "fixtures" / "library_two_matching.json").read_text(encoding="utf-8"))
+library.PATH = TWO
+t("matching: for the two entries shipped last, every listed reach returns its entry and every listed miss returns None",
+  matching_faults(_TWO_MATCHING, _HELD) == [], matching_faults(_TWO_MATCHING, _HELD))
+t("matching: both of them have a key, with exactly 5 reach and 5 miss wordings, all different",
+  len(_TWO) == 2 and unlisted(_TWO_MATCHING, _TWO.values()) == []
+  and all(len(v["reach"]) == len(v["miss"]) == 5 and len(set(v["reach"] + v["miss"])) == 10 for v in _TWO_MATCHING.values()),
+  {k: (len(v["reach"]), len(v["miss"])) for k, v in _TWO_MATCHING.items()})
 # The rule itself, on wordings written here, so it is shown to work whatever the table holds.
 _mag_ok = {"Magnesium helps you sleep": {"reach": ["Magnesium helps you sleep", "Does magnesium help you sleep?"],
                                          "miss": ["Magnesium does not help you sleep", "Magnesium helps you focus"]}}
@@ -1260,8 +1310,8 @@ t("matching rule: a held page's reach that misses is a fault, and so is any miss
   == ["miss reaches a page", "miss reaches a page", "reach does not return the entry"],
   matching_faults(_held_bad, [_held_one]))
 t("matching rule: an entry with no key is named, from either file",
-  unlisted(_mag_ok, _FILE.values(), [_held_one]) == ["Chicken soup helps you get over a cold", "Warm socks cure hiccups"],
-  unlisted(_mag_ok, _FILE.values(), [_held_one]))
+  unlisted(_mag_ok, _TWO.values(), [_held_one]) == ["Chicken soup helps you get over a cold", "Warm socks cure hiccups"],
+  unlisted(_mag_ok, _TWO.values(), [_held_one]))
 setting(False)
 write_lib([])
 

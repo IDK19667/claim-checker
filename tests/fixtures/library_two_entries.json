@@ -1,0 +1,851 @@
+[
+  {
+    "claim": "Magnesium helps you sleep",
+    "authority_name": "NCCIH",
+    "authority_url": "https://www.nccih.nih.gov/health/in-the-news-magnesium-supplements-for-sleep-disorders",
+    "authority_sentence": "isn’t enough rigorous scientific evidence to determine whether they are effective.",
+    "read_on": "2026-12-06",
+    "plain_answer": "One review of 3 studies with 151 people suggested magnesium may help older adults with insomnia fall asleep faster. The reviewers said those studies were of low quality. Another review found conflicting results. NCCIH, a US health agency, says there is not enough good research to know if magnesium supplements work for sleep problems.",
+    "checked_by": "the site owner",
+    "served": {
+      "breakdown": {
+        "applies_to": "Older adults and adults with self-reported sleep problems (Studies 1, 7).",
+        "concluded": [
+          {
+            "n": 1,
+            "said": "This review confirms that the quality of literature is substandard for physicians to make well-informed recommendations on usage of oral magnesium for older adults with insomnia. However, given that oral magnesium is very cheap and widely available, RCT evidence may support oral magnesium supplements (less than 1 g quantities given up to three times a day) for insomnia symptoms."
+          },
+          {
+            "n": 4,
+            "said": "The study revealed that magnesium, potassium, and magnesium and potassium combined had a significant effect on serum cortisol and melatonin levels (sleep hormones). In addition, supplementation significantly decreased the severity of insomnia among patients with diabetes by improving sleep duration."
+          },
+          {
+            "n": 5,
+            "said": "Overall, this review suggests that dietary supplements may be a promising approach to managing RLS. However, further investigation is required to confirm the efficacy and safety."
+          },
+          {
+            "n": 6,
+            "said": "Data demonstrate that using the proposed blend of novel nutritional ingredients during free living conditions reduced sleep onset latency, increased total sleep duration, and increased sleep efficiency, leading to reduced perceptions of morning sleepiness. These effects may be mediated by the upregulation of key metabolites involved in the neurophysiological modulation of the sleep/wake cycle."
+          },
+          {
+            "n": 7,
+            "said": "This showed MgT improved sleep quality, especially deep/REM sleep stages, improved mood, energy, alertness, and daily activity and productivity. These are consistent with how MgT works in neuron cells and animal models, suggesting broader positive impacts on overall brain health."
+          }
+        ],
+        "contents": "The claim part by part, each study's own conclusion, how big the effect is and who it applies to.",
+        "effect": null,
+        "effect_size": "Time to fall asleep was about 17 minutes less after magnesium supplement use (likely range -27 to -7) (Study 1).",
+        "evidence": [
+          "Pooled analysis showed post-treatment time to fall asleep was about 17 minutes less after magnesium (Study 1).",
+          "Observational (people were watched, not assigned) studies show links, but randomized trials report contradictory findings (Study 2).",
+          "Time to fall asleep dropped by 24 minutes in a small trial (Study 6).",
+          "80 adults took 1 gram per day of magnesium L-threonate for 21 days (Study 7).",
+          "Preclinical studies also support links between magnesium status and sleep quality (Study 3)."
+        ],
+        "grade": 10.3,
+        "not_applies_to": "",
+        "parts": [
+          {
+            "assessment": "Magnesium reduces time to fall asleep (sleep latency) in older adults (Study 1).",
+            "part": "Magnesium helps you sleep",
+            "studies": [
+              1
+            ]
+          }
+        ],
+        "populations": [
+          "older adults",
+          "people with diabetes"
+        ],
+        "rests_on": 8,
+        "says": [
+          "A pooled review (meta-analysis) of older adults showed time to fall asleep (sleep latency) improved by about 17 minutes with magnesium (Study 1).",
+          "But other reviews reported contradictory findings across adult groups (Study 2).",
+          "Time to fall asleep was about 17 minutes less after magnesium supplement use (likely range -27 to -7) (Study 1).",
+          "Who was studied: older adults and adults with self-reported sleep problems (Studies 1, 7).",
+          "Magnesium L threonate improved deep sleep score and REM sleep score in adults with sleep problems (Study 7)."
+        ],
+        "strength": "Some trials report sleep improvements, but other trials show contradictory findings and very low quality of evidence (Study 2).",
+        "unknowns": ""
+      },
+      "cached": true,
+      "cached_at": "2026-12-01T21:36:04.606657+00:00",
+      "claim": "Magnesium helps you sleep",
+      "effect_line": "",
+      "evidence": {
+        "background": 0,
+        "background_kinds": [],
+        "background_label": "Background only: animal and lab studies",
+        "described": "8 studies read, 8 used for this verdict. By study design: 5 strong designs, 3 human studies. One bar per study, in the order of the list of studies, taller for a stronger kind of study.",
+        "facts": "3 pooled analyses · 2 trials · published 2021 to 2024",
+        "kinds": [
+          {
+            "kind": "strong",
+            "label": "Strong design"
+          },
+          {
+            "kind": "human",
+            "label": "Human study"
+          }
+        ],
+        "mix": [
+          {
+            "count": 5,
+            "kind": "strong",
+            "label": "strong designs",
+            "percent": 62,
+            "tier": "strong"
+          },
+          {
+            "count": 3,
+            "kind": "human",
+            "label": "human studies",
+            "percent": 38,
+            "tier": "human"
+          }
+        ],
+        "off_topic": 0,
+        "pooled": 3,
+        "read": 8,
+        "registered": 0,
+        "relied_on": 8,
+        "retracted": 0,
+        "strong": 5,
+        "summary": "Based on 8 studies · 8 used for this verdict · 5 strong",
+        "trials": 2,
+        "year_from": 2021,
+        "year_to": 2024
+      },
+      "evidence_line": "The claim: No plain yes or no from the studies reviewed. Certainty varies, from very low to low.",
+      "explanation": "A pooled review (meta-analysis) of older adults showed time to fall asleep (sleep latency) improved by about 17 minutes with magnesium (Study 1). But other reviews reported contradictory findings across adult groups (Study 2).",
+      "first_checked_at": null,
+      "label": "It's complicated",
+      "next_steps": null,
+      "pubmed_url": "https://pubmed.ncbi.nlm.nih.gov/?term=%28magnesium%29%20AND%20%28sleep%20OR%20sleep%20initiation%20OR%20sleep%20quality%20OR%20insomnia%20OR%20sleep%20disturbance%29",
+      "review_line": "Checked 1 December 2026, from studies published 2021 to 2024.",
+      "review_when": {
+        "day": "1 December 2026",
+        "iso": "2026-12-01T21:36:04.606657+00:00"
+      },
+      "search_broadened": false,
+      "search_query_used": "(magnesium) AND (sleep OR sleep initiation OR sleep quality OR insomnia OR sleep disturbance)",
+      "share_url": "https://checkevident.com/?q=Magnesium%20helps%20you%20sleep",
+      "still_open": "NCCIH says there is very little research on magnesium supplements for insomnia and other sleep disorders, so it is not known whether they work.",
+      "studies": [
+        {
+          "abstract": "BACKGROUND: Magnesium supplementation is often purported to improve sleep; however, as both an over-the-counter sleep aid and a complementary and alternative medicine, there is limited evidence to support this assertion. The aim was to assess the effectiveness and safety of magnesium supplementation for older adults with insomnia.\nMETHODS: A search was conducted in MEDLINE, EMBASE, Allied and Complementary Medicine, clinicaltrials.gov and two grey literature databases comparing magnesium supplementation to placebo or no treatment. Outcomes were sleep quality, quantity, and adverse events. Risk of bias and quality of evidence assessments were carried out using the RoB 2.0 and Grading of Recommendations Assessment, Development and Evaluation (GRADE) approaches. Data was pooled and treatment effects were quantified using mean differences. For remaining outcomes, a modified effects direction plot was used for data synthesis.\nRESULTS: Three randomized control trials (RCT) were identified comparing oral magnesium to placebo in 151 older adults in three countries. Pooled analysis showed that post-intervention sleep onset latency time was 17.36 min less after magnesium supplementation compared to placebo (95% CI - 27.27 to - 7.44, p = 0.0006). Total sleep time improved by 16.06 min in the magnesium supplementation group but was statistically insignificant. All trials were at moderate-to-high risk of bias and outcomes were supported by low to very low quality of evidence.\nCONCLUSION: This review confirms that the quality of literature is substandard for physicians to make well-informed recommendations on usage of oral magnesium for older adults with insomnia. However, given that oral magnesium is very cheap and widely available, RCT evidence may support oral magnesium supplements (less than 1 g quantities given up to three times a day) for insomnia symptoms.",
+          "authors": [
+            "Jasmine Mah",
+            "Tyler Pitre"
+          ],
+          "background": false,
+          "background_why": "",
+          "caution": null,
+          "cited_in_verdict": true,
+          "cites_retracted": null,
+          "contribution": "This review confirms that the quality of literature is substandard for physicians to make well-informed recommendations on usage of oral magnesium for older adults with insomnia.",
+          "data_banks": null,
+          "indirect": false,
+          "indirect_reason": "",
+          "journal": "BMC complementary medicine and therapies",
+          "kind": "strong",
+          "off_topic": null,
+          "pmid": "33865376",
+          "population": "older adults",
+          "publication_types": [
+            "Journal Article",
+            "Meta-Analysis",
+            "Systematic Review"
+          ],
+          "spine": "Meta-analysis",
+          "tier": "strong",
+          "title": "Oral magnesium supplementation for insomnia in older adults: a Systematic Review & Meta-Analysis.",
+          "type_label": "Meta-Analysis",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/33865376/",
+          "year": "2021"
+        },
+        {
+          "abstract": "To date, no study has critically reviewed the current literature on the association between magnesium (Mg) and sleep health. Therefore, we carried out a systematic review to assess the association between Mg and sleep patterns in adults' population through observational and interventional studies. We searched for relevant studies through PubMed ( http://www.ncbi.nlm.nih.gov/pubmed ), Scopus ( http://www.scopus.com ), and ISI Web of Science ( http://www.webofscience.com ) from the earliest available date until November 2021. Eligibility criteria for study selection were guided by the following components identified using the PI(E)CO (Population, Intervention (Exposure), Comparison, Outcome) framework: P (adult population), I(E) (high dietary intake or supplementation of Mg), C (low dietary intake of Mg or placebo group), and O (sleep pattern including sleep duration, sleep-onset latency, night awakenings, sleep stages, and sleep phases). The present study involved 7,582 subjects from 9 published cross-sectional, cohort, and RCT systematically reviewed the possible links between Mg and sleep quality (daytime falling asleep, sleepiness, snoring, and sleep duration) in an adult population. Observational studies suggested an association between Mg statuses and sleep quality, while the RCTs reported contradictory findings. This systematic review revealed an association between magnesium status and sleep quality (daytime falling asleep, sleepiness, snoring, and sleep duration) according to the observational studies, while the randomized clinical trials showed an uncertain association between magnesium supplementation and sleep disorders. The association between dietary magnesium and sleep patterns needs well-designed randomized clinical trials with a larger sample size and longer follow-up time (more than 12 weeks) to further clarify the relationship.",
+          "authors": [
+            "Arman Arab",
+            "Nahid Rafie",
+            "Reza Amani",
+            "Fatemeh Shirani"
+          ],
+          "background": false,
+          "background_why": "",
+          "caution": null,
+          "cited_in_verdict": true,
+          "cites_retracted": null,
+          "contribution": "",
+          "data_banks": null,
+          "indirect": false,
+          "indirect_reason": "",
+          "journal": "Biological trace element research",
+          "kind": "strong",
+          "off_topic": null,
+          "pmid": "35184264",
+          "population": null,
+          "publication_types": [
+            "Systematic Review",
+            "Journal Article"
+          ],
+          "spine": "Systematic review",
+          "tier": "strong",
+          "title": "The Role of Magnesium in Sleep Health: a Systematic Review of Available Literature.",
+          "type_label": "Systematic Review",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/35184264/",
+          "year": "2023"
+        },
+        {
+          "abstract": "Self-treatment with vitamin, mineral, and herbal supplements has become increasingly common among patients for the treatment of psychiatric disorders. Magnesium, in particular, is popular on social media for the treatment of anxiety and insomnia. Meanwhile, preclinical studies support associations between magnesium status, sleep quality, and symptoms of anxiety. The extent to which these claims are evidence-based is unclear. Therefore, a systematic review was performed to provide an updated examination of the clinical evidence on the use of magnesium for the treatment of the above conditions given the popularity of such supplements among patients and the public at large. A thorough search of the PubMed database was performed and results were systematically reviewed using PRISMA guidelines. The search was limited to anxiety disorders and sleep disorders and included interventional trials only. Exclusion criteria included insufficient (<50 mg/12.5% of recommended daily allowance (RDA)) or unknown magnesium dose, >3 other potentially active compounds present in the formulation, and articles in languages other than English. This query returned 860 articles of which 15 met full inclusion criteria. Eight measured sleep-related outcomes, seven measured anxiety-related outcomes, and one examined both. Sleep quality was measured most frequently using the Pittsburg Sleep Quality Index (PSQI). Anxiety measures included self-reported measures such as the Hamilton Anxiety Scale. The majority of included studies demonstrated improvement in at least one sleep- or anxiety-related parameter. Five out of eight sleep-related studies reported improvements in sleep parameters, while two studies reported no improvements, and one reported mixed results. Five out of seven studies measuring anxiety-related outcomes reported improvements in self-reported anxiety. Firm conclusions were limited by the heterogeneity of the data and the small number of participants involved in most of the studies. The dosages, formulations, and durations of the magnesium interventions used also differed across studies. Furthermore, some studies included additional, potentially active ingredients, further complicating interpretations. Given the generally positive results across studies, the preponderance of preclinical evidence, and minimal side effects, however, supplemental magnesium is likely useful in the treatment of mild anxiety and insomnia, particularly in those with low magnesium status at baseline. Notably, both negative anxiety trials featured populations with underlying endocrine factors likely contributing to their symptoms (patients with premenstrual symptoms and post-partum women). Nonetheless, larger, randomized clinical trials are needed to confirm efficacy and to establish the most effective forms and dosages of magnesium for the treatment of insomnia and anxiety disorders.",
+          "authors": [
+            "Alexander Rawji",
+            "Morgan R Peltier",
+            "Kelly Mourtzanakis",
+            "Samreen Awan",
+            "Junaid Rana",
+            "Nitin J Pothen",
+            "Saba Afzal"
+          ],
+          "background": false,
+          "background_why": "",
+          "caution": null,
+          "cited_in_verdict": true,
+          "cites_retracted": null,
+          "contribution": "",
+          "data_banks": null,
+          "indirect": false,
+          "indirect_reason": "",
+          "journal": "Cureus",
+          "kind": "human",
+          "off_topic": null,
+          "pmid": "38817505",
+          "population": null,
+          "publication_types": [
+            "Journal Article",
+            "Review"
+          ],
+          "spine": "Review",
+          "tier": "moderate",
+          "title": "Examining the Effects of Supplemental Magnesium on Self-Reported Anxiety and Sleep Quality: A Systematic Review.",
+          "type_label": "Review",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/38817505/",
+          "year": "2024"
+        },
+        {
+          "abstract": "OBJECTIVES: Diabetes mellitus is a metabolic condition with hyperglycemia. Literature has shown a correlation between poor sleep quality and duration with an increased incidence of insomnia in diabetic individuals. The goal of this study was to determine the magnesium and potassium supplementation effect among diabetic individuals with insomnia.\nMETHODS: A randomized controlled trial (single blind) was conducted on 320 patients with diabetes; after 2 months of follow-up, 290 patients completed the trial. The Insomnia Severity Index (ISI) was used to assess the severity and duration of insomnia, before and after the trial. Tablets containing supplements were prepared: placebo (T1), magnesium (Mg, T2), potassium (K, T3), and a combination of Mg and K (T4). Melatonin and cortisol (sleep hormones) were measured from blood (serum) using an enzyme-linked immunosorbent assay (ELISA), before and after the trial.\nRESULTS: The study included 93 (32.1%) male and 197 (67.9%) female participants. According to the analysis, there was a significant association between the treatment groups and ISI after the trial (post-trial), p = 0.0001. Analysis showed that there was significant association between pre- and post-serum cortisol levels in treatment groups 2, 3, and 4 (T2, T3, and T4) as p-values are 0.001, 0.001, and 0.001 respectively. Similar findings were observed for serum melatonin.\nCONCLUSIONS: The study revealed that magnesium, potassium, and magnesium and potassium combined had a significant effect on serum cortisol and melatonin levels (sleep hormones). In addition, supplementation significantly decreased the severity of insomnia among patients with diabetes by improving sleep duration.",
+          "authors": [
+            "Sidra Khalid",
+            "Shahid Bashir",
+            "Riffat Mehboob",
+            "Tehreem Anwar",
+            "Muhammad Ali",
+            "Mariam Hashim",
+            "Humaira Waseem",
+            "Shahnai Basharat"
+          ],
+          "background": false,
+          "background_why": "",
+          "caution": null,
+          "cited_in_verdict": true,
+          "cites_retracted": null,
+          "contribution": "The study revealed that magnesium, potassium, and magnesium and potassium combined had a significant effect on serum cortisol and melatonin levels (sleep hormones).",
+          "data_banks": null,
+          "indirect": false,
+          "indirect_reason": "",
+          "journal": "Frontiers in endocrinology",
+          "kind": "strong",
+          "off_topic": null,
+          "pmid": "39534260",
+          "population": "people with diabetes",
+          "publication_types": [
+            "Journal Article",
+            "Randomized Controlled Trial"
+          ],
+          "spine": "Randomized trial",
+          "tier": "strong",
+          "title": "Effects of magnesium and potassium supplementation on insomnia and sleep hormones in patients with diabetes mellitus.",
+          "type_label": "Randomized Controlled Trial",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/39534260/",
+          "year": "2024"
+        },
+        {
+          "abstract": "Restless legs syndrome (RLS) is a common neurological disorder. It disrupts sleep and well-being and is often associated with other conditions. This review examines the potential of dietary supplements to manage RLS symptoms and reduce reliance on medications. A total of 10 randomized clinical trials involving 482 participants were analyzed, focusing on the impact of various supplements on symptom severity, sleep quality, and daytime sleepiness. Findings suggest some supplements may have positive results. Magnesium oxide and vitamin B6 significantly improved sleep quality and RLS symptoms, with magnesium showing greater effectiveness. Vitamin D supplementation did not show significant benefits. Oral iron has promising results, indicating potential efficacy but issues related to compliance and absorption. Both vitamins C and E positively affect RLS symptoms, likely due to their antioxidant properties. Valerian improved RLS and sleep but did not show a statistically significant improvement. Despite these encouraging results, a high risk of bias was noted in half of the studies, emphasizing the need for more rigorous research. Overall, this review suggests that dietary supplements may be a promising approach to managing RLS. However, further investigation is required to confirm the efficacy and safety.",
+          "authors": [
+            "Pedro González-Parejo",
+            "Javier Martín-Núñez",
+            "Irene Cabrera-Martos",
+            "Marie Carmen Valenza"
+          ],
+          "background": false,
+          "background_why": "",
+          "caution": null,
+          "cited_in_verdict": true,
+          "cites_retracted": null,
+          "contribution": "Overall, this review suggests that dietary supplements may be a promising approach to managing RLS.",
+          "data_banks": null,
+          "indirect": false,
+          "indirect_reason": "",
+          "journal": "Nutrients",
+          "kind": "strong",
+          "off_topic": null,
+          "pmid": "39064758",
+          "population": null,
+          "publication_types": [
+            "Journal Article",
+            "Systematic Review"
+          ],
+          "spine": "Systematic review",
+          "tier": "strong",
+          "title": "Effects of Dietary Supplementation in Patients with Restless Legs Syndrome: A Systematic Review.",
+          "type_label": "Systematic Review",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/39064758/",
+          "year": "2024"
+        },
+        {
+          "abstract": "PURPOSE: This study aimed to test the hypothesis that a novel nutritional blend composed of tryptophan, glycine, magnesium, tart cherry powder, and l -theanine enhances subjective and objective measures of sleep during free living conditions.\nMETHODS: In a randomized, repeated-measures crossover and double-blind deception design, participants ( n = 9 males and 7 females, age = 24 ± 3 yr, body mass = 69.8 ± 11.6 kg, stature = 170.8 ± 9.1 cm) completed a 3-d familiarization period, followed by 3-d intervention and placebo trials. Subjective Pittsburgh Quality Sleep Index, Core Consensus Sleep Diary, and Karolinska Sleepiness Scale survey tools, alongside objective actigraphy measures of sleep, were assessed, with daily nutritional intake, activity, and light exposure standardized between trials. Participants provided daily urine samples for assessment of targeted and untargeted metabolomes.\nRESULTS: The intervention trial reduced sleep onset latency (-24 ± 25 min; P = 0.002), increased total sleep time (22 ± 32 min; P = 0.01), and increased sleep efficiency (2.4% ± 3.9%; P = 0.03), while also reducing morning sleepiness ( P = 0.02). Throughout the study, 75% of participants remained blinded to sleep assessment as a primary outcome measure, with 56% subjectively indicating improved sleep during the intervention trial. Metabolomic analysis highlighted several significantly altered metabolomes related to sleep regulation between trials, inclusive of 6-sulfatoxymelatonin, d -serine, and l -glutamic acid.\nCONCLUSIONS: Data demonstrate that using the proposed blend of novel nutritional ingredients during free living conditions reduced sleep onset latency, increased total sleep duration, and increased sleep efficiency, leading to reduced perceptions of morning sleepiness. These effects may be mediated by the upregulation of key metabolites involved in the neurophysiological modulation of the sleep/wake cycle.",
+          "authors": [
+            "Carl Langan-Evans",
+            "Mark A Hearris",
+            "Chloe Gallagher",
+            "Stephen Long",
+            "Craig Thomas",
+            "Andrew D Moss",
+            "William Cheung",
+            "Glyn Howatson",
+            "James P Morton"
+          ],
+          "background": false,
+          "background_why": "",
+          "caution": null,
+          "cited_in_verdict": true,
+          "cites_retracted": null,
+          "contribution": "Data demonstrate that using the proposed blend of novel nutritional ingredients during free living conditions reduced sleep onset latency, increased total sleep duration, and increased sleep efficiency, leading to reduced perceptions of morning sleepiness.",
+          "data_banks": null,
+          "indirect": false,
+          "indirect_reason": "",
+          "journal": "Medicine and science in sports and exercise",
+          "kind": "strong",
+          "off_topic": null,
+          "pmid": "36094342",
+          "population": null,
+          "publication_types": [
+            "Randomized Controlled Trial",
+            "Journal Article",
+            "Research Support, Non-U.S. Gov't"
+          ],
+          "spine": "Randomized trial",
+          "tier": "strong",
+          "title": "Nutritional Modulation of Sleep Latency, Duration, and Efficiency: A Randomized, Repeated-Measures, Double-Blind Deception Study.",
+          "type_label": "Randomized Controlled Trial",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/36094342/",
+          "year": "2023"
+        },
+        {
+          "abstract": "OBJECTIVE/BACKGROUND: Sleep problems challenge overall wellbeing. Magnesium has been implicated to benefit sleep, although the clinical evidences varied based on the magnesium source used. Magnesium L-threonate (MgT) is a promising intervention due to its brain bioavailability and effects on cognition, memory and mood. We investigated MgT supplementation on sleep quality and daily function.\nPATIENTS/METHODS: Eighty 35-55-year-olds with self-assessed sleep problems participated in a randomized, double-blind, placebo-controlled, parallel-arm study, taking 1 g/day of MgT or placebo for 21 days. Sleep and daily behaviors were measured subjectively using standardized questionnaires including the Insomnia Severity Index, Leeds Sleep Evaluation Questionnaire, and Restorative Sleep Questionnaire, and objectively using an Oura ring. The Profile of Mood States questionnaire and a daily diary were used to evaluate mood, energy and productivity, and record any safety concerns.\nRESULTS: The MgT group maintained good sleep quality and daytime functioning, while placebo declined. From objective Oura ring measurements, MgT significantly (p < 0.05) improved vs placebo deep sleep score, REM sleep score, light sleep time, and activity and readiness parameters activity score, activity daily movement score, readiness score, readiness activity balance, and readiness sleep balance. From subjective questionnaires, MgT significantly (p < 0.05) improved vs placebo behavior upon awakening, energy and daytime productivity, grouchiness, mood and mental alertness. MgT was safe and well tolerated.\nCONCLUSIONS: This showed MgT improved sleep quality, especially deep/REM sleep stages, improved mood, energy, alertness, and daily activity and productivity. These are consistent with how MgT works in neuron cells and animal models, suggesting broader positive impacts on overall brain health.",
+          "authors": [
+            "Heather A Hausenblas",
+            "Tarah Lynch",
+            "Stephanie Hooper",
+            "Aahana Shrestha",
+            "Doug Rosendale",
+            "Jennifer Gu"
+          ],
+          "background": false,
+          "background_why": "",
+          "caution": null,
+          "cited_in_verdict": true,
+          "cites_retracted": null,
+          "contribution": "This showed MgT improved sleep quality, especially deep/REM sleep stages, improved mood, energy, alertness, and daily activity and productivity.",
+          "data_banks": null,
+          "indirect": false,
+          "indirect_reason": "",
+          "journal": "Sleep medicine: X",
+          "kind": "human",
+          "off_topic": null,
+          "pmid": "39252819",
+          "population": null,
+          "publication_types": [
+            "Journal Article"
+          ],
+          "spine": "Study",
+          "tier": "moderate",
+          "title": "Magnesium-L-threonate improves sleep quality and daytime functioning in adults with self-reported sleep problems: A randomized controlled trial.",
+          "type_label": "",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/39252819/",
+          "year": "2024"
+        },
+        {
+          "abstract": "Fibromyalgia (FM) is a complex, widespread pain disorder characterized by symptoms such as fatigue, sleep deprivation, mental fog, mood swings, and headaches. Currently, there are only three FDA-approved medications for FM patients: duloxetine, milnacipran, and pregabalin, with outcomes frequently being inadequate. This research team aims to investigate the effects of diet and lifestyle modifications on FM, with emphasis on anti-inflammatory diet, antioxidants, and gluten-free diets, as well as supplementation with Magnesium, CQ10, and Vitamin D, microbiome, sleep, exercise, and cognitive behavioral therapy. We reviewed the pathophysiology of certain foods that can be proinflammatory with the release of cytokines leading to activation of pain, fatigue and aggravation of the majority of Fibromyalgia symptoms. A literature review was performed by identifying FM articles published between 1994 and 2022 via PubMed and EMBASE databases, with particular emphasis on randomized controlled trials, meta-analysis, and evidence-based treatment guidelines. This review article was completed by a comprehensive narrative review process, in which our team systematically examined relevant scientific literature to provide a comprehensive overview of the significant role that diet and other lifestyle modifications play in mediating symptoms of Fibromyalgia. We propose that diet modifications and lifestyle changes, such as sleep, exercise, and weight loss, can be important steps in managing FM.",
+          "authors": [
+            "Caroline Metyas",
+            "Tun Tun Aung",
+            "Jennifer Cheung",
+            "Marina Joseph",
+            "Andrew M Ballester",
+            "Samy Metyas"
+          ],
+          "background": false,
+          "background_why": "",
+          "caution": null,
+          "cited_in_verdict": true,
+          "cites_retracted": null,
+          "contribution": "",
+          "data_banks": null,
+          "indirect": false,
+          "indirect_reason": "",
+          "journal": "Current rheumatology reviews",
+          "kind": "human",
+          "off_topic": null,
+          "pmid": "38279728",
+          "population": null,
+          "publication_types": [
+            "Journal Article",
+            "Review"
+          ],
+          "spine": "Review",
+          "tier": "moderate",
+          "title": "Diet and Lifestyle Modifications for Fibromyalgia.",
+          "type_label": "Review",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/38279728/",
+          "year": "2024"
+        }
+      ],
+      "tldr": "One review suggested magnesium may help older adults with insomnia fall asleep faster. The reviewers said those studies were of low quality.",
+      "typed": null,
+      "typed_reason": null,
+      "verdict": "complicated"
+    },
+    "snapshot_at": "2026-12-06T04:09:41+00:00",
+    "snapshot_source": "GET https://checkevident.com/?q=Magnesium%20helps%20you%20sleep",
+    "reading_grade": {
+      "short_answer": 8.4,
+      "plain_answer": 8.3
+    },
+    "corrected": {
+      "on": "2026-12-13",
+      "difference": "The page ties the fall asleep faster finding to older adults with insomnia, from one 2021 review of 3 studies and 151 people. The locked answers said it for everyone.",
+      "fields": [
+        "plain_answer",
+        "short answer",
+        "still open",
+        "read_on"
+      ],
+      "source": "page sentences saved on 2026-12-06 in the Queue 20 library review"
+    }
+  },
+  {
+    "claim": "Chicken soup helps you get over a cold",
+    "authority_name": "MedlinePlus",
+    "authority_url": "https://medlineplus.gov/ency/article/002067.htm",
+    "authority_sentence": "Eating chicken soup while you have a cold will not do you any harm, but it will not cure your cold.",
+    "read_on": "2026-12-06",
+    "plain_answer": "MedlinePlus, a US government health site, says eating chicken soup while you have a cold will not do you any harm, but it will not cure your cold. It says warm liquids such as soup may give you relief from your symptoms for a short time. It also says the steam from chicken soup may open up congested noses and throats.",
+    "checked_by": "the site owner",
+    "served": {
+      "breakdown": {
+        "applies_to": "Throat infections (acute respiratory infection) were reviewed (Study 4).",
+        "concluded": [
+          {
+            "n": 4,
+            "said": "Soup may offer modest benefits for ARTIs, particularly for symptom relief and inflammation. Further well-designed studies are needed to evaluate its broader clinical and functional impacts."
+          }
+        ],
+        "contents": "The claim part by part, each study's own conclusion, how big the effect is and who it applies to.",
+        "effect": null,
+        "effect_size": "The abstracts don't report the size of the effect.",
+        "evidence": [
+          "Chicken soup inhibits white blood cell movement in lab settings (Study 1).",
+          "A systematic review found only 4 studies meeting criteria on adults with chest and throat infections (respiratory tract infection) (Study 4).",
+          "The abstracts do not report a specific effect size in patients (Study 4).",
+          "Lab tests used a traditional chicken soup recipe and commercial soups (Study 1).",
+          "The review covered 342 people across the included studies (Study 4)."
+        ],
+        "grade": 10.0,
+        "not_applies_to": "Children and specific patient groups were not the focus of these reviews (Study 4).",
+        "parts": [
+          {
+            "assessment": "Lab tests show anti-inflammatory activity, but human trial data is limited (Studies 1, 4).",
+            "part": "Chicken soup helps you get over a cold",
+            "studies": [
+              1,
+              4
+            ]
+          }
+        ],
+        "populations": [],
+        "rests_on": 2,
+        "says": [
+          "Lab tests show chicken soup can block immune cell movement to reduce inflammation (Study 1).",
+          "But robust clinical trials in humans are still limited (Study 4).",
+          "Who was studied: adults with sudden breathing infections were reviewed (Study 4)."
+        ],
+        "strength": "Lab work shows potential mechanisms, but human clinical trial evidence remains sparse (Studies 1, 4).",
+        "unknowns": "Future trials need to measure exact symptom length and recovery times in humans (Study 4)."
+      },
+      "cached": true,
+      "cached_at": "2026-12-01T23:21:47.315800+00:00",
+      "claim": "Chicken soup helps you get over a cold",
+      "effect_line": "",
+      "evidence": {
+        "background": 0,
+        "background_kinds": [],
+        "background_label": "Background only: animal and lab studies",
+        "described": "8 studies read, 2 used for this verdict. 6 of them off topic for this claim. By study design: 1 strong design, 3 human studies, 4 animal or lab studies. One bar per study, in the order of the list of studies, taller for a stronger kind of study.",
+        "facts": "1 pooled analysis · 1 trial · 6 off topic · published 1994 to 2025",
+        "kinds": [
+          {
+            "kind": "strong",
+            "label": "Strong design"
+          },
+          {
+            "kind": "human",
+            "label": "Human study"
+          },
+          {
+            "kind": "lab",
+            "label": "Animal or lab"
+          }
+        ],
+        "mix": [
+          {
+            "count": 1,
+            "kind": "strong",
+            "label": "strong design",
+            "percent": 12,
+            "tier": "strong"
+          },
+          {
+            "count": 3,
+            "kind": "human",
+            "label": "human studies",
+            "percent": 38,
+            "tier": "human"
+          },
+          {
+            "count": 4,
+            "kind": "lab",
+            "label": "animal or lab studies",
+            "percent": 50,
+            "tier": "lab"
+          }
+        ],
+        "off_topic": 6,
+        "pooled": 1,
+        "read": 8,
+        "registered": 0,
+        "relied_on": 2,
+        "retracted": 0,
+        "strong": 1,
+        "summary": "Based on 8 studies · 2 used for this verdict · 1 strong",
+        "trials": 1,
+        "year_from": 1994,
+        "year_to": 2025
+      },
+      "evidence_line": "The claim: No plain yes or no from the studies reviewed. Based on pooled reviews.",
+      "explanation": "Lab tests show chicken soup can block immune cell movement to reduce inflammation (Study 1). But robust clinical trials in humans are still limited (Study 4).",
+      "first_checked_at": null,
+      "label": "It's complicated",
+      "next_steps": null,
+      "pubmed_url": "https://pubmed.ncbi.nlm.nih.gov/?term=%28chicken%20soup%20OR%20chicken%20broth%29%20AND%20%28common%20cold%20OR%20upper%20respiratory%20tract%20infection%20OR%20cold%20symptoms%29",
+      "review_line": "Checked 1 December 2026, from studies published 2000 to 2025.",
+      "review_when": {
+        "day": "1 December 2026",
+        "iso": "2026-12-01T23:21:47.315800+00:00"
+      },
+      "search_broadened": false,
+      "search_query_used": "(chicken soup OR chicken broth) AND (common cold OR upper respiratory tract infection OR cold symptoms)",
+      "share_url": "https://checkevident.com/?q=Chicken%20soup%20helps%20you%20get%20over%20a%20cold",
+      "still_open": "Large human trials are needed to prove chicken soup actively shortens a cold.",
+      "studies": [
+        {
+          "abstract": "Chicken soup has long been regarded as a remedy for symptomatic upper respiratory tract infections. As it is likely that the clinical similarity of the diverse infectious processes that can result in \"colds\" is due to a shared inflammatory response, an effect of chicken soup in mitigating inflammation could account for its attested benefits. To evaluate this, a traditional chicken soup was tested for its ability to inhibit neutrophil migration using the standard Boyden blindwell chemotaxis chamber assay with zymosan-activated serum and fMet-Leu-Phe as chemoattractants. Chicken soup significantly inhibited neutrophil migration and did so in a concentration-dependent manner. The activity was present in a nonparticulate component of the chicken soup. All of the vegetables present in the soup and the chicken individually had inhibitory activity, although only the chicken lacked cytotoxic activity. Interestingly, the complete soup also lacked cytotoxic activity. Commercial soups varied greatly in their inhibitory activity. The present study, therefore, suggests that chicken soup may contain a number of substances with beneficial medicinal activity. A mild anti-inflammatory effect could be one mechanism by which the soup could result in the mitigation of symptomatic upper respiratory tract infections.",
+          "authors": [
+            "B O Rennard",
+            "R F Ertl",
+            "G L Gossman",
+            "R A Robbins",
+            "S I Rennard"
+          ],
+          "background": false,
+          "background_why": "",
+          "caution": null,
+          "cited_in_verdict": true,
+          "cites_retracted": null,
+          "contribution": "",
+          "data_banks": null,
+          "indirect": false,
+          "indirect_reason": "",
+          "journal": "Chest",
+          "kind": "lab",
+          "off_topic": null,
+          "pmid": "11035691",
+          "population": null,
+          "publication_types": [
+            "Comparative Study",
+            "Journal Article"
+          ],
+          "spine": "Animal or lab",
+          "tier": "moderate",
+          "title": "Chicken soup inhibits neutrophil chemotaxis in vitro.",
+          "type_label": "Comparative Study",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/11035691/",
+          "year": "2000"
+        },
+        {
+          "abstract": "Influenza is an epidemic respiratory illness caused by one of three viral subtypes: A, B, or C. Influenza A causes higher mortality than influenza B and C and is often responsible for pandemics and yearly epidemics of this common, infectious disease. Clinically, patients with influenza present with an abrupt onset of fever, malaise, headache, and a dry, hoarse cough. These symptoms usually last three to five days. Amantadine and rimantadine may be used to prevent and to treat influenza A infection, but not B or C. Ribavirin, however, may be effective treatment for severe influenza pneumonia caused by either A or B subtype, although it is not FDA approved for this application. Annual influenza vaccination should be administered between mid-October and mid-November to any person at increased risk for complications. Health-care workers, those in close contact with high-risk individuals, and personnel vital to community function should also be immunized.",
+          "authors": [
+            "G A Bergen",
+            "S G Gompf",
+            "P A Sakalosky",
+            "J T Sinnott"
+          ],
+          "background": false,
+          "background_why": "",
+          "caution": null,
+          "cited_in_verdict": false,
+          "cites_retracted": null,
+          "contribution": "Set aside: tests something other than what this claim is about.",
+          "data_banks": null,
+          "indirect": false,
+          "indirect_reason": "",
+          "journal": "The Journal of the Florida Medical Association",
+          "kind": "human",
+          "off_topic": "tests something other than what this claim is about",
+          "pmid": "8849975",
+          "population": null,
+          "publication_types": [
+            "Journal Article",
+            "Review"
+          ],
+          "spine": "Review",
+          "tier": "moderate",
+          "title": "Influenza. More than mom and chicken soup.",
+          "type_label": "Review",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/8849975/",
+          "year": "1996"
+        },
+        {
+          "abstract": "Infection with Mycoplasma gallisepticum induces severe lymphoproliferative lesions in multiple sites along the respiratory tract in chickens and turkeys. These immunopathological responses have been well-characterized in chickens, but have not been studied closely in turkeys. The aim of the study described here was to examine the immune responses of turkeys after live vaccination and infection with M. gallisepticum. In a strain comparison study, the mean log10 antibody titre of birds exposed to an aerosol culture of M. gallisepticum strain Ap3AS was found to be significantly higher at day 14 than that of birds exposed to strain 100809/31. In a dose-response study, there was a significant difference in the mean log10 antibody titre between birds exposed to mycoplasma broth and birds exposed to the highest dose of strain Ap3AS at day 7 after exposure. Immunohistochemical analysis of the tracheal mucosa and the air sacs revealed similar patterns of distribution of CD4+ and CD8+ lymphocytes to those seen in the tracheal mucosa of chickens, implicating these cell types in the pathogenesis of respiratory mycoplasmosis in turkeys. Turkeys that had been vaccinated with M. gallisepticum GapA+ ts-11 had significantly higher antibody titres than unvaccinated birds at both 7 and 14 days after challenge with strain Ap3AS. Vaccination with GapA+ ts-11 protected against the lymphoproliferative response to infection with virulent M. gallisepticum in both the tracheal mucosa and the air sacs, suggesting that this strain may be a useful vaccine candidate for use in turkeys.",
+          "authors": [
+            "Dinidu S Wijesurendra",
+            "Anna Kanci",
+            "Kelly A Tivendale",
+            "Joanne M Devlin",
+            "Nadeeka K Wawegama",
+            "Barbara Bacci",
+            "Amir H Noormohammadi",
+            "Philip F Markham",
+            "Glenn F Browning"
+          ],
+          "background": false,
+          "background_why": "",
+          "caution": null,
+          "cited_in_verdict": false,
+          "cites_retracted": null,
+          "contribution": "Set aside: tests something other than what this claim is about.",
+          "data_banks": null,
+          "indirect": false,
+          "indirect_reason": "",
+          "journal": "Avian pathology : journal of the W.V.P.A",
+          "kind": "lab",
+          "off_topic": "tests something other than what this claim is about",
+          "pmid": "28345962",
+          "population": null,
+          "publication_types": [
+            "Journal Article",
+            "Randomized Controlled Trial"
+          ],
+          "spine": "Randomized trial",
+          "tier": "strong",
+          "title": "Immune responses to vaccination and infection with Mycoplasma gallisepticum in turkeys.",
+          "type_label": "Randomized Controlled Trial",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/28345962/",
+          "year": "2017"
+        },
+        {
+          "abstract": "BACKGROUND/OBJECTIVES: Acute respiratory tract infections (ARTIs) are a significant global health burden, contributing to increased healthcare use, absenteeism, and economic strain. While clinical treatments exist, many individuals use traditional dietary remedies such as soup to relieve symptoms. Soup is thought to support recovery through hydration, warmth, nutritional content, and possible anti-inflammatory effects. This systematic review aimed to evaluate the therapeutic effects of soup consumption on adults with ARTIs, focusing on symptom severity, illness duration, absenteeism, immune response, inflammatory biomarkers, and overall well-being.\nMETHODS: A systematic literature search was conducted in February 2024 across MEDLINE, Scopus, CINAHL, the Cochrane Library, clinical trial registries, and supplementary sources. Eligible studies included randomized controlled trials, non-randomized trials, and controlled before-after studies evaluating soup as an intervention for ARTIs. Two reviewers independently screened studies, extracted data, and assessed risk of bias using the Cochrane Risk of Bias 2 tool. A narrative synthesis was undertaken due to heterogeneity in study design and outcome measures. The protocol was registered with PROSPERO (CRD42023481236).\nRESULTS: Four studies (n = 342) met inclusion criteria. Interventions commonly included chicken-based soups with vegetables and herbs. Comparators varied (e.g., no treatment, water, or alternative soup). Findings showed modest reductions in symptom severity and illness duration (by 1-2.5 days). Two studies reported reductions in inflammatory biomarkers (IL-6, TNF-α, CRP). No studies reported on absenteeism or well-being.\nCONCLUSIONS: Soup may offer modest benefits for ARTIs, particularly for symptom relief and inflammation. Further well-designed studies are needed to evaluate its broader clinical and functional impacts.",
+          "authors": [
+            "Sandra Lucas",
+            "Matthew J Leach",
+            "Rachel Kimble",
+            "Joshua Cheyne"
+          ],
+          "background": false,
+          "background_why": "",
+          "caution": null,
+          "cited_in_verdict": true,
+          "cites_retracted": null,
+          "contribution": "Soup may offer modest benefits for ARTIs, particularly for symptom relief and inflammation.",
+          "data_banks": null,
+          "indirect": false,
+          "indirect_reason": "",
+          "journal": "Nutrients",
+          "kind": "strong",
+          "off_topic": null,
+          "pmid": "40647351",
+          "population": null,
+          "publication_types": [
+            "Journal Article",
+            "Systematic Review"
+          ],
+          "spine": "Systematic review",
+          "tier": "strong",
+          "title": "Were Our Grandmothers Right? Soup as Medicine-A Systematic Review of Preliminary Evidence for Managing Acute Respiratory Tract Infections.",
+          "type_label": "Systematic Review",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/40647351/",
+          "year": "2025"
+        },
+        {
+          "abstract": "Influenza (flu) is caused by a highly contagious virus that is spread by coughs and sneezes. Flu symptoms include high fever, chills and sweating, sore throat, weakness, headache, muscle and joint pains, and cough. Older people and those with an underlying medical condition are more likely to develop serious complications, including secondary bacterial pneumonia, primary influenza pneumonia, and inflammation of the brain or heart. There are three types of flu virus: A, B, and C. The flu virus has a unique ability to change its surface structure. This allows it to escape recognition by the body's immune system and cause widespread illness (epidemics and pandemics). Most cases of influenza occur within a 6- to 8-week period during winter and spring. Epidemics occur when there are minor changes in the nature of the virus so that more people within a community are susceptible. Influenza A is more likely to cause epidemics. Pandemics (worldwide epidemics) occur when there are major changes in the virus so that the disease affects a large proportion of people in a geographic region or on more than one continent. The findings presented in this article have many important implications for understanding the influenza A (H1N1) viral pathogenesis, prevention, and treatment. Direct viral cytotoxicity (referred cytopathic effect) is only a fraction of several types of events induced by virus infection. Nitric oxide and oxygen free radicals such as superoxide anion (O2-·) are generated markedly in influenza A (including H1N1) virus-infected host boosts, and these molecular species are identified as the potent pathogenic agents. The mutual interaction of nitric oxide (NO) with O2-· resulting in the formation of peroxynitrite is operative in the pathogenic mechanism of influenza virus pneumonia. Influenza virus infection involves pathological events in which oxygen free radicals play an important role in the pathogenesis. The toxicity and reactivity of oxygen radicals generated in excessive amounts mediate the overreaction of the host's immune response against the organs or tissues in which viruses are replicating, and this may explain the mechanism of tissue injuries observed in influenza virus infection of various types. In this article, the types of protection of carnosine in its bioavailable non-hydrolyzed forms in formulations are considered against reactive oxygen radical species-dependent injury, peroxynitrite damage, and other types of viral injuries in which impaired immune responses to viral pathogens are usually involved. Carnosine (β-alanyl-L-histidine) shows the pharmacological intracellular correction of NO release, which might be one of the important factors of natural immunity in controlling the initial stages of influenza A virus infection (inhibition of virus replication) and virus-induced regulation of cytokine gene expression. The protective effects of orally applied non-hydrolyzed formulated species of carnosine include at least the direct interaction with NO, inhibition of cytotoxic NO-induced proinflammatory condition, and attenuation of the effects of cytokines and chemokines that can exert profound effects on inflammatory cells. These data are consistent with the hypothesis that natural products, such as chicken soup and chicken breast extracts rich in carnosine and its derivative anserine (β-alanyl-1-methyl-L-histidine), could contribute to the pathogenesis and prevention of influenza virus infections and cold but have a limitation due to the susceptibility to enzymatic hydrolysis of dipeptides with serum carnosinase and urine excretion after oral ingestion of a commercial chicken extract. The formulations of non-hydrolyzed in digestive tract and blood natural carnosine peptide and isopeptide (γ-glutamyl-carnosine) products, manufactured at the cGMP-certified facility and patented by the authors, have promise in the control and prevention of influenza A (H1N1) virus infection, cough, and cold.",
+          "authors": [
+            "Mark A Babizhayev",
+            "Anatoliy I Deyev",
+            "Yegor E Yegorov"
+          ],
+          "background": false,
+          "background_why": "",
+          "caution": null,
+          "cited_in_verdict": false,
+          "cites_retracted": null,
+          "contribution": "Set aside: tests something other than what this claim is about.",
+          "data_banks": null,
+          "indirect": false,
+          "indirect_reason": "",
+          "journal": "Journal of basic and clinical physiology and pharmacology",
+          "kind": "human",
+          "off_topic": "tests something other than what this claim is about",
+          "pmid": "23425625",
+          "population": null,
+          "publication_types": [
+            "Journal Article",
+            "Review"
+          ],
+          "spine": "Review",
+          "tier": "moderate",
+          "title": "Non-hydrolyzed in digestive tract and blood natural L-carnosine peptide (\"bioactivated Jewish penicillin\") as a panacea of tomorrow for various flu ailments: signaling activity attenuating nitric oxide (NO) production, cytostasis, and NO-dependent inhibition of influenza virus replication in macrophages in the human body infected with the virulent swine influenza A (H1N1) virus.",
+          "type_label": "Review",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/23425625/",
+          "year": "2013"
+        },
+        {
+          "abstract": "Inducible nitric oxide synthase (iNOS) plays an important role in mediating inflammation. In our studies, we found that iNOS-derived NO was significantly increased in the serum samples of 150 patients infected with influenza A virus in comparison with samples of 140 healthy individuals. In human lung epithelial cells, infection with influenza A virus or stimulation with poly(I:C) + interferon-gamma resulted in increased mRNA and protein levels of both interleukin-32 and iNOS, with subsequent release of NO. Activated macrophages are also a source of nitric oxide (NO), which is largely produced by iNOS in response to proinflammatory cytokines. In this review article, the presented findings have many important implications for understanding the Influenza A (H1N1) viral pathogenesis, prevention, and treatment. The direct viral cytotoxicity (referred cytopathic effect) is only a fraction of several types of events induced by virus infection. Nitric oxide and oxygen free radicals such as superoxide anion (O₂⁻˙) are generated markedly in influenza A (including H1N1) virus-infected host boosts, and these molecular species are identified as the potent pathogenic agents. The mutual interaction of NO with O₂⁻˙ resulting in formation of peroxynitrite is operative in the pathogenic mechanism of influenza virus pneumonia. The toxicity and reactivity of oxygen radicals, generated in excessive amounts mediate the overreaction of the host's immune response against the organs or tissues in which viruses are replicating, and this may explain the mechanism of tissue injuries observed in influenza virus infection of various types. The authors revealed the protection that carnosine and its bioavailable nonhydrolized forms provide against peroxynitrite damage and other types of viral injuries in which immunologic interactions are usually involved. Carnosine (beta-alanyl-L-histidine) shows the pharmacologic intracellular correction of NO release which might be one of the important factors of natural immunity in controlling the initial stages of influenza A virus infection (inhibition of virus replication) and virus-induced regulation of cytokine gene expression. The protective effects of orally applied nonhydrolized formulated species of carnosine include at least direct interaction with nitric oxide, inhibition of cytotoxic NO-induced proinflammatory condition, and attenuation of the effects of cytokines and chemokines that can exert profound effects on inflammatory cells. These data are consistent with the hypothesis that natural products, such as chicken soup and chicken breast extracts rich in carnosine and its derivative anserine (beta-alanyl-1-methyl-L-histidine) could contribute to the pathogenesis and prevention of influenza virus infections and cold but have a limitation due to susceptibility to enzymatic hydrolysis of dipeptides with serum carnosinase and urine excretion after oral ingestion of a commercial chicken extract. The developed and patented by the authors formulations of nonhydrolized in digestive tract and blood natural carnosine peptide and isopeptide (gamma-glutamyl-carnosine) products have a promise in the Influenza A (H1N1) virus infection disease control and prevention.",
+          "authors": [
+            "Mark A Babizhayev",
+            "Anatoly I Deyev"
+          ],
+          "background": false,
+          "background_why": "",
+          "caution": null,
+          "cited_in_verdict": false,
+          "cites_retracted": null,
+          "contribution": "Set aside: tests something other than what this claim is about.",
+          "data_banks": null,
+          "indirect": false,
+          "indirect_reason": "",
+          "journal": "American journal of therapeutics",
+          "kind": "human",
+          "off_topic": "tests something other than what this claim is about",
+          "pmid": "20841992",
+          "population": null,
+          "publication_types": [
+            "Journal Article",
+            "Research Support, Non-U.S. Gov't",
+            "Review"
+          ],
+          "spine": "Review",
+          "tier": "moderate",
+          "title": "Management of the virulent influenza virus infection by oral formulation of nonhydrolized carnosine and isopeptide of carnosine attenuating proinflammatory cytokine-induced nitric oxide production.",
+          "type_label": "Review",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/20841992/",
+          "year": "2012"
+        },
+        {
+          "abstract": "Campylobacter spp. are known to cause campylobacteriosis, a bacterial disease that remains a public health threat. Campylobacter spp. are prevalent in retail meat and liver products, and the prolonged survival of Campylobacter in the low temperatures needed for storage is a challenge for food safety. In this study, RNA-seq was used for the analysis of the C. coli HC2-48 (Cc48) and C. jejuni OD2-67 (Cj67) transcriptomes at 4 °C in a nutrient-rich medium (chicken juice, CJ) and Mueller-Hinton broth (MHB) for 0 h, 0.5 h, 24 h and 48 h. Differentially expressed genes (DEGs) involved in flagellar assembly were highly impacted by low temperatures (4 °C) in C. coli HC2-48, whereas genes related to the ribosome and ribonucleoprotein complex were modulated for C. jejuni OD2-67 at 4 °C. Most of the DEGs in cells grown at 4 °C in the two medium formulations were not significantly expressed at different incubation times. Although more DEGs were observed in CJ as compared to MHB in both Campylobacter strains, the absence of common genes expressed at all incubation times indicates that the food matrix environment is not the sole determinant of differential expression in Campylobacter spp. at low temperatures.",
+          "authors": [
+            "Anand B Karki",
+            "Bhuwan Khatri",
+            "Mohamed K Fakhr"
+          ],
+          "background": false,
+          "background_why": "",
+          "caution": null,
+          "cited_in_verdict": false,
+          "cites_retracted": null,
+          "contribution": "Set aside: tests something other than what this claim is about.",
+          "data_banks": null,
+          "indirect": false,
+          "indirect_reason": "",
+          "journal": "Pathogens (Basel, Switzerland)",
+          "kind": "lab",
+          "off_topic": "tests something other than what this claim is about",
+          "pmid": "37513807",
+          "population": null,
+          "publication_types": [
+            "Journal Article"
+          ],
+          "spine": "Animal or lab",
+          "tier": "moderate",
+          "title": "Transcriptome Analysis of Campylobacter jejuni and Campylobacter coli during Cold Stress.",
+          "type_label": "",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/37513807/",
+          "year": "2023"
+        },
+        {
+          "abstract": "Concern has been expressed that the ability of heat-injured Listeria monocytogenes cells to resuscitate during refrigerated storage of food may lead to underestimation of their heat resistance. The recovery of heat-injured L. monocytogenes was therefore examined as a function of incubation temperature and composition of recovery medium. Heat-injured cells exhibited a broad optimum temperature for recovery centered around 20-25 degrees C. The best recovery medium of those tested was blood agar. Incubation of cells in broth or chicken slurry at 5 degrees C (cold-enrichment) did not allow repair of potentially lethal injury i.e. it did not allow recovery of cells that would otherwise have died if incubated at a higher temperature. In some cases incubation of heat-injured cells at 5 degrees C resulted in death of a proportion of the population. Repair of sublethal heat-injury, measured as the time of incubation in tryptone soya broth needed to regain the ability to grow on Listeria selective agar, was slower and less complete at 25 degrees C than at 2 degrees C; repair took 10-15 h at 25 degrees C compared with 8-12 days at 5 degrees C. Refrigeration of heat-treated foods should not therefore increase the risk that heat-injured cells will recover from the heat treatment.",
+          "authors": [
+            "B M Mackey",
+            "E Boogard",
+            "C M Hayes",
+            "J Baranyi"
+          ],
+          "background": false,
+          "background_why": "",
+          "caution": null,
+          "cited_in_verdict": false,
+          "cites_retracted": null,
+          "contribution": "Set aside: tests something other than what this claim is about.",
+          "data_banks": null,
+          "indirect": false,
+          "indirect_reason": "",
+          "journal": "International journal of food microbiology",
+          "kind": "lab",
+          "off_topic": "tests something other than what this claim is about",
+          "pmid": "7986674",
+          "population": null,
+          "publication_types": [
+            "Journal Article",
+            "Research Support, Non-U.S. Gov't"
+          ],
+          "spine": "Animal or lab",
+          "tier": "moderate",
+          "title": "Recovery of heat-injured Listeria monocytogenes.",
+          "type_label": "",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/7986674/",
+          "year": "1994"
+        }
+      ],
+      "tldr": "MedlinePlus says warm liquids such as soup may give you relief from your symptoms for a short time. It says chicken soup will not cure your cold.",
+      "typed": null,
+      "typed_reason": null,
+      "verdict": "complicated"
+    },
+    "snapshot_at": "2026-12-06T04:09:50+00:00",
+    "snapshot_source": "GET https://checkevident.com/?q=Chicken%20soup%20helps%20you%20get%20over%20a%20cold",
+    "reading_grade": {
+      "short_answer": 4.6,
+      "plain_answer": 7.6
+    },
+    "corrected": {
+      "on": "2026-12-13",
+      "difference": "The locked answers said studies have not shown a faster recovery and that soup may soothe swelling. No saved page sentence mentions studies or swelling. The page says flatly that soup will not cure your cold, and that warm liquids may give relief for a short time. Still open is the engine's own sentence from main, kept because no saved sentence says what is still not known.",
+      "fields": [
+        "plain_answer",
+        "short answer",
+        "read_on"
+      ],
+      "source": "page sentences saved on 2026-12-06 in the Queue 20 library review"
+    }
+  }
+]

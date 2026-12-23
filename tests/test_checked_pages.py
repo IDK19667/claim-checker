@@ -227,10 +227,16 @@ _miss_hit = [(e["id"], m["text"]) for e in PAGES for m in e["miss"]
              if checked_pages.match(m["text"]) is not None or library.lookup(m["text"]) is not None
              or library.lookup_fold(m["text"]) is not None]
 t("data: every near miss returns None from match, library.lookup and library.lookup_fold", _miss_hit == [], _miss_hit)
-# The same rule on the fixture, so the check itself is shown to work whatever the data file holds.
+# The same rule on the fixture and on a library that is not empty (the two entries shipped last, kept as a test
+# fixture), so the check itself is shown to work whatever the two data files hold.
+library.PATH = str(ROOT / "tests" / "fixtures" / "library_two_entries.json")
 t("data rule on the fixture: its near misses reach no held page and no library page",
-  all(checked_pages.match(m["text"], P) is None and library.lookup(m["text"]) is None
-      and library.lookup_fold(m["text"]) is None for m in F["miss"]))
+  len(library.live()) == 2 and all(checked_pages.match(m["text"], P) is None and library.lookup(m["text"]) is None
+                                   and library.lookup_fold(m["text"]) is None for m in F["miss"]))
+t("data rule on the fixture: a near miss that is a library entry's claim would be caught, by wording and by fold",
+  library.lookup("Magnesium helps you sleep") is not None
+  and library.lookup_fold("Does magnesium help you sleep?") is not None)
+library.PATH = str(ROOT / "checked_library.json")
 
 
 def _claims(name, field="claim"):
@@ -246,12 +252,25 @@ t("dev sets: 15 safety, 35 life-stage, 21 regression and 47 negated claims are r
 _dev_hit = [(c, checked_pages.match(c)["id"]) for c in DEV if checked_pages.match(c) is not None]
 t("data: no development claim reaches a held page", _dev_hit == [], _dev_hit)
 _lib_claims = [e["claim"] for e in json.loads((ROOT / "checked_library.json").read_text(encoding="utf-8"))]
-_lib_clash = [e["id"] for e in PAGES if any(e["claim"] == c or db.claim_fold(e["claim"]) == db.claim_fold(c)
-                                            for c in _lib_claims)]
-t("data: no held page's claim is a library entry's claim, by wording or fold", _lib_clash == [], _lib_clash)
-_lib_folds = {db.claim_fold(c) for c in _lib_claims}
-_reach_clash = [(e["id"], r) for e in PAGES for r in e["reach"] if db.claim_fold(r) in _lib_folds]
-t("data: no held page's reach wording folds to a library entry's claim", _reach_clash == [], _reach_clash)
+
+
+def claim_clash(pages, claims):
+    return [e["id"] for e in pages if any(e["claim"] == c or db.claim_fold(e["claim"]) == db.claim_fold(c) for c in claims)]
+
+
+def reach_clash(pages, claims):
+    folds = {db.claim_fold(c) for c in claims}
+    return [(e["id"], r) for e in pages for r in e["reach"] if db.claim_fold(r) in folds]
+
+
+t("data: no held page's claim is a library entry's claim, by wording or fold", claim_clash(PAGES, _lib_claims) == [],
+  claim_clash(PAGES, _lib_claims))
+t("data: no held page's reach wording folds to a library entry's claim", reach_clash(PAGES, _lib_claims) == [],
+  reach_clash(PAGES, _lib_claims))
+t("library rule on the fixture: a library entry with the page's claim or with a reach wording would be caught",
+  claim_clash([F], ["Does fixture tea cure colds?"]) == [F["id"]]
+  and reach_clash([F], ["Fixture tea can cure colds"]) == [(F["id"], "Fixture tea can cure colds")]
+  and claim_clash([F], ["Magnesium helps you sleep"]) == reach_clash([F], ["Magnesium helps you sleep"]) == [])
 t("dev rule on the fixture: a development claim given as a reach wording would be caught",
   checked_pages.match(DEV[0], [fixture(reach=F["reach"][:4] + [DEV[0]])]) is not None)
 os.environ.pop("CHECKED_LIBRARY", None)
