@@ -5225,3 +5225,6 @@ What was deliberately rejected:
   | Dropped in the fix round, reason not written down | `flu-vaccine-pregnancy`, `alcohol-before-bed-sleep` (both had passed their first check) |
 
 - Wording rule for held pages: a page says "AI-checked against sources", never "doctor-reviewed" or "reviewed by", and validation refuses those words.
+- D22. The live run with the library switched ON is not made. The live test runner (run_final_r2.py) stops itself when the library is on, and that stop was not bypassed or worked around. The library-sprint branch waits for the owner's answer. The code reading in ON_OFF_CHECK.md says ON gives the same answers as OFF while checked_pages.json holds no entries, but that is a reading of the code, not a run.
+- D23. Pin rule: the test wordings of a held page may only be changed, and their pin updated, after someone has read the new wordings against the page.
+- D24. The caution branch q22-caution-main at 4109af5 is not merged, because its two reviewers disagreed. One said merge; the other found that on some nursing or unborn baby claims the shared link card, and rarely the shared image, loses the "who to ask" sentence that main shows (seen only with made-up guidance).
