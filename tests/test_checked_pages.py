@@ -339,10 +339,23 @@ APPROVED = {
     "stretch-mark-creams": ("2026-12-23",
         "ffefef51fdfe1fccd309ef329d8cd8cc81066552054ff67f51e34b41f87ceedd"),
 }
+# The wordings that reach a page and the near misses that must not are pinned the same way: they decide which question
+# gets which answer. If this fails, put the wording back. A changed wording can bring the page's answer to a question it
+# does not answer, so a new figure goes in here only after someone has read the wording against the page.
+PINNED_WORDINGS = ("reach", "miss")
+APPROVED_WORDINGS = {
+    "kava-liver": "cdbb352afc3e6204335551e2a1bbbcb2796511a7c2accabca5b7002b8d6198b9",
+    "horse-chestnut-veins": "c3b6a7d04d109587245ea4c09f015cfb98f50e8e5457d130bf65c8251143bc23",
+    "garcinia-cambogia-weight-loss": "b4a1c2f16598caa9a26cdde33fc74635d026bd7e6b5049a0fdf1e50587e5668b",
+    "mistletoe-cancer": "a2dd2c52661d1c9da260743d1a7f5a5a3c9c9a57b5e2eb4c2da6d18ab4607da4",
+    "evening-primrose-pms": "7f861857119eabd960e6d547b0105da30acc96c513151e61dd0ef7398e16b945",
+    "licorice-digestion": "1c39dfb9ba66ab8f1067650abb8c35a4469b6a68edcf54d1fcd2ddf095a78d4f",
+    "stretch-mark-creams": "27e76bf82fd023e4bbd9a366bceb0f226318e5d70918a56618067ae7cac1d4c5",
+}
 
 
-def fingerprint(e):
-    return hashlib.sha256(json.dumps([e[k] for k in PINNED], sort_keys=True, ensure_ascii=False).encode()).hexdigest()
+def fingerprint(e, keys=PINNED):
+    return hashlib.sha256(json.dumps([e[k] for k in keys], sort_keys=True, ensure_ascii=False).encode()).hexdigest()
 
 
 _now = {e["id"]: (e["locked_on"], fingerprint(e)) for e in PAGES}
@@ -350,9 +363,20 @@ t("data: the held pages are the approved ones, no more and no fewer", set(_now) 
   set(_now) ^ set(APPROVED))
 for i, approved in APPROVED.items():
     t(f"data: {i} says word for word what its two checkers passed", _now.get(i) == approved, _now.get(i))
+_wordings = {e["id"]: fingerprint(e, PINNED_WORDINGS) for e in PAGES}
+for i, approved in APPROVED_WORDINGS.items():
+    t(f"data: {i} lists the approved reach wordings and near misses, unchanged", _wordings.get(i) == approved, _wordings.get(i))
+_table = json.loads((ROOT / "tests" / "library_matching.json").read_text(encoding="utf-8"))
+_table_wrong = [e["id"] for e in PAGES
+                if _table.get(e["claim"]) != {"reach": e["reach"], "miss": [m["text"] for m in e["miss"]]}]
+t("data: every held page has pinned wordings, and tests/library_matching.json lists the same ones",
+  set(_wordings) == set(APPROVED_WORDINGS) and _table_wrong == [], (set(_wordings) ^ set(APPROVED_WORDINGS), _table_wrong))
 t("pin rule on the fixture: a change at any place in any pinned field changes the fingerprint",
   all(fingerprint(with_(p, "changed")) != fingerprint(F) for p in places(F) if p[0] in PINNED)
   and fingerprint(fixture()) == fingerprint(F))
+t("pin rule on the fixture: a change at any place in a reach or miss wording changes the fingerprint",
+  all(fingerprint(with_(p, "changed"), PINNED_WORDINGS) != fingerprint(F, PINNED_WORDINGS)
+      for p in places(F) if p[0] in ("reach", "miss")))
 
 # ---- the app does not import or read them ------------------------------------------------------------------------
 # Every Python file in the repo, found on disk so a new module is covered the day it is added. Left out: the held
