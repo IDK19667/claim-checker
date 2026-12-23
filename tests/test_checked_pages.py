@@ -317,10 +317,17 @@ t("dev rule on the fixture: a development claim given as a reach wording would b
 os.environ.pop("CHECKED_LIBRARY", None)
 
 # ---- the app does not import or read them ------------------------------------------------------------------------
-_serving = [ROOT / "app.py", ROOT / "display.py", ROOT / "library.py", ROOT / "og.py", ROOT / "db.py"]
-_serving += sorted((ROOT / "templates").rglob("*")) + sorted((ROOT / "static").glob("*.js"))
+# Every Python file in the repo, found on disk so a new module is covered the day it is added. Left out: the held
+# pages' own module, the tests, the archive in _old, and hidden folders (.venv, .claude).
+_python = sorted(p for top in ROOT.iterdir() if not top.name.startswith(".") and top.name not in ("tests", "_old")
+                 for p in ([top] if top.is_file() else top.rglob("*.py"))
+                 if p.suffix == ".py" and p != ROOT / "checked_pages.py")
+t("app: the files searched for checked_pages include the engine, not only the serving files",
+  {"app.py", "breakdown.py", "db.py", "display.py", "evidence.py", "library.py", "og.py", "pubmed.py", "verdict.py"}
+  <= {p.name for p in _python if p.parent == ROOT}, [p.name for p in _python])
+_serving = _python + sorted((ROOT / "templates").rglob("*")) + sorted((ROOT / "static").glob("*.js"))
 _mentions = [str(p.relative_to(ROOT)) for p in _serving if p.is_file() and "checked_pages" in p.read_text(encoding="utf-8")]
-t("app: app.py, display.py, library.py, og.py, db.py, templates and static scripts never mention checked_pages",
+t("app: no Python file outside the tests, no template and no static script mentions checked_pages",
   _mentions == [] and (ROOT / "templates" / "index.html").is_file(), _mentions)
 _probe = subprocess.run([sys.executable, "-c", "import sys, checked_pages; print('app' in sys.modules)"],
                         cwd=str(ROOT), capture_output=True, text=True,
