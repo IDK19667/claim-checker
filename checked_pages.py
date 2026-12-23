@@ -10,6 +10,7 @@ wordings, compared by the engine's fold (db.claim_fold). No model, no network.
 import json
 import os
 import re
+import unicodedata
 import urllib.parse
 from datetime import date
 
@@ -36,6 +37,8 @@ _DASH = re.compile("[\u2013\u2014]")
 _REVIEWED = re.compile(r"doctor[\s-]*reviewed|reviewed\s+by|medically\s+reviewed", re.I)
 _DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
 _ID = re.compile(r"[a-z0-9]+(-[a-z0-9]+)*")
+# Four Hangul fillers and the empty Braille cell: Unicode calls them letters and a symbol, and nothing shows.
+_BLANK = "\u115f\u1160\u3164\uffa0\u2800"
 
 
 def load(path=None) -> list:
@@ -49,7 +52,8 @@ def load(path=None) -> list:
 
 
 def _text(v) -> bool:
-    return isinstance(v, str) and v.strip() != ""
+    """Text with at least one character a reader can see: not a space, a control or invisible one, or a lone accent."""
+    return isinstance(v, str) and any(unicodedata.category(c)[0] not in "CZM" and c not in _BLANK for c in v)
 
 
 def _is_date(v) -> bool:

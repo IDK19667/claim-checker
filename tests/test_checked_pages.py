@@ -252,6 +252,20 @@ t("malformed: any wrong type at any place in an entry is reported and skipped, a
 t("malformed: a whole entry of the wrong type is reported and skipped, and the good page still matches",
   all(malformed_result(v) == "ok" for v in WRONG_TYPES))
 
+# Characters a reader cannot see: control characters, zero width ones, a byte order mark, direction marks, a soft hyphen,
+# fillers and blanks that Unicode calls letters or symbols, a variation selector, half of a surrogate pair.
+UNSEEN = ("\x00", "\x07\x1b", "\x7f", "\u200b", "\u200d\u2060", "\ufeff", "\u200e\u202e", "\u00ad", "\u3164", "\u115f\u1160",
+          "\uffa0", "\u2800", "\ufe0f", "\U000e0041", "\ud800", " \u200b\n\u00a0 ")
+_wrong = [(p, ascii(v), r) for p in places(F) for v in UNSEEN if (r := malformed_result(with_(p, v))) != "ok"]
+t("malformed: a field of only invisible or control characters, at any place, is reported and skipped, and the good page "
+  "still matches", _wrong == [], _wrong[:5])
+t("problems: a field of only invisible or control characters is reported as empty",
+  all(f"empty:{k}" in checked_pages.problems(fixture(**{k: v})) for v in UNSEEN
+      for k in ("claim", "short_answer", "plain_answer", "careful", "see_doctor", "still_open")))
+t("problems: text with an invisible character in it, or in another script, still counts as text",
+  all("empty:careful" not in checked_pages.problems(fixture(careful=v))
+      for v in ("Soft\u00adhyphen.", "\u200bTea", "\u8336", "\u091a\u093e\u092f", "\ucc28", "7", "?")))
+
 
 def nested(depth, kind):
     """Lists or objects inside each other, depth levels deep."""
