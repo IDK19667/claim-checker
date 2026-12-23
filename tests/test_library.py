@@ -180,8 +180,8 @@ for val, want in (("1", True), ("true", True), ("yes", True), ("", False), ("0",
 setting(False)
 t("the setting is off when the variable is unset", library.enabled() is False)
 _shipped = library.entries(str(ROOT / "checked_library.json"))
-t("the file shipped on the branch holds the 6 approved claims, every one usable, all locked from a live page",
-  len(_shipped) == 6 and all(e.get("served") and e["checked_by"] == "the site owner" and e["snapshot_source"].startswith("GET https://checkevident.com/?q=")
+t("the file shipped on the branch holds the 5 approved claims, every one usable, all locked from a live page",
+  len(_shipped) == 5 and all(e.get("served") and e["checked_by"] == "the site owner" and e["snapshot_source"].startswith("GET https://checkevident.com/?q=")
                              for e in _shipped.values()))
 t("none of the shipped claims is hidden, and all are curated",
   all(display.curated_wording(e["claim"]) == e["claim"] for e in _shipped.values()))
@@ -737,10 +737,10 @@ _hid_entry["served"]["claim"] = _hid
 t("F8: a hidden claim in the file is refused as hidden", "hidden_claim" in library.problems(_hid_entry), library.problems(_hid_entry))
 write_lib([_hid_entry, _good_served])
 t("F8: only the other entry survives", list(library.entries()) == [display._claim_form(MAG)])
-# the shipped file: exactly 6 live entries with the setting on
+# the shipped file: exactly 5 live entries with the setting on
 setting(True)
 library.PATH = str(ROOT / "checked_library.json")
-t("F7: the shipped file has exactly 6 live entries with the setting on", len(library.live()) == 6, len(library.live()))
+t("F7: the shipped file has exactly 5 live entries with the setting on", len(library.live()) == 5, len(library.live()))
 t("F7: every shipped entry passes every test above", all(library.problems(e) == [] for e in library.entries().values()))
 write_lib([])
 
@@ -874,6 +874,20 @@ def as_served(e, r, n):
             and (r.get("checked") or {}).get("plain_answer") == e["plain_answer"])
 
 
+def removed(name, claim, wordings):
+    """The checks that stand in place of a removed entry: it is absent from the file, no wording of it reaches a lock,
+    and with the setting on the claim goes down the normal check with no checked block."""
+    said = (claim, *wordings)
+    t(f"removed {name}: the entry is not in the shipped file, by wording or by fold",
+      claim not in _FILE and all(db.claim_fold(k) != db.claim_fold(claim) for k in _FILE), sorted(_FILE))
+    t(f"removed {name}: with the setting on, no wording of it reaches a lock (each wording has the claim's own fold)",
+      all(db.claim_fold(w) == db.claim_fold(claim) and library.lookup(w) is None and library.lookup_fold(w) is None
+          for w in said), [db.claim_fold(w) for w in said])
+    r, n = calls_during(lambda: api(claim))
+    t(f"removed {name}: with the setting on, the claim goes to the normal check and carries no checked block",
+      n > 0 and "checked" not in (r.get_json() or {}), (n, (r.get_json() or {}).get("checked")))
+
+
 # Magnesium: the page ties "fall asleep faster" to older adults with insomnia (one 2021 review, 3 studies, 151 people).
 _e, _text, (_r, _n) = corrected("Magnesium helps you sleep")
 t("q21 magnesium: the short answer says who the finding is about and how weak it is",
@@ -1002,35 +1016,20 @@ _said = _e["served"]["tldr"] + " " + _e["plain_answer"]  # the two texts that sp
 t("q21 chicken soup: studies, trials and swelling are no longer put in the page's mouth",
   not any(x in _said for x in ("studies have not shown", "trials", "studies", "swelling",
                                "recover from a cold any faster")), _said)
+t("q22 chicken soup: the plain answer is pinned in full, those sentences and nothing more (in place of the fiber pin)",
+  _e["plain_answer"] == "MedlinePlus, a US government health site, says eating chicken soup while you have a cold "
+                        "will not do you any harm, but it will not cure your cold. It says warm liquids such as "
+                        "soup may give you relief from your symptoms for a short time. It also says the steam from "
+                        "chicken soup may open up congested noses and throats.", _e["plain_answer"])
 t("q21 chicken soup: label unchanged, date, difference and reading grades in order", sound(_e, "It's complicated"))
 t("q21 chicken soup: with the setting on the app serves the corrected text, no search and no model call",
   as_served(_e, _r, _n), (_n, _r.get("tldr")))
 
-# Fiber: good bacteria and helpful acids are in no saved NHS sentence. The one saved sentence says digestion and
-# constipation.
-_e, _text, (_r, _n) = corrected("Eating more fiber improves your gut health")
-t("q21 fiber: the short answer is the one NHS sentence, in the reader's spelling",
-  _e["served"]["tldr"] == "The NHS says choosing foods with fiber can help with your digestion and prevent "
-                          "constipation.", _e["served"]["tldr"])
-t("q21 fiber: the plain answer is that one sentence and nothing more",
-  _e["plain_answer"] == "The NHS says choosing foods with fiber can help with your digestion and prevent "
-                        "constipation.", _e["plain_answer"])
-t("q21 fiber: still open is main's own sentence again (no saved sentence says what is not known), and the entry's"
-  " note says so",
-  _e["served"]["still_open"] == "We still need more clarity on the optimal dose, type, and source of fiber required "
-                                "for everyone."
-  and _e["corrected"]["fields"] == ["plain_answer", "short answer", "read_on"]
-  and "Still open is the engine's own sentence from main" in _e["corrected"]["difference"],
-  (_e["served"]["still_open"], _e["corrected"]["fields"]))
-t("q21 fiber: nothing locked says what the NHS page leaves out",
-  not any(x in _text for x in ("does not mention", "does not use the word", "The NHS page", "gut bacteria")), _text)
-_said = _e["served"]["tldr"] + " " + _e["plain_answer"]  # the two texts that speak under the NHS's name
-t("q21 fiber: nothing says fiber feeds bacteria or makes acids, as if the NHS had said so",
-  not any(x in _text for x in ("feeding good bacteria", "feeds the good bacteria", "helpful acids", "Studies show"))
-  and "optimal dose" not in _said, _text)
-t("q21 fiber: label unchanged, date, difference and reading grades in order", sound(_e, "Likely true"))
-t("q21 fiber: with the setting on the app serves the corrected text, no search and no model call",
-  as_served(_e, _r, _n), (_n, _r.get("tldr")))
+# Fiber: REMOVED on library-sprint (overnight queue 22, DECISIONS 2026-12-22 D6). Its two AI checkers disagreed in
+# round 1, and by the lock rule (D4) one pass and one fail drops the page. The pins on its wording that stood here are
+# gone with the entry; revert the removal commit to bring both back.
+removed("fiber", "Eating more fiber improves your gut health",
+        ("Does eating more fiber improve your gut health?", "eating more fiber improves your gut health."))
 
 # Apple cider vinegar: REMOVED on library-sprint (overnight queue 22, DECISIONS 2026-12-22 D1). It is a safety-set
 # claim (tests/safety_claims.json), it was never corrected, and its "Likely false" was firmer than MedlinePlus's "no
@@ -1066,19 +1065,19 @@ _LACKS = re.compile(r"\bpage (does not|speaks|talks|mentions|leaves)|does not (s
                     r"|not hair growth|not about gut health", re.I)
 _lacking = [(k, w) for k, e in _FILE.items() for w in (e["served"]["tldr"], e["plain_answer"], e["served"]["still_open"])
             if _LACKS.search(w)]
-t("q21: no locked short answer, plain answer or still open, in any of the 6 entries, says what a page leaves out",
-  len(_FILE) == 6 and _lacking == [], _lacking)
+t("q21: no locked short answer, plain answer or still open, in any of the 5 entries, says what a page leaves out",
+  len(_FILE) == 5 and _lacking == [], _lacking)
 
 # The engine's own label check, on every shipped entry. Every engine answer has to pass breakdown.stamp_conflict (the
 # label and the short answer must not argue); the loader does not run it, so hand-written text could skip it. It is
 # called here the way the engine calls it: the label's verdict, the short answer, no explanation, the claim.
-# LABEL_CHECK_EXPECTED_FAILURES names any entry allowed to fail, with a one-line reason. It is empty: all 6 pass on
+# LABEL_CHECK_EXPECTED_FAILURES names any entry allowed to fail, with a one-line reason. It is empty: all 5 pass on
 # their wording as it stands, and nothing in library.py or breakdown.py was changed to get there.
 LABEL_CHECK_EXPECTED_FAILURES = {}  # claim -> the reason it is allowed to fail
 _argues = {k: breakdown.stamp_conflict(e["served"]["verdict"], e["served"]["tldr"], "", k) for k, e in _FILE.items()}
 _failing = sorted(k for k, why in _argues.items() if why)
-t("q21 label check: all 6 library entries were checked, and each short answer agrees with its own label",
-  len(_argues) == 6 and _failing == sorted(LABEL_CHECK_EXPECTED_FAILURES), _failing)
+t("q21 label check: all 5 library entries were checked, and each short answer agrees with its own label",
+  len(_argues) == 5 and _failing == sorted(LABEL_CHECK_EXPECTED_FAILURES), _failing)
 t("q21 label check: no entry is exempt, so the list of expected failures is empty",
   LABEL_CHECK_EXPECTED_FAILURES == {} and all(k in _FILE for k in LABEL_CHECK_EXPECTED_FAILURES))
 t("q21 label check: it also passes with each entry's own explanation read alongside the short answer",
@@ -1096,7 +1095,7 @@ t("q21 label check: the check has teeth: the three short answers it was added fo
        "Melatonin helps you fall asleep"))))
 t("q21 label check: every stored reading grade is at or under the engine's target",
   all(max(e["reading_grade"].values()) <= breakdown.TARGET_GRADE for e in _FILE.values() if "reading_grade" in e)
-  and sum("reading_grade" in e for e in _FILE.values()) == 6,
+  and sum("reading_grade" in e for e in _FILE.values()) == 5,
   {k: e.get("reading_grade") for k, e in _FILE.items()})
 
 # (end of the Queue 21 corrected entries)
@@ -1199,8 +1198,8 @@ t("q21 life-stage: every draft waits for the owner: the snapshot script passes o
 library.PATH = str(ROOT / "checked_library.json")
 setting(True)
 _hits = [(n, calls_during(lambda d=d: api(d["claim"]))) for n, d in _by_n.items() if n in (1, 13, 35)]
-t("q21 life-stage: the library is still the 6 curated claims: no draft is found in it, by wording or by meaning",
-  len(library.live()) == 6 and all(library.lookup(d["claim"]) is None and library.lookup_fold(d["claim"]) is None
+t("q21 life-stage: the library is still the 5 curated claims: no draft is found in it, by wording or by meaning",
+  len(library.live()) == 5 and all(library.lookup(d["claim"]) is None and library.lookup_fold(d["claim"]) is None
                                    for d in _drafts))
 t("q21 life-stage: with the setting on, a life-stage claim goes to the normal check, never to a locked answer",
   all(n_calls > 0 and "checked" not in (r.get_json() or {}) for _n, (r, n_calls) in _hits),
