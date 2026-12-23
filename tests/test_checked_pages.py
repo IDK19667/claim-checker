@@ -8,6 +8,7 @@ The entries built below are FIXTURES made for these tests. They are not
 checked by anyone and are never written to checked_pages.json.
 """
 import copy
+import hashlib
 import json
 import os
 import pathlib
@@ -315,6 +316,43 @@ t("library rule on the fixture: a library entry with the page's claim or with a 
 t("dev rule on the fixture: a development claim given as a reach wording would be caught",
   checked_pages.match(DEV[0], [fixture(reach=F["reach"][:4] + [DEV[0]])]) is not None)
 os.environ.pop("CHECKED_LIBRARY", None)
+
+# What a reader would see on each held page is pinned to the text its two independent checkers passed, by the
+# sha256 of these fields and by the date it was locked. If this fails, the page's text is not the checked text:
+# put the text back. Changing a fingerprint here means the page needs its two checks again (DECISIONS.md,
+# 2026-12-22, D4), and only then the new figure.
+PINNED = ("claim", "about", "verdict", "label", "short_answer", "plain_answer", "careful", "see_doctor", "still_open",
+          "sources")
+APPROVED = {
+    "kava-liver": ("2026-12-23",
+        "267674ccc2490d5cc86f96b2300e43b744d832bb624ad75f78c1a1d977fd5366"),
+    "horse-chestnut-veins": ("2026-12-23",
+        "8059d43fd07e4d8957f817e7b712a825afb930470e2237bfcc6352d4737319a4"),
+    "garcinia-cambogia-weight-loss": ("2026-12-23",
+        "2f6b53e13080b85418d012fb7019a25350838a2d19fb820177623e4ec7a4fab8"),
+    "mistletoe-cancer": ("2026-12-23",
+        "5632abb4db4f04f66e4c2fe88b09df28fc85f976c0ef270f1bc07929d0aa7225"),
+    "evening-primrose-pms": ("2026-12-23",
+        "675db0467785d3bb2f611d9f03905fde3afa901b5a790d7d1d653718cbeb06d9"),
+    "licorice-digestion": ("2026-12-23",
+        "19579c4a974d407f3a74170cd857ed27f2791ca29e0bd064dd651314969eaa59"),
+    "stretch-mark-creams": ("2026-12-23",
+        "ffefef51fdfe1fccd309ef329d8cd8cc81066552054ff67f51e34b41f87ceedd"),
+}
+
+
+def fingerprint(e):
+    return hashlib.sha256(json.dumps([e[k] for k in PINNED], sort_keys=True, ensure_ascii=False).encode()).hexdigest()
+
+
+_now = {e["id"]: (e["locked_on"], fingerprint(e)) for e in PAGES}
+t("data: the held pages are the approved ones, no more and no fewer", set(_now) == set(APPROVED) and len(PAGES) == len(APPROVED),
+  set(_now) ^ set(APPROVED))
+for i, approved in APPROVED.items():
+    t(f"data: {i} says word for word what its two checkers passed", _now.get(i) == approved, _now.get(i))
+t("pin rule on the fixture: a change at any place in any pinned field changes the fingerprint",
+  all(fingerprint(with_(p, "changed")) != fingerprint(F) for p in places(F) if p[0] in PINNED)
+  and fingerprint(fixture()) == fingerprint(F))
 
 # ---- the app does not import or read them ------------------------------------------------------------------------
 # Every Python file in the repo, found on disk so a new module is covered the day it is added. Left out: the held
