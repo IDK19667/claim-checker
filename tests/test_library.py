@@ -184,6 +184,42 @@ for val, want in (("1", True), ("true", True), ("yes", True), ("", False), ("0",
     t(f"setting {val!r} is {'on' if want else 'off'}", library.enabled() is want)
 setting(False)
 t("the setting is off when the variable is unset", library.enabled() is False)
+
+# ---- the committed default is OFF (owner, 2026-12-23: ON only on this Mac, through the live test runner's flag) ---
+# These fail if the default is ever ON. They are never loosened to let it on: that is the owner's decision (D25).
+JUNK = (" ", " 1", "1 ", "\t1", "01", "1.0", "+1", "2", "-1", "11", "True", "Yes", "YES", "ON", "y", "t", "enabled", "null",
+        "None", "false", "off", "'1'", '"1"', "1,true", "yes please")
+
+
+def on_with(val):
+    os.environ["CHECKED_LIBRARY"] = val
+    return library.enabled()
+
+
+t("default: no junk value turns the library on", [v for v in JUNK if on_with(v)] == [], [v for v in JUNK if on_with(v)])
+setting(False)
+# The whole app in a new process, as a server starts it, with the variable unset. The key file is not read.
+_fresh = subprocess.run(
+    [sys.executable, "-c", "import dotenv; dotenv.load_dotenv = lambda *a, **k: None\n"
+                           "import os, app, library; print(library.enabled(), 'CHECKED_LIBRARY' in os.environ)"],
+    cwd=ROOT, env=dict(os.environ, DB_PATH=os.path.join(_tmp, "fresh.db")), capture_output=True, text=True, timeout=120)
+t("default: the app started with the variable unset has the library off, and no Python code sets the variable",
+  _fresh.stdout.split() == ["False", "False"], _fresh.stdout + _fresh.stderr[-300:])
+# Every committed file outside the tests and the archives: deploy and config files, workflows, scripts, app code, docs.
+# The name may stand only where it is read, in one template comment and in the decision log. Any other place fails,
+# even one that says off, so that a person looks at it.
+MAY_NAME_IT = {"library.py", "templates/index.html", "DECISIONS.md"}
+if (ROOT / ".git").exists():
+    _committed = subprocess.run(["git", "ls-files", "-z"], cwd=ROOT, capture_output=True, text=True).stdout.split("\0")
+else:  # a git archive export holds committed files only
+    _committed = [p.relative_to(ROOT).as_posix() for p in ROOT.rglob("*")]
+_committed = [f for f in _committed if f.split("/")[0] not in ("tests", "_old", "research") and "__pycache__" not in f
+              and os.path.basename(f) != ".env" and (ROOT / f).is_file()]
+t("default: the scan below reads the deploy files, the env example, the workflow and the app code",
+  {"render.yaml", "Procfile", ".env.example", ".github/workflows/keep-awake.yml", "app.py", "library.py"} <= set(_committed))
+_names_it = {f for f in _committed if b"CHECKED_LIBRARY" in (ROOT / f).read_bytes()}
+t("default: no committed deploy file, config file, workflow, start command or other code names CHECKED_LIBRARY",
+  "library.py" in _names_it and _names_it <= MAY_NAME_IT, sorted(_names_it - MAY_NAME_IT))
 SHIPPED = str(ROOT / "checked_library.json")
 TWO = str(ROOT / "tests" / "fixtures" / "library_two_entries.json")
 t("the file shipped on the branch is an empty list, and reads as no entries",
