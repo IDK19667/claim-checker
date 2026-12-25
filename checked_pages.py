@@ -24,6 +24,8 @@ KEYS = ("id", "claim", "about", "verdict", "label", "short_answer", "plain_answe
         "still_open", "sources", "reach", "miss", "reading_grade", "locked_on", "checks")
 ABOUT_KEYS = ("who", "what", "result")
 SOURCE_KEYS = ("body", "url", "checked_on")
+# Optional on a source: the review date as printed on the source page, or exactly "not stated" (owner's rule b).
+SOURCE_OPTIONAL = ("review_date",)
 MISS_KEYS = ("text", "differs_by")
 GRADE_KEYS = ("short_answer", "plain_answer")
 # Official health bodies only: the host is one of these or ends with "." and one of these.
@@ -123,13 +125,16 @@ def problems(entry) -> list:
             out.append("no_sources")
         else:
             for i, s in enumerate(sources):
-                if not isinstance(s, dict) or set(s) != set(SOURCE_KEYS) or not _text(s.get("body")):
+                if (not isinstance(s, dict) or not set(SOURCE_KEYS) <= set(s) <= set(SOURCE_KEYS + SOURCE_OPTIONAL)
+                        or not _text(s.get("body"))):
                     out.append(f"bad_source:{i}")
                     continue
                 if not _host_ok(s["url"]):
                     out.append(f"source_not_official:{i}")
                 if not _is_date(s["checked_on"]):
                     out.append(f"bad_date:sources.{i}.checked_on")
+                if "review_date" in s and not _text(s["review_date"]):
+                    out.append(f"bad_review_date:{i}")
     reach = entry.get("reach")
     if "reach" in entry:
         if not isinstance(reach, list) or len(reach) != REACH_COUNT or not all(_text(r) for r in reach):
@@ -153,7 +158,8 @@ def problems(entry) -> list:
             out.append(f"dash_in:{k}")
     if isinstance(about, dict) and any(isinstance(v, str) and _DASH.search(v) for v in about.values()):
         out.append("dash_in:about")
-    if isinstance(sources, list) and any(isinstance(s, dict) and isinstance(s.get("body"), str) and _DASH.search(s["body"])
+    if isinstance(sources, list) and any(isinstance(s, dict) and any(isinstance(s.get(k), str) and _DASH.search(s[k])
+                                                                     for k in ("body", "review_date"))
                                          for s in sources):
         out.append("dash_in:sources")
     if any(_REVIEWED.search(s) for s in _strings(entry)):

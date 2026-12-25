@@ -116,6 +116,24 @@ t("problems: a page with no sources is refused", "no_sources" in checked_pages.p
 t("problems: a source missing its body or with an extra key is refused",
   "bad_source:0" in checked_pages.problems(fixture(sources=[{"url": "https://www.nhs.uk/", "checked_on": "2026-12-21"}]))
   and "bad_source:0" in checked_pages.problems(with_(("sources", 0, "extra"), "x")))
+# A source may carry the review date printed on it (owner's rule b: NHS pages past their review date are allowed, and
+# the page shows the date), written as printed or exactly "not stated". Optional: a source without it stays valid.
+t("problems: a review date written as printed on the source is accepted",
+  checked_pages.problems(with_(("sources", 0, "review_date"),
+                               "Page last reviewed: 5 October 2022. Next review due: 5 October 2025")) == [])
+t("problems: a review date of 'not stated' is accepted",
+  checked_pages.problems(with_(("sources", 0, "review_date"), "not stated")) == [])
+t("problems: a source without a review date is still valid", "review_date" not in fixture()["sources"][0]
+  and checked_pages.problems(fixture()) == [])
+for bad in ("", "   ", "\u3164", None, 20251005, ["5 October 2025"], {"date": "5 October 2025"}):
+    _p = checked_pages.problems(with_(("sources", 0, "review_date"), bad))
+    t(f"problems: review date {bad!r} is refused", _p == ["bad_review_date:0"], _p)
+t("problems: a bad review date on the second source names that source",
+  checked_pages.problems(fixture(sources=fixture()["sources"] + [
+      {"body": "NHS", "url": "https://www.nhs.uk/x", "checked_on": "2026-12-21", "review_date": " "}]))
+  == ["bad_review_date:1"])
+t("problems: a dash in a review date is refused, as in any text a reader sees",
+  "dash_in:sources" in checked_pages.problems(with_(("sources", 0, "review_date"), "5 October 2022 \u2013 2025")))
 for bad in ("2026-13-01", "22/12/2026", "2026-12-1", "2026-02-30", "", 20261222):
     t(f"problems: checked_on {bad!r} is refused", "bad_date:sources.0.checked_on" in
       checked_pages.problems(with_(("sources", 0, "checked_on"), bad)))
@@ -296,6 +314,12 @@ PAGES = checked_pages.load()
 t("data: checked_pages.json is a JSON list", isinstance(_raw, list) and PAGES == _raw)
 t("data: every held page is valid, with no repeated id and no shared fold", checked_pages.set_problems(PAGES) == [],
   checked_pages.set_problems(PAGES))
+_HELD_BEFORE_REVIEW_DATE = {"kava-liver", "horse-chestnut-veins", "garcinia-cambogia-weight-loss", "mistletoe-cancer",
+                            "evening-primrose-pms", "licorice-digestion", "stretch-mark-creams"}
+t("data: the seven pages held before the optional review date are unchanged by it: each source keeps its three keys",
+  _HELD_BEFORE_REVIEW_DATE <= {e["id"] for e in PAGES}
+  and all(set(s) == set(checked_pages.SOURCE_KEYS) for e in PAGES if e["id"] in _HELD_BEFORE_REVIEW_DATE
+          for s in e["sources"]))
 # match reads the file again on each call, so its page is equal to the one held here and never the same object. The
 # whole page is compared, and against the list held here it must be the very same one.
 _reach_wrong = [(e["id"], r) for e in PAGES for r in [e["claim"]] + e["reach"]
