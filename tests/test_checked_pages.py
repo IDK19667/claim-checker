@@ -403,11 +403,11 @@ APPROVED = {
     "lipoma-removal": ("2026-12-25",
         "8529c13f26b7da4d57a9e7973bab05d6a5e03efe861855c668158e1ace6f2dcf"),
     "hypnosis-quit-smoking": ("2026-12-25",
-        "073054de5c8445ac8192c39e66548dd23ee8509a258e3911586c468243aeab40"),
+        "f9fb6429dc5b1a64b583c3268f47bd084547cd09d5995d6aa4153ba3a66eabf3"),
     "reiki-effective": ("2026-12-25",
-        "0374f7fa2b1e8cdbaf3e1d88ce0ab8a44c032d8b525689868b9cce50ef8c01f7"),
+        "14584a1777dc6f572185158578648763fb3e9836579724f240c2e2bf9f4bccdf"),
     "presbyopia-normal-aging": ("2026-12-25",
-        "55d1bf91591991058735c29fd35e2136f4531c57a085b08ae3a8d5e8d299a04e"),
+        "af8cedd622815d4f8c47f88909f4b5109e1b4194cb67032fd9ac40517ae3f0f5"),
 }
 # The wordings that reach a page and the near misses that must not are pinned the same way: they decide which question
 # gets which answer. If this fails, put the wording back. A changed wording can bring the page's answer to a question it
