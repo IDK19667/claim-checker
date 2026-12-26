@@ -549,5 +549,191 @@
       "a": "PASS",
       "b": "PASS"
     }
+  },
+  {
+    "id": "hypnosis-quit-smoking",
+    "claim": "Hypnosis helps you quit smoking.",
+    "about": {
+      "who": "people who smoke",
+      "what": "using hypnosis (hypnotherapy)",
+      "result": "quitting smoking"
+    },
+    "verdict": "insufficient",
+    "label": "Not enough evidence",
+    "short_answer": "It is not clear if hypnosis helps you quit smoking. NCCIH says studies of hypnosis to help with quitting smoking have had conflicting results.",
+    "plain_answer": "NCCIH says its information is not meant to replace the medical expertise and advice of your health care provider. NCCIH encourages you to discuss any decisions about treatment or care with your health care provider. NCCIH says the mention of any product, service, or therapy is not an endorsement by NCCIH. The NCCIH Clearinghouse does not give medical advice, treatment recommendations, or referrals to practitioners. Hypnosis is also called hypnotherapy. NCCIH says hypnosis has been studied for quitting smoking. NCCIH says studies of hypnosis to help with quitting smoking have had conflicting results.",
+    "careful": "NCCIH says its information is not meant to replace the medical expertise and advice of your health care provider. NCCIH encourages you to discuss any decisions about treatment or care with your health care provider. NCCIH says the mention of any product, service, or therapy is not an endorsement by NCCIH. The NCCIH Clearinghouse does not give medical advice, treatment recommendations, or referrals to practitioners.",
+    "see_doctor": "NCCIH says its information is not meant to replace the medical expertise and advice of your health care provider. NCCIH encourages you to discuss any decisions about treatment or care with your health care provider.",
+    "still_open": "NCCIH says studies of hypnosis to help with quitting smoking have had conflicting results.",
+    "sources": [
+      {
+        "body": "NCCIH (NIH)",
+        "url": "https://www.nccih.nih.gov/health/hypnosis",
+        "checked_on": "2026-12-25",
+        "review_date": "Last Updated: January 2020"
+      }
+    ],
+    "reach": [
+      "Hypnosis helps people quit smoking",
+      "Hypnotherapy helps you quit smoking",
+      "Can hypnosis help you quit smoking?",
+      "Hypnosis helps people who smoke to quit",
+      "Hypnosis is helpful for quitting smoking"
+    ],
+    "miss": [
+      {
+        "text": "Hypnosis helps you quit drinking alcohol",
+        "differs_by": "condition"
+      },
+      {
+        "text": "Nicotine patches help you quit smoking",
+        "differs_by": "thing"
+      },
+      {
+        "text": "Hypnosis is a dangerous way to quit smoking",
+        "differs_by": "result"
+      },
+      {
+        "text": "One session of hypnosis is enough to quit smoking for good",
+        "differs_by": "dose"
+      },
+      {
+        "text": "Hypnosis helps you lose weight",
+        "differs_by": "result"
+      }
+    ],
+    "reading_grade": {
+      "short_answer": 4.0,
+      "plain_answer": 9.3
+    },
+    "locked_on": "2026-12-25",
+    "checks": {
+      "a": "PASS",
+      "b": "PASS"
+    }
+  },
+  {
+    "id": "reiki-effective",
+    "claim": "Reiki can heal illness.",
+    "about": {
+      "who": "people with an illness",
+      "what": "having Reiki",
+      "result": "healing of the illness"
+    },
+    "verdict": "insufficient",
+    "label": "Not enough evidence",
+    "short_answer": "It has not been clearly shown that Reiki can heal illness. NCCIH, a US health agency, says Reiki hasn't been clearly shown to be effective for any health-related purpose.",
+    "plain_answer": "NCCIH says Reiki hasn't been shown to have any harmful effects. NCCIH says its information is not meant to take the place of the medical expertise and advice of your health care providers. NCCIH encourages you to discuss any decisions about treatment or care with your health care provider. NCCIH says the mention of any product, service or therapy is not an endorsement by NCCIH. The NCCIH Clearinghouse does not give medical advice, treatment recommendations or referrals to practitioners. In Reiki, practitioners place their hands lightly on or just above a person, with the goal of directing energy to help the person's own healing response. NCCIH says Reiki hasn't been clearly shown to be effective for any health-related purpose. It has been studied for a variety of conditions, including pain, anxiety and depression. But most of the research has not been of high quality, and the results have been inconsistent. There's no scientific evidence that the energy field thought to play a role in Reiki exists.",
+    "careful": "NCCIH says Reiki hasn't been shown to have any harmful effects. NCCIH says its information is not meant to take the place of the medical expertise and advice of your health care providers. NCCIH encourages you to discuss any decisions about treatment or care with your health care provider. NCCIH says the mention of any product, service or therapy is not an endorsement by NCCIH. The NCCIH Clearinghouse does not give medical advice, treatment recommendations or referrals to practitioners.",
+    "see_doctor": "NCCIH says its information is not meant to take the place of the medical expertise and advice of your health care providers. NCCIH encourages you to discuss any decisions about treatment or care with your health care provider.",
+    "still_open": "NCCIH says most of the research on Reiki has not been of high quality, and the results have been inconsistent.",
+    "sources": [
+      {
+        "body": "NCCIH (US National Institutes of Health)",
+        "url": "https://www.nccih.nih.gov/health/reiki",
+        "checked_on": "2026-12-25",
+        "review_date": "Last Updated: December 2018"
+      }
+    ],
+    "reach": [
+      "Reiki can heal illnesses",
+      "Reiki is able to heal illness",
+      "Can Reiki heal illness?",
+      "Reiki can heal a person's illness",
+      "Reiki is able to heal illnesses"
+    ],
+    "miss": [
+      {
+        "text": "Reiki is dangerous and has serious side effects",
+        "differs_by": "result"
+      },
+      {
+        "text": "Scientists have proven the energy field in Reiki exists",
+        "differs_by": "result"
+      },
+      {
+        "text": "Reiki can replace chemotherapy for cancer",
+        "differs_by": "thing"
+      },
+      {
+        "text": "Reiki is proven to relieve pain",
+        "differs_by": "result"
+      },
+      {
+        "text": "Acupuncture can heal illness",
+        "differs_by": "thing"
+      }
+    ],
+    "reading_grade": {
+      "short_answer": 7.1,
+      "plain_answer": 9.7
+    },
+    "locked_on": "2026-12-25",
+    "checks": {
+      "a": "PASS",
+      "b": "PASS"
+    }
+  },
+  {
+    "id": "presbyopia-normal-aging",
+    "claim": "Trouble seeing things up close in middle age is a normal part of getting older.",
+    "about": {
+      "who": "middle-aged and older adults",
+      "what": "getting older",
+      "result": "trouble seeing things up close (presbyopia)"
+    },
+    "verdict": "true",
+    "label": "Likely true",
+    "short_answer": "Yes, the NEI says presbyopia, which makes it hard for middle-aged and older adults to see things up close, is a normal part of aging. Everyone gets presbyopia as they get older, usually after age 45.",
+    "plain_answer": "The NEI says presbyopia gets worse over time. But it usually stops getting worse after age 65. Many people have another refractive error in addition to presbyopia. Presbyopia is different than farsightedness, another refractive error that makes it hard to see things up close. One symptom of presbyopia is trouble seeing things up close. Another symptom is needing to hold reading materials farther away to focus on them. Another symptom is eye strain, when your eyes feel tired or sore. Another symptom is headache. Eye doctors can check for presbyopia as part of a comprehensive eye exam, which is simple and painless. As your presbyopia gets worse, you will probably need glasses or contact lenses to help you read. Some people use over-the-counter reading glasses, or your eye doctor can prescribe lenses to help you see as clearly as possible. The NEI does not diagnose diseases, offer specific treatment recommendations, or provide physician referrals. The NEI says presbyopia, which makes it hard for middle-aged and older adults to see things up close, is a normal part of aging. Everyone gets presbyopia as they get older, usually after age 45.",
+    "careful": "The NEI says presbyopia gets worse over time. But it usually stops getting worse after age 65. Many people have another refractive error in addition to presbyopia. Presbyopia is different than farsightedness, another refractive error that makes it hard to see things up close. One symptom of presbyopia is trouble seeing things up close. Another symptom is needing to hold reading materials farther away to focus on them. Another symptom is eye strain, when your eyes feel tired or sore. Another symptom is headache. Eye doctors can check for presbyopia as part of a comprehensive eye exam, which is simple and painless. As your presbyopia gets worse, you will probably need glasses or contact lenses to help you read. Some people use over-the-counter reading glasses, or your eye doctor can prescribe lenses to help you see as clearly as possible. The NEI does not diagnose diseases, offer specific treatment recommendations, or provide physician referrals.",
+    "see_doctor": "The NEI says eye doctors can check for presbyopia as part of a comprehensive eye exam, which is simple and painless. As your presbyopia gets worse, you will probably need glasses or contact lenses to help you read. Some people use over-the-counter reading glasses, or your eye doctor can prescribe lenses to help you see as clearly as possible. The NEI does not diagnose diseases, offer specific treatment recommendations, or provide physician referrals.",
+    "still_open": "The NEI page lists no open questions about this.",
+    "sources": [
+      {
+        "body": "NEI",
+        "url": "https://www.nei.nih.gov/eye-health-information/eye-conditions-and-diseases/presbyopia",
+        "checked_on": "2026-12-25",
+        "review_date": "Last updated: December 4, 2024"
+      }
+    ],
+    "reach": [
+      "Trouble seeing up close in middle age is a normal part of getting older.",
+      "Is trouble seeing things up close in middle age a normal part of getting older?",
+      "Having trouble seeing things close up in middle age is normal as you get older.",
+      "Difficulty seeing close objects in middle age is a normal part of aging.",
+      "Trouble seeing nearby things in middle age is a normal part of getting older."
+    ],
+    "miss": [
+      {
+        "text": "Trouble seeing things far away in middle age is a normal part of getting older.",
+        "differs_by": "result"
+      },
+      {
+        "text": "Eye exercises can reverse trouble seeing things up close in middle age.",
+        "differs_by": "thing"
+      },
+      {
+        "text": "Trouble seeing things up close in young children is a normal part of growing up.",
+        "differs_by": "age group"
+      },
+      {
+        "text": "Sudden loss of vision in middle age is a normal part of getting older.",
+        "differs_by": "result"
+      },
+      {
+        "text": "Wearing reading glasses makes your eyes weaker over time.",
+        "differs_by": "thing"
+      }
+    ],
+    "reading_grade": {
+      "short_answer": 8.9,
+      "plain_answer": 9.0
+    },
+    "locked_on": "2026-12-25",
+    "checks": {
+      "a": "PASS",
+      "b": "PASS"
+    }
   }
 ]

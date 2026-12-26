@@ -402,6 +402,12 @@ APPROVED = {
         "2432a2d37202caacb66ac0147ef181ee068ee0fced2db9d7d0e1a7eabad326a3"),
     "lipoma-removal": ("2026-12-25",
         "8529c13f26b7da4d57a9e7973bab05d6a5e03efe861855c668158e1ace6f2dcf"),
+    "hypnosis-quit-smoking": ("2026-12-25",
+        "073054de5c8445ac8192c39e66548dd23ee8509a258e3911586c468243aeab40"),
+    "reiki-effective": ("2026-12-25",
+        "0374f7fa2b1e8cdbaf3e1d88ce0ab8a44c032d8b525689868b9cce50ef8c01f7"),
+    "presbyopia-normal-aging": ("2026-12-25",
+        "55d1bf91591991058735c29fd35e2136f4531c57a085b08ae3a8d5e8d299a04e"),
 }
 # The wordings that reach a page and the near misses that must not are pinned the same way: they decide which question
 # gets which answer. If this fails, put the wording back. A changed wording can bring the page's answer to a question it
@@ -417,6 +423,9 @@ APPROVED_WORDINGS = {
     "stretch-mark-creams": "27e76bf82fd023e4bbd9a366bceb0f226318e5d70918a56618067ae7cac1d4c5",
     "sage-hot-flashes": "f61c4a3ecc9aa0dd8e50d3de23f4080dd2083c0deb9789659401c153ad279152",
     "lipoma-removal": "bd65528bf46727b4d4ccd12dc9b8f31804a262d81ea5d4af13557beede8546f6",
+    "hypnosis-quit-smoking": "095336e9ae98f45867aa3ef63b91ef7ab2607e6cea8bdbe856877290cf10ad5b",
+    "reiki-effective": "6ca03a6ee7661ed893d31052e5eb75ac26a9c35a988a65377b7b6b1ed91b5cb3",
+    "presbyopia-normal-aging": "981dd4b9766e1a067d9d8904e9c450204785ace2a90a2935c54585d53ad4ffb2",
 }
 
 

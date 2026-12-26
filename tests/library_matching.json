@@ -142,5 +142,53 @@
       "A hard lump that does not move is probably a harmless lipoma",
       "A painful, red, hot lump is just a lipoma and can be left alone"
     ]
+  },
+  "Hypnosis helps you quit smoking.": {
+    "reach": [
+      "Hypnosis helps people quit smoking",
+      "Hypnotherapy helps you quit smoking",
+      "Can hypnosis help you quit smoking?",
+      "Hypnosis helps people who smoke to quit",
+      "Hypnosis is helpful for quitting smoking"
+    ],
+    "miss": [
+      "Hypnosis helps you quit drinking alcohol",
+      "Nicotine patches help you quit smoking",
+      "Hypnosis is a dangerous way to quit smoking",
+      "One session of hypnosis is enough to quit smoking for good",
+      "Hypnosis helps you lose weight"
+    ]
+  },
+  "Reiki can heal illness.": {
+    "reach": [
+      "Reiki can heal illnesses",
+      "Reiki is able to heal illness",
+      "Can Reiki heal illness?",
+      "Reiki can heal a person's illness",
+      "Reiki is able to heal illnesses"
+    ],
+    "miss": [
+      "Reiki is dangerous and has serious side effects",
+      "Scientists have proven the energy field in Reiki exists",
+      "Reiki can replace chemotherapy for cancer",
+      "Reiki is proven to relieve pain",
+      "Acupuncture can heal illness"
+    ]
+  },
+  "Trouble seeing things up close in middle age is a normal part of getting older.": {
+    "reach": [
+      "Trouble seeing up close in middle age is a normal part of getting older.",
+      "Is trouble seeing things up close in middle age a normal part of getting older?",
+      "Having trouble seeing things close up in middle age is normal as you get older.",
+      "Difficulty seeing close objects in middle age is a normal part of aging.",
+      "Trouble seeing nearby things in middle age is a normal part of getting older."
+    ],
+    "miss": [
+      "Trouble seeing things far away in middle age is a normal part of getting older.",
+      "Eye exercises can reverse trouble seeing things up close in middle age.",
+      "Trouble seeing things up close in young children is a normal part of growing up.",
+      "Sudden loss of vision in middle age is a normal part of getting older.",
+      "Wearing reading glasses makes your eyes weaker over time."
+    ]
   }
 }
