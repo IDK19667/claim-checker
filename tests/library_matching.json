@@ -110,5 +110,37 @@
       "Treatments can remove stretch marks completely",
       "Stretch marks are harmful"
     ]
+  },
+  "Sage helps with hot flashes": {
+    "reach": [
+      "Does sage help with hot flashes?",
+      "Sage can help with hot flashes",
+      "Is sage good for hot flashes?",
+      "Sage helps ease hot flashes",
+      "Does sage help hot flashes?"
+    ],
+    "miss": [
+      "Sage is safe to take in any amount",
+      "Sage is safe to use during pregnancy",
+      "Sage is safe to use for years without a break",
+      "Sage is safe to mix with any medicine",
+      "Sage is proven to stop hot flashes"
+    ]
+  },
+  "A lipoma is dangerous and has to be removed.": {
+    "reach": [
+      "A lipoma is dangerous and must be removed",
+      "Lipomas are dangerous and need to be taken out",
+      "Do lipomas have to be removed because they are dangerous?",
+      "A lipoma is a dangerous lump that has to come out",
+      "Is a lipoma dangerous and does it need removing?"
+    ],
+    "miss": [
+      "A lump under your skin is harmless and never needs to be checked by a GP",
+      "A lipoma is harmless and never needs to be removed",
+      "A lipoma that keeps growing never needs to be removed",
+      "A hard lump that does not move is probably a harmless lipoma",
+      "A painful, red, hot lump is just a lipoma and can be left alone"
+    ]
   }
 }

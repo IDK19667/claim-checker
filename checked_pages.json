@@ -425,5 +425,129 @@
       "a": "PASS",
       "b": "PASS"
     }
+  },
+  {
+    "id": "sage-hot-flashes",
+    "claim": "Sage helps with hot flashes",
+    "about": {
+      "who": "women with hot flashes from menopause",
+      "what": "using sage",
+      "result": "fewer hot flashes"
+    },
+    "verdict": "insufficient",
+    "label": "Not enough evidence",
+    "short_answer": "It is not known for sure whether sage helps with hot flashes, because NCCIH says only small amounts of research have been done on sage for health conditions. A few small studies suggest common sage might help reduce how often hot flashes happen with menopause.",
+    "plain_answer": "NCCIH says sage is likely safe in the amounts commonly found in foods. Larger amounts have been used safely for up to 8 weeks in research studies. But some kinds of sage, including common sage, contain a part called thujone. Thujone can be toxic if you take large amounts. So sage may be unsafe in high doses or if you use it for a long time. It may be unsafe to use sage while pregnant, because thujone may cause harm. If you are thinking of using sage while pregnant, talk with your health care provider. Little is known about whether it is safe to use sage while breastfeeding. If you take any type of medicine, talk with your health care provider before using any herbal product. Some herbs and medicines interact in harmful ways. Talk with your health care providers about any complementary health approaches you use. On hot flashes, a few small studies suggest common sage might help reduce how often they happen with menopause. Only small amounts of research have been done on sage for health conditions, so firm conclusions about its effects cannot be reached.",
+    "careful": "NCCIH says sage is likely safe in the amounts commonly found in foods. Larger amounts have been used safely for up to 8 weeks in research studies. But some kinds of sage, including common sage, contain a part called thujone. Thujone can be toxic if you take large amounts. So sage may be unsafe in high doses or if you use it for a long time. It may be unsafe to use sage while pregnant, because thujone may cause harm. If you are thinking of using sage while pregnant, talk with your health care provider. Little is known about whether it is safe to use sage while breastfeeding. If you take any type of medicine, talk with your health care provider before using any herbal product. Some herbs and medicines interact in harmful ways. Talk with your health care providers about any complementary health approaches you use.",
+    "see_doctor": "NCCIH says that if you are thinking of using sage while pregnant, you should talk with your health care provider. If you take any type of medicine, talk with your health care provider before using any herbal product. Some herbs and medicines interact in harmful ways. Talk with your health care providers about any complementary health approaches you use.",
+    "still_open": "NCCIH says only small amounts of research have been done on sage for health conditions, so firm conclusions about its effects cannot be reached.",
+    "sources": [
+      {
+        "body": "NCCIH (US National Institutes of Health)",
+        "url": "https://www.nccih.nih.gov/health/sage",
+        "checked_on": "2026-12-24",
+        "review_date": "not stated"
+      }
+    ],
+    "reach": [
+      "Does sage help with hot flashes?",
+      "Sage can help with hot flashes",
+      "Is sage good for hot flashes?",
+      "Sage helps ease hot flashes",
+      "Does sage help hot flashes?"
+    ],
+    "miss": [
+      {
+        "text": "Sage is safe to take in any amount",
+        "differs_by": "dose"
+      },
+      {
+        "text": "Sage is safe to use during pregnancy",
+        "differs_by": "pregnancy"
+      },
+      {
+        "text": "Sage is safe to use for years without a break",
+        "differs_by": "dose"
+      },
+      {
+        "text": "Sage is safe to mix with any medicine",
+        "differs_by": "condition"
+      },
+      {
+        "text": "Sage is proven to stop hot flashes",
+        "differs_by": "opposite claim"
+      }
+    ],
+    "reading_grade": {
+      "short_answer": 9.6,
+      "plain_answer": 7.5
+    },
+    "locked_on": "2026-12-25",
+    "checks": {
+      "a": "PASS",
+      "b": "PASS"
+    }
+  },
+  {
+    "id": "lipoma-removal",
+    "claim": "A lipoma is dangerous and has to be removed.",
+    "about": {
+      "who": "people with a lipoma",
+      "what": "having a lipoma removed",
+      "result": "avoiding harm from a dangerous lump"
+    },
+    "verdict": "false",
+    "label": "Likely false",
+    "short_answer": "No, the NHS says lipomas are harmless and do not usually need to be removed. It is still important to get any lumps checked by a GP.",
+    "plain_answer": "The NHS says it is important to get any lumps checked by a GP. See a GP if you get a lump anywhere on your body. See a GP if a lump is painful, red or hot to touch. See a GP if a lump is hard and does not move. See a GP if a lump increases in size. In rare cases, lumps under your skin can be a sign of something more serious. If there is any doubt, a GP may refer you for a scan to check the lump. You can pay to have a lipoma removed at a private clinic, but it may be expensive. A GP can give you advice about where to get treatment. Lipomas are soft, fatty lumps that grow under your skin. The NHS says lipomas are harmless and do not usually need to be removed. They would only be removed on the NHS if one was growing or causing symptoms because of where it is. A GP will usually be able to tell if a lump is a lipoma. If you have one removed, it may be sent to a laboratory to check it is a lipoma.",
+    "careful": "See a GP if you get a lump anywhere on your body. See a GP if a lump is painful, red or hot to touch. See a GP if a lump is hard and does not move. See a GP if a lump increases in size. In rare cases, lumps under your skin can be a sign of something more serious. If there is any doubt, a GP may refer you for a scan to check the lump.",
+    "see_doctor": "The NHS says it is important to get any lumps checked by a GP. See a GP if you get a lump anywhere on your body. See a GP if a lump is painful, red or hot to touch. See a GP if a lump is hard and does not move. See a GP if a lump increases in size. A GP can give you advice about where to get treatment.",
+    "still_open": "The NHS page lists no open questions about this.",
+    "sources": [
+      {
+        "body": "NHS",
+        "url": "https://www.nhs.uk/conditions/lipoma/",
+        "checked_on": "2026-12-24",
+        "review_date": "Page last reviewed: 25 July 2023. Next review due: 25 July 2026"
+      }
+    ],
+    "reach": [
+      "A lipoma is dangerous and must be removed",
+      "Lipomas are dangerous and need to be taken out",
+      "Do lipomas have to be removed because they are dangerous?",
+      "A lipoma is a dangerous lump that has to come out",
+      "Is a lipoma dangerous and does it need removing?"
+    ],
+    "miss": [
+      {
+        "text": "A lump under your skin is harmless and never needs to be checked by a GP",
+        "differs_by": "condition"
+      },
+      {
+        "text": "A lipoma is harmless and never needs to be removed",
+        "differs_by": "opposite claim"
+      },
+      {
+        "text": "A lipoma that keeps growing never needs to be removed",
+        "differs_by": "condition"
+      },
+      {
+        "text": "A hard lump that does not move is probably a harmless lipoma",
+        "differs_by": "condition"
+      },
+      {
+        "text": "A painful, red, hot lump is just a lipoma and can be left alone",
+        "differs_by": "condition"
+      }
+    ],
+    "reading_grade": {
+      "short_answer": 5.6,
+      "plain_answer": 4.5
+    },
+    "locked_on": "2026-12-25",
+    "checks": {
+      "a": "PASS",
+      "b": "PASS"
+    }
   }
 ]

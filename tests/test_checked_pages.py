@@ -398,6 +398,10 @@ APPROVED = {
         "19579c4a974d407f3a74170cd857ed27f2791ca29e0bd064dd651314969eaa59"),
     "stretch-mark-creams": ("2026-12-23",
         "ffefef51fdfe1fccd309ef329d8cd8cc81066552054ff67f51e34b41f87ceedd"),
+    "sage-hot-flashes": ("2026-12-25",
+        "2432a2d37202caacb66ac0147ef181ee068ee0fced2db9d7d0e1a7eabad326a3"),
+    "lipoma-removal": ("2026-12-25",
+        "8529c13f26b7da4d57a9e7973bab05d6a5e03efe861855c668158e1ace6f2dcf"),
 }
 # The wordings that reach a page and the near misses that must not are pinned the same way: they decide which question
 # gets which answer. If this fails, put the wording back. A changed wording can bring the page's answer to a question it
@@ -411,6 +415,8 @@ APPROVED_WORDINGS = {
     "evening-primrose-pms": "7f861857119eabd960e6d547b0105da30acc96c513151e61dd0ef7398e16b945",
     "licorice-digestion": "1c39dfb9ba66ab8f1067650abb8c35a4469b6a68edcf54d1fcd2ddf095a78d4f",
     "stretch-mark-creams": "27e76bf82fd023e4bbd9a366bceb0f226318e5d70918a56618067ae7cac1d4c5",
+    "sage-hot-flashes": "f61c4a3ecc9aa0dd8e50d3de23f4080dd2083c0deb9789659401c153ad279152",
+    "lipoma-removal": "bd65528bf46727b4d4ccd12dc9b8f31804a262d81ea5d4af13557beede8546f6",
 }
 
 
